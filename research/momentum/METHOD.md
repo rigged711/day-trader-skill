@@ -261,3 +261,33 @@ holding 30 minutes longer, which is why APUS scored -10.5% in the bot and -4.8% 
 change, the bot's trades match the backtest exactly. No result used future data.
 
 The final version and how to run it are in [README.md](README.md).
+
+## Rounds 17-21: more ideas, and a data fix
+
+- **Round 17** (`r17.py`, 321 versions): a wider long (gap-up pools, entry times, ranks, walk-down, exits). The
+  version picked on 2024-25 (walk-down, all out at +20%) made +3.90% a trade then and +1.38% on 2026, worse than
+  the current long. Long unchanged.
+- **Round 18** (`r18.py`, 309 versions): a downtrend short on red stocks below VWAP with 9 < 20 < 50. None made
+  money in both periods.
+- **Round 19** (`r19.py`): adding half a position on a break of the 10:30 high of day looked best (+3.96% / +6.78%).
+  A second long the same day lost money (-2.76% / -1.35%).
+- **Round 20** (`r20.py`): $20+ gap-ups for the short. Checking those trades showed that the screener's price,
+  volume and cap filters had been applied to split-adjusted prices. 65 of 336 shorts and 36 of 115 longs really
+  traded under $1 that day.
+- **Round 21** (`pit.py`, `fetch_pit.py`, `r21.py`): both stock lists rebuilt from unadjusted daily bars for all
+  5,681 stocks, with 611 more days of 1-minute bars. This is what the bot sees live. Average trade, 2024-25 / 2026:
+
+| Rule | 2024-25 | 2026 |
+|---|---|---|
+| Long, every 10:30 signal | +0.03% (371) | +0.63% (206) |
+| + hot filter | +0.31% (176) | +1.24% (101) |
+| + VWAP/EMA rule (current long) | +2.22% (100) | +3.41% (53) |
+| + add on the 10:30 high break | +1.81% | +4.38% |
+| Hot, but fails the VWAP/EMA rule | -2.21% (76) | -1.16% (48) |
+| Short, real prior close $1+ | +3.24% (210) | +5.44% (106) |
+| Short, real prior close $1-20 (current) | +3.71% (206) | +6.14% (104) |
+
+The add fails 2024-25 on the corrected lists, so it is dropped. The bot never had it. The long is weaker than it
+looked, but his VWAP/EMA rule still splits winners from losers in both periods. The short is stronger. Sizes
+re-checked on 2024-25 (`sz4.py`): 40% / 20% stays. From $25k, Feb 2024 to Dec 2026: $1.33M, worst drop -40%;
+$655k with no position above $50k; long alone $113k (-35%); short alone $294k (-31%).

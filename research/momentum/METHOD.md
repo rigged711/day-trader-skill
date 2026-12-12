@@ -497,3 +497,30 @@ Account growth from $25k, 2024-2026:
 - 2% risk a trade: $91k, worst drop -25%.
 
 This is the long now shown in the README and on the dashboard, as a paper-trading candidate.
+
+## Round 32: day rules for a green-day streak
+
+The goal was a long run of green days, like the 90-day streak Momentum mentions. `r32.py` takes the A+ setup one
+trade at a time, in trigger order, across all of the morning's gappers:
+- targets 0.5R, 0.75R, 1R, 1.5R and 2R;
+- gap 30%+ or 60%+, window 7:00-10:30 or 9:30-10:30;
+- day rules: take every setup, or stop for the day once green, with at most 1, 2, 3 or 5 losses a day.
+
+`r32a.py` picked on 2024-25: the highest green-day rate among versions whose average day was positive. The pick
+was 9:30-10:30, gap 60%+, a 0.5R target, stop once green, at most 2 losses a day.
+
+| Period | Days with a setup | Green days | Longest green streak | Avg day |
+|---|---|---|---|---|
+| 2024-25 | 254 | 73% | 12 | +0.05R |
+| 2026 | 153 | 72% | 11 | +0.13R |
+| 2022-23 | 38 | 55% | 6 | -0.33R |
+
+No version went above about 73% green days. At that rate, 90 green days in a row has odds of about 0.73^90,
+effectively zero. A 90-day streak needs about 97% green days.
+
+`r32b.py` checked "up over 90 days" instead:
+- The stop-when-green version ended up in 94% of 90-day stretches in 2026, but only 46% in 2024-25.
+- Over the 90 days to Dec 11, 2026: stop-when-green 0.5R made +4.1R (27 of 39 days green). Every-trade 1.5R lost
+  -13.0R. Stop-when-green 1.5R lost -1.8R.
+- Stopping once green raises the green-day rate but lowers the total. 2024-25 made +11.8R, against about +68R for
+  every-trade 1.5R in round 31 (that count allows trades to overlap).

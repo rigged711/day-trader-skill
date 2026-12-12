@@ -328,3 +328,18 @@ The long by year, current rule:
 - The VWAP/EMA rule still splits signals: +0.7% when it passes vs -1.0% when it fails, over five years.
 - The long's edge is mostly 2024 and 2026. The short made money in every period tested.
 - README.md now has a step-by-step guide to the long, with this warning.
+
+## Round 25: market-temperature filters on the long
+
+`r25.py` tested five filters, fixed before looking:
+- IWM above its 20-day average.
+- IWM above its 50-day average.
+- More screener picks than the 60-day median.
+- More 60%+ gappers than the 60-day median.
+- A green first hour on 6 of the last 10 signals.
+
+Each was tried with and without the hot filter. A filter would count only if the long made money in at least
+4 of the 5 years. None did. 2023 and 2025 lost money under every filter.
+
+Alpaca's news feed returned no stories for dates before late 2026, even for AAPL. A news-catalyst filter can't be
+tested with it.

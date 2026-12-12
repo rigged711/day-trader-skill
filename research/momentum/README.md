@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 31 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 33 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -50,6 +50,9 @@ good fills, so paper-trade it first.
 1. **Buy** when price trades back above the higher of the previous candle's low and the 9 EMA, plus 1 cent,
    within the next 3 candles.
 2. If it makes a new low under the flush candle first, skip it.
+   - Have the order waiting: a buy-stop-limit at the reclaim level, limit 2 cents above. Don't wait for the
+     candle to close. Buying at the reclaim candle's close turned the edge into a loss in the tests (round 33),
+     even when that candle had more volume than the flush.
 3. **Stop:** 1 cent under the flush candle's low. Skip the trade if that's more than 10% away.
 
 **4. The exit.**
@@ -212,6 +215,11 @@ These were tested as entries and none held up on 2026. Two of them helped only a
 - Adding to the long on a break of the 10:30 high (helped on adjusted prices, failed 2024-25 on real ones).
 - A second long the same day.
 - A downtrend short (red, below VWAP, 9 < 20 < 50).
+- From his Dec 12 videos (round 33), as filters on the A+ setup or as setups of their own:
+  - his "3 questions" (above VWAP, room to the high of day, a lighter-volume flush);
+  - a stop under the higher low with a smaller size;
+  - a reversal at the open;
+  - a squeeze into the open.
 
 His Level 2 and Time & Sales confirmation can't be tested without order-book history.
 

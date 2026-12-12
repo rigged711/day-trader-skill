@@ -524,3 +524,49 @@ effectively zero. A 90-day streak needs about 97% green days.
   -13.0R. Stop-when-green 1.5R lost -1.8R.
 - Stopping once green raises the green-day rate but lowers the total. 2024-25 made +11.8R, against about +68R for
   every-trade 1.5R in round 31 (that count allows trades to overlap).
+
+## Round 33: seven more videos (Dec 12, 2026)
+
+What the videos teach (frames only, no audio):
+1. **"You've been using a stoploss ALL WRONG":** put the stop under the level that proves you wrong. Control risk
+   with a smaller size, not a tighter stop that noise will hit.
+2. **"Doing THIS saved me on RED days"** (recap 12/10: LICN, YSXT, CNEY, NXL, ICCM, RCT): most were spikes that
+   faded. On a day that isn't working, cut fast and stay small.
+3. **Three questions to read a chart:**
+   - Who's in control? Higher highs and higher lows above the moving average.
+   - Where's the fight? Don't buy right under resistance; buy the break through it.
+   - Is anyone showing up? Big volume on the breakout, lighter volume on the pullback.
+   - Example: BIYA at the open: above VWAP and the MA, breaks the supply from the night before on volume.
+4. **"How do you survive choppy days?"** (recap 12/9: HUBC, GDHG, XHG, MYSE, MOBX, CODX): he draws a falling
+   trendline on the pullback, buys only its break, and sits out the chop.
+5. **"Squeeze INTO market open"** (WFF): in about $1.50 pre-market, out at $1.72 right at 9:30.
+6. **"A REAL 10+ year trader"** (ICCM 9:44-10:02): small scalps, stop at $1.38, "out full", repeated.
+7. **"REVERSAL at market open"** (TWG): it sold off pre-market, flushed at the open, then was bought back over
+   its levels; "sell it sooner".
+
+`r33.py` tests them on every gapper, 2022-2026, in R after costs:
+- (A) the 3 questions and a structure stop, as filters on the A+ setup;
+- (B) the open reversal: a gapper 15%+ under its pre-market high and under its 20 EMA at 9:29, flushes after 9:30,
+  then is bought back above the 9 EMA or VWAP by 9:45;
+- (C) the squeeze into the open: a 9:15-9:29 break of the pre-market high on 2x volume, out by 9:31 or 9:45.
+
+Results for the A+ pick (9:30-10:30, gap 60%+, first setup, 1.5R):
+
+| Version | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| A+ as is | +0.19R (359) | +0.13R (245) | -0.27R (41) |
+| Above VWAP only | +0.17R | +0.13R | -0.22R |
+| Lighter-volume flush only | +0.21R | +0.12R | -0.36R |
+| Room of 1.5R+ to the high of day | +0.20R | +0.11R | -0.42R |
+| All 3 questions | +0.18R (172) | +0.13R (121) | -0.36R (28) |
+| Stop under the higher low, 1.5R | +0.02R | -0.11R | -0.22R |
+| Reclaim candle's volume above the flush's (looks great, but see below) | +0.66R | +0.72R | +0.14R |
+
+The last row is a leak: a candle's volume is only known when it closes, and buying inside that candle uses it
+early. `r33b.py` buys at that candle's close instead, once its volume is known. That loses with or without the
+volume rule: -0.16R/-0.11R with it, +0.03R/-0.22R for all trades. The A+ edge exists only when the buy fills right at
+the reclaim level, so the order has to be waiting there.
+
+The open reversal (B) ranged from -0.14R to +0.11R a trade, with no consistent sign. The squeeze into the open (C) lost in 2026 (-0.3R to
+-0.4R). Nothing was added to the rules. The README now says to place the buy-stop-limit before the reclaim, not
+after the candle closes.

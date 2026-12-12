@@ -20,7 +20,13 @@ gg = first("gapgo.json", "a", "b", lambda k: "gap >= %d%%, %s, %s, exit %s, %d a
 latest.append(dict(order=3, test="Morning gap-and-go: 5 entries, 6 exits, 4 rankings", data="5-min, ~1,000 small caps, 55 sessions; first half vs second half", **gg))
 pm = first("premarket.json", "a", "b", lambda k: "up >= %d%% from %s, %s, exit %s, %d a day" % (k[0] * 100, k[2][5:], k[3], k[4], k[6]))
 latest.append(dict(order=4, test="Buying inside the pre-market (4:00-9:25)", data="5-min with pre-market, ~1,000 small caps, 58 sessions; first half vs second half", **pm))
-json.dump({"rows": latest, "meta": meta({"label": "Inputs", "value": "mom2.json, gapgo.json, premarket.json (runner.py printed output for row 2)"})}, open("page/latest.json", "w"))
+# 1-minute rounds (Alpaca SIP, 2024-2026). Regular-session numbers as printed by m1grid.py's regular-session pass.
+latest.append(dict(order=5, test="1-minute gap-and-go with real pre-market volume: pre-market high break, opening range, micro-pullback, VWAP reclaim", data="1-min, 10,450 gap-up stock-days, Jan 2024 - Dec 2026; chosen on 2024-25, checked on 2026",
+                   versions=10368, both_positive=113, top10_held=0, pick="micro-pullback, 30-minute exit, gap >= 10%, pre-market $0.5M+, 2 a day",
+                   first_avg_pct=1.42, first_trades=948, second_avg_pct=-1.58, second_trades=476, second_win_pct=18))
+pt = first("pretest.json", "a", "b", lambda k: "up >= %d%%, pre-market $%sM+, exit %s, %s, %s, %s a day" % (float(k[0]) * 100, "%g" % (float(k[1]) / 1e6), k[2], k[3], "float < 20M" if k[4] == "True" else "any float", k[5]))
+latest.append(dict(order=6, test="Buying pre-market breakouts, fair universe (faders included)", data="1-min, 6,412 pre-market breakouts, Jan 2024 - Dec 2026; chosen on 2024-25, checked on 2026", **pt))
+json.dump({"rows": latest, "meta": meta({"label": "Inputs", "value": "mom2.json, gapgo.json, premarket.json, pretest.json (runner.py and m1grid.py printed output for rows 2 and 5)"})}, open("page/latest.json", "w"))
 # runner anatomy, recomputed here
 D = json.load(open("daily3y.json")); P = json.load(open("screener_picks.json")); on = {(p["sym"], p["d"]) for p in P}
 ev = []; gaps = []
@@ -43,7 +49,9 @@ r = json.load(open("page/rounds.json")); rows = [x for x in r["rows"] if x["orde
 rows += [dict(order=9, round="Momentum selective, round 2: market trend, green day, close near high, gap size, trailing stop", data="Hourly, 2,257 picks", combos=m2["versions"], held_up=m2["both_positive"], script="momentum/mom2.py"),
          dict(order=10, round="Model that learns which picks run, with SEC offering and news filings", data="Hourly, 2,257 picks, walk-forward", combos=24, held_up=0, script="momentum/runner.py"),
          dict(order=11, round="Morning gap-and-go", data="5-min, ~1,000 small caps, 55 sessions", combos=gg["versions"], held_up=gg["both_positive"], script="gapgo.py"),
-         dict(order=12, round="Buying in the pre-market", data="5-min with pre-market, 58 sessions", combos=pm["versions"], held_up=pm["both_positive"], script="premarket.py")]
+         dict(order=12, round="Buying in the pre-market", data="5-min with pre-market, 58 sessions", combos=pm["versions"], held_up=pm["both_positive"], script="premarket.py"),
+         dict(order=13, round="1-minute gap-and-go with real pre-market volume", data="1-min Alpaca, 10,450 stock-days, 2024-2026", combos=10368, held_up=113, script="m1test.py, m1grid.py"),
+         dict(order=14, round="Pre-market breakouts, fair universe", data="1-min Alpaca, 6,412 stock-days, 2024-2026", combos=pt["versions"], held_up=pt["both_positive"], script="pretest.py")]
 r["rows"] = rows; r["meta"] = r["meta"] + [{"label": "page_data2.py (rows 9-12)", "value": me, "type": "code", "lang": "python"}]
 json.dump(r, open("page/rounds.json", "w"))
 for x in latest: print(x)

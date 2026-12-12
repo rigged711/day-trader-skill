@@ -81,3 +81,8 @@ Yahoo reports no pre-market volume (0 of 154,885 pre-market bars), so these use 
 
 - Gap-and-go, 55 sessions: 576 versions, 15 made money in both halves. The pre-picked version (gap >= 10%, green first candle, 3R target, 2 a day) made +3.0% a trade in the first half and lost 1.3% in the second.
 - Buying inside the pre-market, 58 sessions: 530 versions, 5 made money in both halves. The earlier the entry, the worse: buying from 4:00 lost 3.6% and 7.7% a trade on average; from 9:00 lost 1.7% and 2.3%.
+
+## Round 6: 1-minute bars with real pre-market volume (Alpaca, Jan 2024 - Dec 2026)
+
+- Regular-session entries on 10,450 gap-up stock-days (pre-market high break, 5-minute opening range, first micro-pullback, VWAP reclaim; 6 exits; filters on gap, pre-market dollar volume, pre-market volume vs daily, float under 20M): 10,368 versions. Pre-committed best (micro-pullback, 30-minute exit): +1.42% a trade in 2024-25 (948 trades), -1.58% in 2026 (476 trades, 18% winners). None of the top 10 made money in 2026.
+- Buying pre-market breakouts first looked like +6% to +10% a trade, but that test only held stocks that went on to open 10% up: hindsight. On a fair universe (every $1-20 stock that traded 10% up before 9:25, faders included: 6,412 breakouts, of which only 48% still opened 10% up), all 648 versions lost money; the average trade was about -5% in both periods, and the pre-committed version made +2.0% in 2024-25 and lost 6.0% in 2026.

@@ -361,3 +361,30 @@ The "within 5% of the high" result:
 - It lost money in 2022 and 2023.
 
 No version made money in 4 of the 5 years, so none was adopted.
+
+## Round 27: stop losses for the long
+
+`r27.py` tried 13 stops on the 10:30 long, 2022-2026, with and without the hot and VWAP/EMA filters:
+- fixed 5%, 8%, 10% and 15% stops;
+- the low of the 10:25 candle;
+- breakeven after +10%;
+- exits on a 1-minute close under VWAP, or a 5-minute close under VWAP, the 9 EMA or the 20 EMA;
+- two mixes of these.
+
+None made money in 4 of the 5 years. Tighter stops did worse:
+
+| Stop (VWAP/EMA filter, no hot filter) | Losers | Avg trade |
+|---|---|---|
+| First-hour low, max 20% (current) | 54% | +0.74% |
+| Fixed 8% | 58% | +0.14% |
+| Fixed 5% | 65% | -0.12% |
+| Low of the 10:25 candle | | -0.69% |
+
+These stocks swing 5-10% within minutes, so a tight stop gets shaken out of the trades that later work.
+The average loss only falls from -7.0% to -5.0%, while the winners shrink too.
+
+- A 15% stop was about the same as the current one: +2.2% vs +2.0% a trade with both filters, positive in
+  3 of 5 years.
+- Exiting on a 5-minute close under VWAP made 2023 and 2025 slightly positive but turned 2026 negative.
+
+The current stop stays.

@@ -449,3 +449,51 @@ single thresholds, the yes/no features, pairs of the best singles, and four exit
 
 All of the top 10 lost on the test. No way of choosing which trades to take carried over from one period to the
 next.
+
+## Rounds 30-31: Momentum's A+ setup from his videos
+
+Four videos from Dec 11-12, 2026 (a daily recap, "Wait for THIS A+ trading setup", a weekend watchlist and a
+results clip) showed three differences from the 10:30 long:
+- **When:** he trades pre-market and the first 20-30 minutes, not at 10:30.
+- **What:** that morning's top % gainers, and only with heavy volume.
+- **His setup, on 1-minute candles:**
+  1. Trend: higher lows above the 9/20/50 EMAs.
+  2. Flush: a candle under the last candle's low and the EMA.
+  3. Buy when price is bought back above that level, while it's still a higher low. Stop under the flush.
+
+`r30.py` turns this into rules. It finds his YSXT trade on Dec 11, 2026: flush at 8:12, buy $4.40 at 8:13, stop
+$4.27, +3R at 8:15. Buying the break of the flush candle's high instead lost money on the same trade: it entered
+21 cents higher, with a stop three times wider.
+
+`r31.py` runs it on every gapper in the 1-minute data, 2022-2026. There are 336 versions:
+- trend (close above the 9 or the 20 EMA) and entry (reclaim or break of the flush high);
+- window (7:00-10:30, pre-market, 9:30-10:30) and gap (30%+ or 60%+);
+- 1 or 3 setups per stock, and 7 exits.
+
+Costs are 0.5% a side for pre-market entries and 0.3% after 9:30. `r31a.py` picked on 2024-25 by t-statistic:
+close above the 9 EMA, the reclaim entry, 9:30-10:30, gap 60%+, the first setup per stock, sell at 1.5R.
+
+| Period | Trades | Avg trade | Winners |
+|---|---|---|---|
+| 2024-25 (chosen on) | 359 | +0.74% (t 2.1) | 52% |
+| 2026 (unseen) | 245 | +0.65% (t 1.4) | 49% |
+| 2022-23 (unseen, only 60%+ gappers that opened at $3+) | 41 | +0.01% | 37% |
+
+By year it is positive in 4 of 5: 2022 +2.63% (13 trades), 2023 -1.21% (28), 2024 +0.31%, 2025 +1.00%, 2026 +0.65%.
+
+`r31b.py` checks how fragile it is:
+
+| Check | Result |
+|---|---|
+| +0.2% slippage a side | +0.26% a trade |
+| +0.5% slippage a side | -0.34% a trade |
+| Without the 10 best trades | +0.42% a trade |
+| Median trade | -1.46% |
+| Stops within 5% only | +0.40% a trade |
+| First trade of the day only | +0.33% a trade |
+
+Account growth from $25k, 2024-2026:
+- 1% risk a trade, capped at 40% in a stock: $56k, worst drop -18%.
+- 2% risk a trade: $91k, worst drop -25%.
+
+This is the long now shown in the README and on the dashboard, as a paper-trading candidate.

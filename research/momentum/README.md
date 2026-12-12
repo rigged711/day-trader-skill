@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 26 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 31 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -27,7 +27,66 @@ shares outstanding (SEC). Market cap under $2B. Rank by how close each stock clo
 4. Cover at 2R or 15:25.
 5. Only take it if shares can be borrowed, at about 1%.
 
-## Your day with the long, in five steps
+## The long to paper-trade: Momentum's A+ setup (round 31)
+
+From his video "Wait for THIS A+ trading setup", turned into exact rules and tested on every big gapper,
+2022-2026. It is the first long that made money in years it wasn't tuned on. The edge is thin and depends on
+good fills, so paper-trade it first.
+
+**1. Before 9:30: the list.**
+- Open a top gainers scanner.
+- Keep stocks up 60% or more from yesterday's close.
+- Yesterday's close between $1 and $20.
+- At least 500,000 shares traded today.
+- Chart each one on 1-minute candles, extended hours on, with EMA 9, 20 and 50.
+
+**2. 9:30 to 10:30: wait for the setup.**
+1. **Trend:** 9 EMA above the 20, 20 above the 50, and the last candle closed above the 9 EMA.
+2. **Flush:** a candle drops below the previous candle's low and below the 9 EMA, but stays above the lowest low
+   of the 10 candles before it (still a higher low).
+3. Only the first setup on each stock. If you miss it, let it go.
+
+**3. The buy and the stop.**
+1. **Buy** when price trades back above the higher of the previous candle's low and the 9 EMA, plus 1 cent,
+   within the next 3 candles.
+2. If it makes a new low under the flush candle first, skip it.
+3. **Stop:** 1 cent under the flush candle's low. Skip the trade if that's more than 10% away.
+
+**4. The exit.**
+- Sell everything at 1.5R: entry + 1.5 x (entry - stop).
+- If neither the stop nor the target is hit, sell at 3:25 pm.
+
+**5. Size.**
+- Risk 1% of the account a trade: shares = (1% of account) / (entry - stop).
+- Never put more than 40% of the account in one stock.
+- Use limit orders.
+
+**Example: YSXT, Friday Dec 11 (a pre-market trade; the tested rule trades 9:30-10:30 only).**
+- The flush came at 8:12 (low $4.28) and price was bought back at 8:13.
+- Buy $4.40, stop $4.27, risk $0.13. Target $4.60.
+- In a $25,000 account, risk $250, which is 1,923 shares ($8,460, 34% of the account).
+- It hit $4.60 at 8:14 and ran to $5.20.
+
+| Year | Trades | Avg trade after costs |
+|---|---|---|
+| 2022 (thin data) | 13 | +2.63% |
+| 2023 (thin data) | 28 | -1.21% |
+| 2024 | 137 | +0.31% |
+| 2025 | 222 | +1.00% |
+| 2026 (not used to choose the rules) | 245 | +0.65% |
+| All | 645 | +0.66% (about +0.15R), 50% winners |
+
+**What to expect.**
+- $25,000 at 1% risk a trade: $56,263 over 2024-2026, worst drop -18%. 2026 alone: $32,824.
+- About 4 trades a week, sometimes 2-4 on the same morning.
+- Costs used: 0.3% each way. With 0.2% worse fills each way the average falls to +0.26%; with 0.5% worse it
+  loses money.
+- The week of Dec 7-11, 2026 had three signals (VEEA, SMX, CODX), and all three lost.
+- The bot can't run this live, because the free data plan is 15 minutes behind. Do it by hand.
+
+## The older 10:30 long (replaced by the A+ setup above)
+
+### Your day with the 10:30 long, in five steps
 
 Check the hot filter first (`bot.py status`). On Saturday, Dec 12, 2026 it was **OFF**: the last 10 long signals
 added up to -40.8%. That means no real long trade until it turns back on. Follow the steps on paper anyway.
@@ -46,7 +105,7 @@ added up to -40.8%. That means no real long trade until it turns back on. Follow
 
 The full rules and the evidence for and against them are in the next section.
 
-## How to trade the long, step by step
+### The 10:30 long, step by step
 
 **Read this first.** Nothing here can promise a profit. On a fresh test (2022-23, data none of the research had
 touched), this long lost money: -1.9% a trade in 2022 and -2.5% in 2023. It also lost in 2025 (-2.1%). It made

@@ -105,3 +105,38 @@ Eight filters, each known before the trade: gap-ups of 20%+ held over the last 5
 - On 1-minute bars (2,246 screener picks, 920 with a green first hour), the hot-filter rule (top pick by close near high, buy 10:30, own last 10 signals net positive) made money in 2024, 2025 and 2026 separately with a +20% exit (+1.16%, +1.01%, +1.39% a trade) and more with half sold at +20% and the rest trailed under the last 15 minutes' low (+1.41%, +1.22%, +2.12%). That exit was chosen with all three years in view. 20 of 96 configurations were profitable in every year.
 - A walk-forward that re-picked the configuration every quarter from earlier data only made +0.18% a trade over 2025-2026 (201 trades): re-tuning chased noise. Keeping one rule did better.
 - Sizing, Jan 2024 - Dec 2026, $25k: long at 25% a trade $56.4k (-18% worst drop); at 50% $108k (-33%). Risking a fixed 3-5% of the account to the stop did worse. Long 25% plus the gap-up short 10%: about $102k (-22%); long 40% plus short 15%: about $194k (-33%), typical 6 months +20%, best +330%.
+
+## Round 10: the playbook, stress tests and a signal-only bot
+
+The best combination found is Momentum's screener long with the hot filter (25% a trade) plus the gap-up short (10% a trade). Over 3 years it turned $25k into about $102k, and its worst drop was −22%.
+
+Stress tests (`research/backtest/robust.py`), 3 years:
+
+| Test | $25k became | Worst drop |
+|---|---|---|
+| As tested (0.3% a side, 1% borrow) | $101.9k | −22% |
+| +0.2% slippage a side | $66.5k | −30% |
+| +0.5% slippage a side | $35.0k | −50% |
+| Borrow 2% a trade | $60.2k | −35% |
+| Borrow 3% a trade | $35.6k | −51% |
+| Without the 5 best trades | $64.7k | −26% |
+| Without the 20 best trades | $34.0k | −35% |
+| Long only / short only | $56.4k / $45.0k | −18% / −25% |
+
+Odds over 6 months, from a bootstrap of 20,000 paths built from 5-day blocks:
+
+- The typical (median) result is about $31.4k.
+- Chance of losing money: 17%.
+- Chance of losing 20% or more: 3%.
+- Chance of doubling: 5%.
+- Chance of 10x: none.
+
+`research/momentum/bot.py` encodes the playbook. It is signal-only and never places orders. It has these commands: `screen` (at night), `long` (10:30), `short` (from 9:45), `record`, `status`, and `backfill --days N`. It keeps its paper record in `trader/momentum_bot.json`, which is gitignored.
+
+A replay of Nov 13 to Dec 11, 2026 ran with the float check on:
+
+- Long: the hot filter stayed off, because the last 10 signals were net −47%, so no long trades were taken.
+- Short: 17 trades, averaging +2.2%.
+- The short picks matched the backtest on 12 of 17 days. The differences come from the bot's universe (symbols listed today) and from exits checked minute by minute.
+
+Run the bot from a working folder outside the repository (for example `cd ~/trading && python3 ~/day-trader-skill/research/momentum/bot.py status`), because a `trader/` folder at the repository root fails `test_root_matches_the_reel`.

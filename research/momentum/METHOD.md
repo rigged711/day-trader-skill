@@ -64,3 +64,13 @@ Same picks, at most 1 trade a day, often none. Filters, all known before entry: 
 - The tighter the filters, the fewer the trades (15 to 30 a year), so one squeeze decides the result. Medians stay negative: most trades lose and a few runners pay for them.
 
 Files: mom_hourly.py (round 1, 192 versions), mom2.py (round 2), sim25k.py ($25k account simulations), page_data.py (page datasets).
+
+## Round 3: learning which picks run (runner.py, fetch_subs.py, anatomy.py)
+
+New inputs: each stock's SEC filing history (offerings such as S-1, S-3 and 424B in the last 90 and 365 days, days since the last one, and 8-K or 6-K filings on the screen day), how many times its share count traded that day, 5- and 20-day momentum, repeat appearances on the screener, the small-cap market trend, the gap, and for a 10:30 entry the first hour. A gradient-boosted model and a logistic model were retrained every month on earlier months only and picked 1 trade a day in 2025 and 2026.
+
+- None of the 24 model versions made money in both 2025 and 2026. Most did about as well as a random pick or the "biggest day-1 gain" rank, or worse.
+- The best single line (10:30 entry, model for "trade wins", strongest days only) made +1.2% a trade in 2026 but lost 1.6% a trade in 2025.
+- The strongest signal for a runner is a wide first hour, which predicts big moves both ways, not direction.
+
+Why the 500% days are not caught: of 1,174 days when a stock under $20 traded 100% above its prior close, only 50 (4%) were on the screener the night before. About half the move was usually done by the open (median gap +52%). Buying every liquid +30% gap-up at the open and selling at the close lost 2.5% a trade on average (median -7.3%). The runners are clear afterwards; at the open they look like the many gap-ups that fade. Some of the largest "gaps" in this list are reverse splits, not real moves.

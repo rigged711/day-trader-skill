@@ -74,3 +74,10 @@ New inputs: each stock's SEC filing history (offerings such as S-1, S-3 and 424B
 - The strongest signal for a runner is a wide first hour, which predicts big moves both ways, not direction.
 
 Why the 500% days are not caught: of 1,174 days when a stock under $20 traded 100% above its prior close, only 50 (4%) were on the screener the night before. About half the move was usually done by the open (median gap +52%). Buying every liquid +30% gap-up at the open and selling at the close lost 2.5% a trade on average (median -7.3%). The runners are clear afterwards; at the open they look like the many gap-ups that fade. Some of the largest "gaps" in this list are reverse splits, not real moves.
+
+## Round 4 and 5: morning gap-and-go and pre-market buying (backtest/gapgo.py, backtest/premarket.py)
+
+Yahoo reports no pre-market volume (0 of 154,885 pre-market bars), so these use how many pre-market bars traded instead.
+
+- Gap-and-go, 55 sessions: 576 versions, 15 made money in both halves. The pre-picked version (gap >= 10%, green first candle, 3R target, 2 a day) made +3.0% a trade in the first half and lost 1.3% in the second.
+- Buying inside the pre-market, 58 sessions: 530 versions, 5 made money in both halves. The earlier the entry, the worse: buying from 4:00 lost 3.6% and 7.7% a trade on average; from 9:00 lost 1.7% and 2.3%.

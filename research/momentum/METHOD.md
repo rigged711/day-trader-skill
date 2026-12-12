@@ -208,8 +208,8 @@ His posts and video, as tested:
 | Round | Script | What it tested | Versions | Pre-committed pick | 2024-25 | 2026 | Positive in both |
 |---|---|---|---|---|---|---|---|
 | 12 | `r12.py` | VWAP and 9 EMA pullbacks, plus the VWAP-flip short, as entries | 768 | 5-min 9 EMA pullback | +1.46% | −0.51% | 26 of 768; shorts 0 of 384 |
-| 13 | `r13.py` | The one candle | 924 | — | +1.41% | +0.08% | 18 of 924 |
-| 14 | `r14.py` | On the stock the 10:30 rule picks: one-candle entry, re-entry, second chance | — | — | — | — | — |
+| 13 | `r13.py` | The one candle | 924 | n/a | +1.41% | +0.08% | 18 of 924 |
+| 14 | `r14.py` | On the stock the 10:30 rule picks: one-candle entry, re-entry, second chance | n/a | n/a | n/a | n/a | n/a |
 
 Round 13: the wick at the pre-market high ("past supply now demand") was the best confluence, at 15 of 156 positive in both, but on small samples.
 

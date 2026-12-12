@@ -1,12 +1,55 @@
 # Momentum's method: the best version found
 
-This is the outcome of 34 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 35 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
 The full research log is in [METHOD.md](METHOD.md). The live results page is the dashboard artifact.
 
-## The rules
+## The best version (round 35)
+
+One account, two trades a day at most: Momentum's A+ long in the first hour and the 10:00 short.
+
+**Before 9:30: the list.**
+- Top gainers up 60% or more from yesterday's close.
+- Yesterday's close $1-20.
+- At least 500,000 shares traded today.
+- Chart each on 1-minute candles, extended hours on, with EMA 9, 20, 50 and VWAP.
+
+**Long, 9:30-10:30 (the A+ setup).**
+1. **Trend:** 9 EMA > 20 EMA > 50 EMA, and the last candle closed above the 9 EMA.
+2. **Flush:** a candle dips under the previous candle's low and under the 9 EMA, but stays above the lowest low of
+   the 10 candles before it.
+3. **Strong control:** the buy price is at least 10% above VWAP. Only the first setup on each stock.
+4. **Buy:** a buy-stop-limit waiting at the higher of the previous candle's low and the 9 EMA, plus 1 cent (limit 2
+   cents above), good for the next 3 candles. Cancel it if price makes a new low under the flush candle first.
+5. **Stop:** 1 cent under the flush candle's low, at most 10% away.
+6. **Sell:** everything at 1.5R (entry + 1.5 x risk). Otherwise sell at 3:25 pm.
+7. **Size:** risk 1% of the account (2% once it's proven on paper). Never more than 40% of the account in it.
+
+**Short, from 10:00, 20% of the account.**
+1. A 60%+ gapper (prior close $1-20) that opened at $3 or more and is under its pre-market high at 10:00. If several
+   qualify, take the one with the most pre-market dollar volume.
+2. Short the break of the 9:55-10:00 low. Stop above the high of day, 3% to 25% away.
+3. Cover at 2R or 3:25 pm. Only if shares can be borrowed at about 1%.
+
+**Results from $25,000, Jan 2024 - Dec 2026 (`r35.py`, after costs):**
+
+| Version | End | Worst drop | Green days |
+|---|---|---|---|
+| Long only, 1% risk | $46,704 | -6% | 55% |
+| Long only, 2% risk | $72,834 | -13% | 55% |
+| Short only | $327,677 | -31% | 61% |
+| **Long 1% + short** | **$614,575** | **-28%** | **60%** |
+| Long 2% + short | $961,066 | -27% | 60% |
+
+Read these with care:
+- The short makes most of the money, and most of that came in 2026. Its last 13 trades lost an average of 5.4%.
+- The long's 10% VWAP line was set after seeing every year (see round 34).
+- Fills are the biggest risk: these are small, fast stocks.
+- Paper-trade both for a few weeks before using real money.
+
+## The older rules (the 10:30 long, replaced by the A+ long above)
 
 **Each night: Momentum's screener.** Price $1-20. Volume at least 5M and at least 2x the 20-day average. Under 20M
 shares outstanding (SEC). Market cap under $2B. Rank by how close each stock closed to its high.

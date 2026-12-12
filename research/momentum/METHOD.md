@@ -604,3 +604,24 @@ steady pattern for the first setup per stock, gap 60%+, 1.5R:
 The 10% line was set after seeing every period, so it is not an out-of-sample result. The evidence for it is
 the steady rise across all cut points and all periods, and that it matches his own rule. It is now step 4 of the
 A+ setup in the README. Paper trading is the real test. The last 8 signals, Oct 23 - Dec 1, 2026, had 2 winners.
+
+## Round 35: the best version, as one account
+
+The settings check in round 35 tried the VWAP rule with gap 30%/60%, 1 or 3 setups a stock, a 7% or 10% line, and
+targets of 1R, 1.5R and 2R. The round 34 choice ranked first on 2024-25: gap 60%+, the first setup, 10%+ above VWAP,
+1.5R. It is also the only version positive in all 5 years.
+
+`r35.py` runs it with the 10:00 short (point-in-time trade list) as one account from $25,000, Jan 2024 - Dec 2026:
+
+| Version | End | Worst drop |
+|---|---|---|
+| Long only, 1% risk | $46,704 | -6% |
+| Long only, 2% risk | $72,834 | -13% |
+| Short only, 20% | $327,677 | -31% |
+| Long 1% + short | $614,575 | -28% |
+| Long 2% + short | $961,066 | -27% |
+
+The short drives the total, and most of its gain came in 2026. The README now opens with this version.
+
+The short-only figure here ($327,677) is higher than the $294k in the README's results section. That figure came from an
+earlier simulation; this one compounds the point-in-time short list in best_rules4.json through Dec 11, 2026.

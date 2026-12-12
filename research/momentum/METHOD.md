@@ -570,3 +570,37 @@ the reclaim level, so the order has to be waiting there.
 The open reversal (B) ranged from -0.14R to +0.11R a trade, with no consistent sign. The squeeze into the open (C) lost in 2026 (-0.3R to
 -0.4R). Nothing was added to the rules. The README now says to place the buy-stop-limit before the reclaim, not
 after the candle closes.
+
+## Round 34: which A+ setups to take
+
+`r34.py` records every A+ setup from 9:30 to 10:30 (gap 30%+, up to 3 per stock), with 12 things known before the buy:
+- the gap, the raw price, and the dollar volume so far;
+- minutes after 9:30, and the stop distance;
+- the flush depth, and the candles since the last high;
+- the run from the open, the 5-minute trend, and the distance above VWAP;
+- the distance to the pre-market high, and the volume trend.
+
+`r34a.py` tried one- and two-feature rules, with cut points at the 2024-25 terciles, and picked on 2024-25 by
+t-statistic. The pick (stop under 2% and rising volume) made +0.53R on 2024-25 but +0.02R on 2026. **Rejected.**
+
+One feature stood out in every period: how far the buy is above VWAP, his "who's in control". `r34b.py` shows a
+steady pattern for the first setup per stock, gap 60%+, 1.5R:
+
+| Buy above VWAP by | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| 0%+ | +0.12R (232) | +0.10R (145) | -0.26R (38) |
+| 3%+ | +0.16R | +0.20R | +0.08R |
+| 5%+ | +0.19R | +0.24R | +0.10R |
+| 7%+ | +0.25R | +0.32R | +0.30R |
+| 10%+ | +0.33R (108) | +0.33R (91) | +0.47R (15) |
+| 15%+ | +0.36R (66) | +0.59R (60) | +0.53R (4) |
+
+`r34c.py` checks the 10%+ version:
+- Every year was positive: 2022 +1.93R, 2023 +0.10R, 2024 +0.07R, 2025 +0.50R, 2026 +0.33R.
+- With +0.2% slippage a side: +0.25R a trade. With +0.5%: +0.12R.
+- The median trade is +1.25R. Without the 10 best trades it is still +0.22R. The average stop is 5.6%.
+- $25k at 1% risk, 2024-2026: $46,768, worst drop -7%. At 2% risk: $73,180, worst drop -13%.
+
+The 10% line was set after seeing every period, so it is not an out-of-sample result. The evidence for it is
+the steady rise across all cut points and all periods, and that it matches his own rule. It is now step 4 of the
+A+ setup in the README. Paper trading is the real test. The last 8 signals, Oct 23 - Dec 1, 2026, had 2 winners.

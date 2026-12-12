@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 33 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 34 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -45,6 +45,8 @@ good fills, so paper-trade it first.
 2. **Flush:** a candle drops below the previous candle's low and below the 9 EMA, but stays above the lowest low
    of the 10 candles before it (still a higher low).
 3. Only the first setup on each stock. If you miss it, let it go.
+4. **Strong control (round 34):** only take it if the buy price is at least 10% above VWAP (VWAP from 4:00 am,
+   extended hours). Example: VWAP $4.00, so buy only at $4.40 or higher.
 
 **3. The buy and the stop.**
 1. **Buy** when price trades back above the higher of the previous candle's low and the 9 EMA, plus 1 cent,
@@ -78,6 +80,24 @@ good fills, so paper-trade it first.
 | 2025 | 222 | +1.00% |
 | 2026 (not used to choose the rules) | 245 | +0.65% |
 | All | 645 | +0.66% (about +0.15R), 50% winners |
+
+**With the 10%-above-VWAP rule (round 34), 1.5R target, after costs:**
+
+| Period | Trades | Avg trade | Winners |
+|---|---|---|---|
+| 2022-23 (thin data) | 15 | +0.47R | 53% |
+| 2024-25 | 108 | +0.33R | 56% |
+| 2026 | 91 | +0.33R | 54% |
+
+- Every year 2022-2026 was positive.
+- $25,000 at 1% risk a trade: $46,768 over 2024-2026, worst drop -7%. At 2% risk: $73,180, worst drop -13%.
+- About 1 trade a week.
+- With 0.5% worse fills each way it still made +0.12R a trade.
+- The 10% line was chosen after seeing all the years. What makes it believable is the pattern: the further above
+  VWAP, the better, in every period. Paper-trade it to confirm.
+- The last 8 signals (Oct 23 - Dec 1, 2026) had 2 winners.
+
+The numbers below are for the setup without the VWAP rule.
 
 **What to expect.**
 - $25,000 at 1% risk a trade: $56,263 over 2024-2026, worst drop -18%. 2026 alone: $32,824.

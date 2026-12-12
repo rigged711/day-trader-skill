@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 21 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 24 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -26,6 +26,59 @@ shares outstanding (SEC). Market cap under $2B. Rank by how close each stock clo
 3. Stop above the high of day at entry, 3% to 25% away.
 4. Cover at 2R or 15:25.
 5. Only take it if shares can be borrowed, at about 1%.
+
+## How to trade the long, step by step
+
+**Read this first.** Nothing here can promise a profit. On a fresh test (2022-23, data none of the research had
+touched), this long lost money: -1.9% a trade in 2022 and -2.5% in 2023. It also lost in 2025 (-2.1%). It made
+money in 2024 (+4.9%) and 2026 (+3.4%). Over all five years it averaged +2.0% a trade after costs (196 trades,
+52% winners), but most of that came from two years. Paper-trade it until it shows a profit over at least 30
+trades, then start small.
+
+**1. The night before (after 4:00 pm ET).**
+1. Find every stock that closed between $1 and $20.
+2. Keep those that traded at least 5M shares, and at least 2x their 20-day average volume.
+3. Keep those with under 20M shares outstanding and a market cap under $2B.
+4. Rank them by where they closed in the day's range, (close - low) / (high - low). Closest to the high goes first.
+5. Or run `bot.py screen`, which does all of this.
+
+**2. At 10:30 am: pick the one stock.**
+1. Go down the list from the top. Take the first stock whose 10:29 price is above its 9:30 open (a green first hour).
+2. That is the day's signal. Only that one: if it fails a check below, there is no trade today. Skipping down
+   to the next stock tested worse.
+
+**3. Three checks before buying.**
+1. **VWAP:** on a 5-minute chart, the 10:25 candle closed above VWAP (VWAP starting at 9:30).
+2. **EMAs:** on the same 5-minute chart, with pre-market included, the 9 EMA is above the 20 and the 20 is above the 50.
+3. **Hot filter:** add up the results of the last 10 signals (step 2, traded or not). Trade only if the total is
+   above zero. The bot keeps this record (`bot.py record`, `bot.py status`).
+
+**4. The trade.**
+1. Buy at 10:31.
+2. Set the stop right away at the lowest price from 9:30 to 10:30, but never more than 20% below your entry.
+3. If it reaches +20% from your entry, sell half and move the stop on the rest up to your entry price.
+4. After that, keep raising the stop to the lowest low of the last 15 one-minute candles. Only up, never down.
+5. Sell whatever is left at 3:25 pm. Never hold overnight.
+
+**5. Size and your own rules.**
+- The backtest used 40% of the account a trade. Start with 10% or less: in 2022-23, 40% a trade took $25,000
+  down to $17,500.
+- Expect about 1 trade every 1-2 weeks, about half of them losers. The average win was +10.4%, the average loss
+  -7.0%, and the worst was -22% (a gap through the stop). Losing streaks of 8 happened.
+- Under $25,000 in a margin account, US rules allow 3 day trades in 5 business days. In a cash account, wait for
+  the money to settle (1 business day) before reusing it.
+- If you're behind after 20 real trades, stop and re-check.
+
+| Year | Trades | Avg trade after costs |
+|---|---|---|
+| 2022 (fresh test) | 18 | -1.9% |
+| 2023 (fresh test) | 19 | -2.5% |
+| 2024 | 75 | +4.9% |
+| 2025 | 31 | -2.1% |
+| 2026 | 53 | +3.4% |
+| All five years | 196 | +2.0% |
+
+$25,000 at 10% a trade over all five years: $36,677, worst drop -10%. At 40%: $96,282, worst drop -35%.
 
 ## What each part adds
 
@@ -90,6 +143,7 @@ His Level 2 and Time & Sales confirmation can't be tested without order-book his
   Positions above about $50k are hard to fill in these stocks.
 - **Drawdowns are deeper than first thought:** -40% for the full version once the price fix is in. The long alone
   fell 35%. Expect long losing stretches.
+- **Fresh test, 2022-23:** the short held up (+5.2% and +4.0% a trade). The long lost (-1.9% and -2.5%).
 - **Data reuse:** 2026 has been looked at in many rounds, so it is no longer a clean test.
 - **Not modeled:** delisted stocks, shares that can't be borrowed, and halts.
 - **Next step:** paper-trade it live.

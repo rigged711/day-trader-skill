@@ -291,3 +291,40 @@ The add fails 2024-25 on the corrected lists, so it is dropped. The bot never ha
 looked, but his VWAP/EMA rule still splits winners from losers in both periods. The short is stronger. Sizes
 re-checked on 2024-25 (`sz4.py`): 40% / 20% stays. From $25k, Feb 2024 to Dec 2026: $1.33M, worst drop -40%;
 $655k with no position above $50k; long alone $113k (-35%); short alone $294k (-31%).
+
+## Rounds 22-24: more variants, and a fresh 2022-23 test
+
+- **Round 22** (`r22.py` caches every candidate; `r22a.py`, `r22b.py`, `r22c.py`):
+  - Long variants: walking the list to the first VWAP/EMA pass, top-2 or top-3 ranks only, a close-near-high
+    floor, and splits by opening gap.
+  - Short variants: a second short a day, other exits (1.5R, 3R, close, half 2R), ranking by gap, entry by 10:30,
+    stop within 15%, open $5+, gap 100%+, and sizing by stop distance.
+  - A second short lost money (-5.9% a trade on 2026). Sizing by stop distance grew less than a flat 20% at the
+    same average size. Nothing beat the current rules on both 2024-25 and 2022-23.
+- **Round 23** (`r23.py`, `r23a.py`): the short's entry window to 11:30 or 12:00, and shorting gappers it skips
+  (above the pre-market high at 10:00) once a close is under VWAP. The later window was worse on 2024-25. The
+  VWAP-loss short had too few trades to judge.
+- **Round 24** (`fetch_old.py`, `pit_old.py`, `fetch_old_m1.py`, `r24.py`, `r24b.py`): data for Nov 2021 - Dec 2023,
+  never used before:
+  - Raw and split-adjusted daily bars, SEC share counts for 2021-22, and point-in-time lists (808 picks, 159 short
+    candidates).
+  - 424 days of 1-minute bars.
+  - Delisted stocks are missing, which matters more the further back the data goes.
+
+The frozen rules on this data:
+
+| Rule | 2022 | 2023 |
+|---|---|---|
+| Short (current) | +5.15% (28) | +3.96% (67) |
+| Long (current) | -1.93% (18) | -2.52% (19) |
+
+The long by year, current rule:
+
+| 2022 | 2023 | 2024 | 2025 | 2026 | All five years |
+|---|---|---|---|---|---|
+| -1.9% | -2.5% | +4.9% | -2.1% | +3.4% | +2.0% (196 trades, t 2.2) |
+
+- Every green 10:30 signal without filters averages 0.0% over 824 trades.
+- The VWAP/EMA rule still splits signals: +0.7% when it passes vs -1.0% when it fails, over five years.
+- The long's edge is mostly 2024 and 2026. The short made money in every period tested.
+- README.md now has a step-by-step guide to the long, with this warning.

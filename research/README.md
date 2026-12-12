@@ -74,3 +74,7 @@ lost money in both periods.
 - Bars are not ticks: fills inside a bar are approximated; when a stop and a target are both
   inside one bar, the stop is counted.
 - Shorting costs (borrow fees, locates, the short-sale restriction) are not modeled.
+
+## 1-minute data from Alpaca (2024-2026)
+
+`fetch_alpaca.py` and `fetch_pm.py` download SIP bars from Alpaca's market data API into `research/backtest/alp/` (ignored by git). They read the two key headers from a file named by the `ALPACA_HDR` environment variable, one `Header: value` per line, kept outside the repo; no key is stored in this repository. `m1test.py` builds the 1-minute stock-day table, `m1grid.py` tests regular-session entries, and `pretest.py` tests buying in the pre-market on a universe chosen only from what was visible at the time.

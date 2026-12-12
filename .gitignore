@@ -8,5 +8,6 @@ research/backtest/small/
 research/backtest/h1/
 research/backtest/sec/
 research/backtest/subs/
+research/backtest/alp/
 research/backtest/*.json
 research/backtest/*.log

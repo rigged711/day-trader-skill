@@ -195,3 +195,55 @@ Feb 2024 to Dec 2026, $25k (`robust.py` with `RULES=best_rules2.json FL=0.30 FS=
 - Chance of 10x: none.
 
 `bot.py` now uses this short and these sizes. 2026 has been looked at in many rounds now, so it is no longer a clean holdout. Live paper trading is the next honest test.
+
+## Rounds 12-15: Momentum's VWAP, EMAs and "one candle"
+
+His posts and video, as tested:
+
+- **VWAP:** above it, buyers are in control; below it, sellers are. The flip is the edge, and "my biggest trades are pullbacks off VWAP".
+- **EMAs:** 9 under 20 means a downtrend, stay out. 9 over 20 means hunt pullbacks.
+- **One candle:** a red candle prints, the next candle breaks its low and closes back above it. The wick should tag VWAP, the 9 EMA, or an old supply level. Enter above it, stop at the wick.
+- **Confirmation:** Level 2 and Time & Sales. No history of those is available here, so this part is untested.
+
+| Round | Script | What it tested | Versions | Pre-committed pick | 2024-25 | 2026 | Positive in both |
+|---|---|---|---|---|---|---|---|
+| 12 | `r12.py` | VWAP and 9 EMA pullbacks, plus the VWAP-flip short, as entries | 768 | 5-min 9 EMA pullback | +1.46% | −0.51% | 26 of 768; shorts 0 of 384 |
+| 13 | `r13.py` | The one candle | 924 | — | +1.41% | +0.08% | 18 of 924 |
+| 14 | `r14.py` | On the stock the 10:30 rule picks: one-candle entry, re-entry, second chance | — | — | — | — | — |
+
+Round 13: the wick at the pre-market high ("past supply now demand") was the best confluence, at 15 of 156 positive in both, but on small samples.
+
+Round 14: the one-candle entry was rare (15 trades in 3 years) and lost money. The second chance lost money in both periods. The re-entry never fired.
+
+**What worked (`r12b.py`): his rule as a filter on the 10:30 hot-filter long.** Take the trade only if the 10:25 five-minute bar is above VWAP (from 9:30) and the 9 EMA > 20 EMA > 50 EMA.
+
+| Long trades | 2024-25 | 2026 |
+|---|---|---|
+| All | +1.32% | +2.12% |
+| Kept by the filter | +3.59% (n=63) | +5.32% (n=52) |
+| Dropped by the filter | −0.96% | −2.03% |
+
+The same rule hurt the short: the shorts that were still in a 9 > 20 uptrend did best.
+
+Round 15 (`r15.py`): the hot filter is still needed. Without it the VWAP-filtered long averages +1.5% and +2.0%. Walking down the list to the first pick that passes, or computing the hot record on filtered signals, did not beat the round 12 rule on 2026.
+
+Sizing (`r12c.py`): chosen on 2024-25, it went to the 60% ceiling of the grid. I stepped back to **long 40%, short 20%**.
+
+Feb 2024 to Dec 2026, from $25k:
+
+- As tested: $887k, worst drop −27%.
+- 0.5% extra slippage a side: $294k.
+- 3% borrow: $243k.
+- Without the 20 best trades: $124k.
+- With positions capped at $50k (liquidity): about $499k.
+
+6-month odds:
+
+- Typical (median) result: $45k.
+- Chance of losing money: 4%.
+- Chance of doubling: 39%.
+- Chance of 10x: none.
+
+`bot.py` applies the filter. Signals that fail it still count in the hot filter's record. Sizes are now 40% and 20%.
+
+A replay of the last 40 sessions (Oct to Dec 2026) lost money on both legs, as the backtest also did over that stretch. The bot scored APUS at −10.5%, against −4.8% in the backtest; that exit difference is still to be checked.

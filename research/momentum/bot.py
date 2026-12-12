@@ -11,12 +11,16 @@ Rules (from the backtests, 2024-2026, 1-minute bars):
     Buy at the 10:31 open, stop at the first-hour low (at most 20% away), sell half at +20%,
     then trail the rest under the last 15 minutes' low; flat by 15:55.
     Hot filter: take it only if the last 10 long signals (taken or not) were net profitable.
+    Trend filter (Momentum's VWAP and EMAs, round 12): take it only if, on the 10:25-10:30 five-minute bar, the price
+    is above VWAP (from 9:30) and the 9 EMA > 20 EMA > 50 EMA (5-minute bars from 4:00). Signals that fail still count
+    in the hot filter's record, as in the backtest.
   SHORT (gap-ups that fail at the pre-market high; round 11 version)
     10:00: stocks with a prior close of $1-20 that opened 60%+ up at $3 or more and trade under their
     pre-market high. Signal on the one with the most pre-market dollar volume. Short the break of its
     9:55-10:00 low, stop above the high of day at entry (3% to 25% away), cover at 2R or 15:55.
     Needs shares to borrow; the backtest charged 1% a trade.
-  SIZE (chosen on 2024-25 only): long 30% of the account, short 20%. Both can be open at once.
+  SIZE: long 40% of the account, short 20%. Both can be open at once. (Sizing chosen on 2024-25 hit the 60% ceiling
+    of the grid; 40% is a deliberate step back from that.)
 
 Commands (times are US Eastern; each takes --date YYYY-MM-DD to replay a past day):
   screen    after the close: run the 5 filters, save the ranked list for the next session
@@ -106,7 +110,7 @@ def minutes(blist, day):
 
 OPEN, M1030, M1000, M1555 = 330, 390, 360, 715
 SHORT_GAP, SHORT_MIN_OPEN = 0.6, 3.0
-LONG_SIZE, SHORT_SIZE = 0.30, 0.20
+LONG_SIZE, SHORT_SIZE = 0.40, 0.20
 
 def filled(m, k0, k1):
     """forward-filled list of (o, h, l, c, v) for minutes k0..k1-1"""
@@ -205,7 +209,7 @@ def long_signal(day, st):
     if not syms: return None, "the screener found no stocks"
     got = {}
     for i in range(0, len(syms), 50):
-        got.update(bars(syms[i:i + 50], "1Min", utc(day, 9, 30), utc(day, 16, 0)))
+        got.update(bars(syms[i:i + 50], "1Min", utc(day, 4, 0), utc(day, 16, 0)))
     for p in lst["picks"]:
         m = minutes(got.get(p["sym"], []), day)
         if OPEN not in m or (M1030 - 1) not in m and not any(k in m for k in range(OPEN + 50, M1030)): continue
@@ -216,9 +220,31 @@ def long_signal(day, st):
         entry = m[M1030][0] if M1030 in m else c60
         stop = max(low, entry * 0.8)
         if stop >= entry: continue
+        tr = trend(m)
         return dict(rule="long", day=day.isoformat(), sym=p["sym"], entry=round(entry, 4), stop=round(stop, 4),
-                    target_half=round(entry * 1.2, 4), screen=p), None
+                    target_half=round(entry * 1.2, 4), screen=p, trend_ok=tr["ok"], trend=tr), None
     return None, "no pick had a green first hour"
+
+def ema_last(xs, n):
+    a = 2 / (n + 1); v = None
+    for x in xs:
+        if x is None: continue
+        v = x if v is None else v + a * (x - v)
+    return v
+
+def trend(m):
+    """Momentum's VWAP + EMA check on the 5-minute bar 10:25-10:30: above VWAP (from 9:30) and 9 > 20 > 50 EMA"""
+    mins = filled(m, 0, M1030); closes = []; pv = vv = 0.0
+    for j in range(M1030 // 5):
+        seg = [x for x in mins[5 * j:5 * j + 5] if x]
+        if not seg: closes.append(None); continue
+        h = max(x[1] for x in seg); l = min(x[2] for x in seg); c = seg[-1][3]; v = sum(x[4] for x in seg)
+        closes.append(c)
+        if 5 * j >= OPEN: pv += (h + l + c) / 3 * v; vv += v
+    c = closes[-1]; vwap = pv / vv if vv else None
+    e9, e20, e50 = ema_last(closes, 9), ema_last(closes, 20), ema_last(closes, 50)
+    ok = bool(c and vwap and e9 and e20 and e50 and c > vwap and e9 > e20 > e50)
+    return dict(ok=ok, close=c, vwap=vwap and round(vwap, 4), ema9=e9 and round(e9, 4), ema20=e20 and round(e20, 4), ema50=e50 and round(e50, 4))
 
 def hot(st):
     rec = [r["ret"] for r in st["record"]["long"]][-10:]
@@ -300,7 +326,11 @@ def show_long(sig, why, st):
               "SKIP, paper only (hot filter off: %s)" % ("only %d signals on record" % len(rec) if len(rec) < 10 else "last 10 net %+.1f%%" % (100 * sum(rec)))
     print("LONG  %s %s: buy about %.4g at 10:31, stop %.4g, sell half at %.4g (+20%%), trail the rest under the last 15 min low, flat 15:55"
           % (sig["day"], sig["sym"], sig["entry"], sig["stop"], sig["target_half"]))
+    t = sig.get("trend") or {}
+    tv = ("trend filter %s: close %.4g vs VWAP %s, 9/20/50 EMA %s/%s/%s" % ("passed" if sig.get("trend_ok") else "FAILED", t.get("close") or 0, t.get("vwap"), t.get("ema9"), t.get("ema20"), t.get("ema50")))
+    if ok and not sig.get("trend_ok", True): verdict = "SKIP, paper only (below VWAP or 9/20/50 EMAs not stacked)"
     print("      %s" % verdict)
+    print("      %s" % tv)
     print("      size: %d%% of the account; screened %s, close at %.0f%% of its range, day +%.0f%%, rel vol %.1fx"
           % (100 * LONG_SIZE, st["lists"][sig["day"]]["screened"], 100 * sig["screen"]["near_high"], 100 * sig["screen"]["day_gain"], sig["screen"]["rel_vol"]))
 
@@ -321,9 +351,9 @@ def cmd_record(day, st):
         if not sig or any(r["day"] == day.isoformat() for r in st["record"][kind]): continue
         r = scorer(sig, day)
         if r is None: continue
-        taken = sig.get("hot", True) if kind == "long" else True
+        taken = (sig.get("hot", True) and sig.get("trend_ok", True)) if kind == "long" else True
         st["record"][kind].append(dict(day=day.isoformat(), sym=sig["sym"], ret=round(r, 5), taken=bool(taken)))
-        print("RECORD %-5s %s %s %+.2f%%%s" % (kind, day, sig["sym"], 100 * r, "" if taken else " (skipped by the hot filter: paper only)"))
+        print("RECORD %-5s %s %s %+.2f%%%s" % (kind, day, sig["sym"], 100 * r, "" if taken else " (skipped by the filters: paper only)"))
 
 def cmd_status(st):
     ok, rec = hot(st)

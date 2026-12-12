@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+# your own trading files (config, plans, orders)
+trader/
+# downloaded market data for research/ (about 1 GB)
+research/backtest/data/
+research/backtest/small/
+research/backtest/h1/
+research/backtest/sec/
+research/backtest/*.json
+research/backtest/*.log

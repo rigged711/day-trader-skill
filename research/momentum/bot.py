@@ -1,4 +1,4 @@
-"""Momentum bot: the two rules that held up in research/momentum/METHOD.md, run day by day. Signals only.
+"""Momentum bot: the best version found (research/momentum/README.md), run day by day. Signals only.
 
 It never places an order. It prints what the rules say and keeps a paper record in trader/momentum_bot.json.
 To act on a signal, take it to /trader-risk and /trader-broker, which ask for your yes (paper by default).
@@ -9,7 +9,7 @@ Rules (from the backtests, 2024-2026, 1-minute bars):
     shares outstanding < 20M per SEC filings, market cap < $2B). Rank by how close each closed to its high.
     10:30 next day: walk down the list; the first pick whose 9:30-10:30 hour closed green is the signal.
     Buy at the 10:31 open, stop at the first-hour low (at most 20% away), sell half at +20%,
-    then trail the rest under the last 15 minutes' low; flat by 15:55.
+    then trail the rest under the last 15 minutes' low; flat by 15:25.
     Hot filter: take it only if the last 10 long signals (taken or not) were net profitable.
     Trend filter (Momentum's VWAP and EMAs, round 12): take it only if, on the 10:25-10:30 five-minute bar, the price
     is above VWAP (from 9:30) and the 9 EMA > 20 EMA > 50 EMA (5-minute bars from 4:00). Signals that fail still count
@@ -17,7 +17,7 @@ Rules (from the backtests, 2024-2026, 1-minute bars):
   SHORT (gap-ups that fail at the pre-market high; round 11 version)
     10:00: stocks with a prior close of $1-20 that opened 60%+ up at $3 or more and trade under their
     pre-market high. Signal on the one with the most pre-market dollar volume. Short the break of its
-    9:55-10:00 low, stop above the high of day at entry (3% to 25% away), cover at 2R or 15:55.
+    9:55-10:00 low, stop above the high of day at entry (3% to 25% away), cover at 2R or 15:25.
     Needs shares to borrow; the backtest charged 1% a trade.
   SIZE: long 40% of the account, short 20%. Both can be open at once. (Sizing chosen on 2024-25 hit the 60% ceiling
     of the grid; 40% is a deliberate step back from that.)
@@ -108,7 +108,7 @@ def minutes(blist, day):
         out[(t.hour - 4) * 60 + t.minute] = (b["o"], b["h"], b["l"], b["c"], b["v"])
     return out
 
-OPEN, M1030, M1000, M1555 = 330, 390, 360, 715
+OPEN, M1030, M1000, FLAT = 330, 390, 360, 685   # FLAT = 15:25, the exit time every backtest used
 SHORT_GAP, SHORT_MIN_OPEN = 0.6, 3.0
 LONG_SIZE, SHORT_SIZE = 0.40, 0.20
 
@@ -290,7 +290,7 @@ def short_signal(day, st, hist=None):
 def score_long(sig, day):
     m = minutes(bars([sig["sym"]], "1Min", utc(day, 9, 30), utc(day, 16, 0)).get(sig["sym"], []), day)
     e, st0 = sig["entry"], sig["stop"]; stop = st0; half = None; armed = False
-    seq = filled(m, M1030, M1555 + 1)
+    seq = filled(m, M1030, FLAT + 1)
     for i, x in enumerate(seq):
         if not x: continue
         o, h, l, c, v = x; k = M1030 + i
@@ -308,14 +308,14 @@ def score_short(sig, day):
     if "entry" not in sig: return None
     m = minutes(bars([sig["sym"]], "1Min", utc(day, 9, 30), utc(day, 16, 0)).get(sig["sym"], []), day)
     e, stop, tgt = sig["entry"], sig["stop"], sig["cover_2R"]
-    k0 = next((k for k in range(M1000, M1555) if k in m and m[k][2] < sig["trigger_below"]), None)
+    k0 = next((k for k in range(M1000, FLAT) if k in m and m[k][2] < sig["trigger_below"]), None)
     if k0 is None: return None
-    for k in range(k0 + 1, M1555 + 1):
+    for k in range(k0 + 1, FLAT + 1):
         if k not in m: continue
         o, h, l, c, v = m[k]
         if h >= stop: return (e - max(stop, o)) / e - 2 * COST - BORROW
         if l <= tgt: return (e - min(tgt, o)) / e - 2 * COST - BORROW
-    last = max(k for k in m if k <= M1555)
+    last = max(k for k in m if k <= FLAT)
     return (e - m[last][3]) / e - 2 * COST - BORROW
 
 # ---------------------------------------------------------------- commands
@@ -324,7 +324,7 @@ def show_long(sig, why, st):
     if not sig: print("LONG  no signal: %s" % why); return
     verdict = "TAKE IT (hot filter on: last 10 net %+.1f%%)" % (100 * sum(rec)) if ok else \
               "SKIP, paper only (hot filter off: %s)" % ("only %d signals on record" % len(rec) if len(rec) < 10 else "last 10 net %+.1f%%" % (100 * sum(rec)))
-    print("LONG  %s %s: buy about %.4g at 10:31, stop %.4g, sell half at %.4g (+20%%), trail the rest under the last 15 min low, flat 15:55"
+    print("LONG  %s %s: buy about %.4g at 10:31, stop %.4g, sell half at %.4g (+20%%), trail the rest under the last 15 min low, flat 15:25"
           % (sig["day"], sig["sym"], sig["entry"], sig["stop"], sig["target_half"]))
     t = sig.get("trend") or {}
     tv = ("trend filter %s: close %.4g vs VWAP %s, 9/20/50 EMA %s/%s/%s" % ("passed" if sig.get("trend_ok") else "FAILED", t.get("close") or 0, t.get("vwap"), t.get("ema9"), t.get("ema20"), t.get("ema50")))
@@ -337,7 +337,7 @@ def show_long(sig, why, st):
 def show_short(sig, why):
     if not sig: print("SHORT %s" % ("no signal: " + why)); return
     if "entry" in sig:
-        print("SHORT %s %s: short about %.4g (broke %.4g), stop %.4g, cover at %.4g (2R) or 15:55. Gap %+.0f%%, pre-market $%s"
+        print("SHORT %s %s: short about %.4g (broke %.4g), stop %.4g, cover at %.4g (2R) or 15:25. Gap %+.0f%%, pre-market $%s"
               % (sig["day"], sig["sym"], sig["entry"], sig["trigger_below"], sig["stop"], sig["cover_2R"], 100 * sig["gap"], "{:,}".format(sig["premarket_dollars"])))
     else:
         print("SHORT %s %s: watch for a break under %.4g (stop near %.4g). Gap %+.0f%%, under its pre-market high %.4g"

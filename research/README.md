@@ -11,8 +11,9 @@ Not financial advice. A strategy that passes here can still lose money live.
 
 ```
 research/backtest/   the data downloaders and every test (shared helpers in events.py)
-research/momentum/   Momentum's method (@KevOfMomentum), kept separate: METHOD.md has
-                     his screener and three setups as exact rules, plus the results
+research/momentum/   Momentum's method (@KevOfMomentum), kept separate. Start with README.md
+                     (the best version, its results and the signal bot); METHOD.md is the
+                     round-by-round research log
 ```
 
 ## How to run

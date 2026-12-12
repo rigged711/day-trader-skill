@@ -247,3 +247,17 @@ Feb 2024 to Dec 2026, from $25k:
 `bot.py` applies the filter. Signals that fail it still count in the hot filter's record. Sizes are now 40% and 20%.
 
 A replay of the last 40 sessions (Oct to Dec 2026) lost money on both legs, as the backtest also did over that stretch. The bot scored APUS at −10.5%, against −4.8% in the backtest; that exit difference is still to be checked.
+
+## Round 16 and the final version
+
+`r16.py` ran 20 versions of the short: a cap on its stop (25% as now, 15%, 10%), skipping trades whose stop
+would be wider than 15% or 10%, and a hot filter on its own last 5, 10 or 20 signals. The current short
+(25% cap, no hot filter) had the best 2024-25 t-statistic, so the short is unchanged. Tighter caps cut
+2024-25 to about +1.2% a trade. Skipping wide stops left almost no trades.
+
+Exit-time correction: every research script used minute index 685 as "15:55", but index 685 is 15:25. All
+backtests therefore closed at 15:25, and the rules now say 15:25. `bot.py` was changed to match. It had been
+holding 30 minutes longer, which is why APUS scored -10.5% in the bot and -4.8% in the backtest. After the
+change, the bot's trades match the backtest exactly. No result used future data.
+
+The final version and how to run it are in [README.md](README.md).

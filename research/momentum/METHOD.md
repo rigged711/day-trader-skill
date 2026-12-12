@@ -37,9 +37,9 @@ Exits tested: 1R, 2R, 3R, +10%, +20%, hold to 15:55.
 | Test | Data | Result |
 |---|---|---|
 | Setups on ALL stocks | 5m, 60 sessions, 2,936 stocks | 0 / 40 setup-exit combos positive in either half. Large caps -0.05 to -0.14%/trade, small caps -0.14 to -0.52% (5 / 20 bps a side) |
-| Screener alone, next day | daily, 2024-2026* | buy open->close: DEV +3.6% avg but median -1.9%; 2026 holdout -1.5% (30 bps a side) |
+| Screener alone, next day | daily from hourly, 5,681 stocks, 2024-2026 | 2,257 picks (513 stocks, 3.6 a day). Buy open->close: 2024-25 +0.05% avg, median -2.5%; 2026 holdout -0.88%, median -1.5% (30 bps a side). Buy open, sell 10:30: -1.3% / -1.5% (t -2.9 / -4.5). Hold overnight into the next open, 2026: -3.9% (t -6.0) |
+| Does each filter help? | same | Yes, relatively: dropping the float, relative-volume or 5M-volume filter each makes next-day results worse (e.g. no rvol filter: -1.8% a day in both periods). The filters find stocks that move (next-day high median +7.6% over the open) but they move both ways (low median -8.7%) |
 | Screener + setups next day | 5m, 60 sessions | 76 trades; pooled -1.3%/trade, 30% wins. HOD break on picks +1.9% at 1R (n=30, not significant) |
-*first run used a universe biased by today's price; re-run pending on the full ~5,900-stock universe.
 
 ## 4. Open questions / what would test it properly
 - 60 days of 5-minute bars gives ~100 screener picks: too few. Years of 5m/1m bars are needed

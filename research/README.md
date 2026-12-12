@@ -58,8 +58,10 @@ The one lead still open: **shorting the day's biggest gap-ups** among liquid sto
 strong on hourly data (+58 bps/day in the 2026 holdout), but (1) half of it comes in the first
 five minutes, which is hard to capture; (2) on 5-minute bars with a realistic 9:35 or 9:45
 entry it lost 70-180 bps a trade in a rising market and made money in a falling one; and (3) the
-first hourly universe was chosen by today's price, which flatters shorts. It needs the re-run on
-the full universe before anyone trusts it.
+re-run on the full 5,681-stock universe made it look even better (+217 bps/day in 2024-25, +92 in
+2026, Sharpe near 10). A simple public rule with a Sharpe near 10 is almost always a data artifact,
+here most likely the 9:30 opening print, which a real order rarely gets. Treat it as unproven until
+it passes on bars where the entry can actually be filled.
 
 Things that do hold in the data: the index's gains came overnight, not during the day
 (SPY close-to-open +28% over 2024-25, open-to-close -7%), and SPY's last-half-hour momentum

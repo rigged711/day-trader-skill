@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 24 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 26 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -26,6 +26,25 @@ shares outstanding (SEC). Market cap under $2B. Rank by how close each stock clo
 3. Stop above the high of day at entry, 3% to 25% away.
 4. Cover at 2R or 15:25.
 5. Only take it if shares can be borrowed, at about 1%.
+
+## Your day with the long, in five steps
+
+Check the hot filter first (`bot.py status`). On Saturday, Dec 12, 2026 it was **OFF**: the last 10 long signals
+added up to -40.8%. That means no real long trade until it turns back on. Follow the steps on paper anyway.
+
+1. **The night before:** run `python3 bot.py status`. The first line says `Hot filter: ON` or `OFF`. OFF means
+   paper only.
+2. **9:30 to 10:30:** open a 5-minute chart of each watchlist stock, with extended hours on. Add VWAP, EMA 9,
+   EMA 20 and EMA 50. Don't buy yet.
+3. **10:31:** run `python3 bot.py long`. It names the stock and prints TAKE or SKIP with the reason.
+   SKIP means do nothing: no exceptions, and don't pick another stock. TAKE means buy at once with at most 10% of
+   your account, and place the stop it prints right away.
+4. **If you bought:** at the "sell half" price (+20%), sell half and move the stop to your buy price. After that,
+   raise the stop to the lowest price of the last 15 one-minute candles, never lower. Sell the rest at 3:25 pm.
+5. **After 4:00 pm:** run `python3 bot.py record` (keeps the hot filter up to date), then `python3 bot.py screen`
+   (the next day's watchlist). Write down what happened.
+
+The full rules and the evidence for and against them are in the next section.
 
 ## How to trade the long, step by step
 

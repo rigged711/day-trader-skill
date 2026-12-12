@@ -343,3 +343,21 @@ Each was tried with and without the hot filter. A filter would count only if the
 
 Alpaca's news feed returned no stories for dates before late 2026, even for AAPL. A news-catalyst filter can't be
 tested with it.
+
+## Round 26: the overnight long
+
+`r26.py` buys Momentum's screener picks at the close and sells at the next open. Stocks are picked on raw bars;
+returns come from split-adjusted bars, because reverse splits look like huge overnight gains in raw prices.
+
+| Version | Result |
+|---|---|
+| Every pick | -0.5% a trade |
+| Top pick only | -1.1% a trade |
+| Holding into the next close | -2.0% a trade |
+| Closes within 5% of the high | +9.7% a trade over 556 trades, but see below |
+
+The "within 5% of the high" result:
+- It comes from a few overnight news spikes (SBET +405%, WLDS +585%, UPC +480%). The median trade is 0.0%.
+- It lost money in 2022 and 2023.
+
+No version made money in 4 of the 5 years, so none was adopted.

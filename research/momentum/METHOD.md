@@ -423,3 +423,29 @@ The best version: 1-minute candles, close above VWAP, by 12:00, the current exit
 
 The tight stop keeps losses small. But the 0.6% round-trip cost is about a third of the risk, and 4 trades in 5
 lose. Not adopted.
+
+## Round 29: choosing which manipulation-candle longs to take
+
+`r29.py` recorded 417 manipulation-candle longs, 2022-2026, on the day's signal stock:
+- 1-minute candles, entries 10:31-14:30;
+- stop under the candle, within 10%.
+
+Each trade carries features known at entry:
+- stop size, minute, the candle's relative volume, wick, and distance from VWAP;
+- 9 EMA vs 20 EMA, and the 10:25 VWAP/EMA check;
+- first-hour gain, opening gap, distance below the high of day, and how far the candle swept the lows.
+
+Price was left out: the 1-minute bars are split-adjusted, so a price level leaks later reverse splits. An early
+run with price ranked "price above $40" near the top for that reason.
+
+`r29a.py` chose filters on 2022-2024 only and checked them once on 2025-2026. The search covered 374 versions:
+single thresholds, the yes/no features, pairs of the best singles, and four exits.
+
+| Version | 2022-24 (train) | 2025-26 (test) |
+|---|---|---|
+| All trades, current exit | -0.09% | -1.09% |
+| Pick: first hour up 8.5%+ and 9 EMA > 20 EMA, current exit | +2.47% (43 trades) | -1.71% (46 trades) |
+| Best test result among the top 10 | | -0.38% |
+
+All of the top 10 lost on the test. No way of choosing which trades to take carried over from one period to the
+next.

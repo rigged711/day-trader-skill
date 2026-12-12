@@ -11,16 +11,17 @@ Rules (from the backtests, 2024-2026, 1-minute bars):
     Buy at the 10:31 open, stop at the first-hour low (at most 20% away), sell half at +20%,
     then trail the rest under the last 15 minutes' low; flat by 15:55.
     Hot filter: take it only if the last 10 long signals (taken or not) were net profitable.
-  SHORT (gap-ups that fail at the pre-market high)
-    9:45: stocks with a prior close of $1-20 that opened 40%+ up and trade under their pre-market high.
-    Signal on the one with the most pre-market dollar volume. Short the break of its 9:40-9:45 low,
-    stop above the high of day so far (3% to 25% away), cover at 2R or 15:55. Needs shares to borrow;
-    the backtest charged 1% a trade and loses money above about 2%.
+  SHORT (gap-ups that fail at the pre-market high; round 11 version)
+    10:00: stocks with a prior close of $1-20 that opened 60%+ up at $3 or more and trade under their
+    pre-market high. Signal on the one with the most pre-market dollar volume. Short the break of its
+    9:55-10:00 low, stop above the high of day at entry (3% to 25% away), cover at 2R or 15:55.
+    Needs shares to borrow; the backtest charged 1% a trade.
+  SIZE (chosen on 2024-25 only): long 30% of the account, short 20%. Both can be open at once.
 
 Commands (times are US Eastern; each takes --date YYYY-MM-DD to replay a past day):
   screen    after the close: run the 5 filters, save the ranked list for the next session
   long      at or after 10:31: the long signal for today, with the hot-filter verdict
-  short     at or after 9:46: the short signal for today
+  short     at or after 10:01: the short signal for today
   record    after 16:00: score today's signals by the rules (taken or not) and update the record
   status    the record, the hot filter and paper P&L
   backfill  --days N: replay the last N sessions (screen, long, short, record) to seed the record
@@ -103,7 +104,9 @@ def minutes(blist, day):
         out[(t.hour - 4) * 60 + t.minute] = (b["o"], b["h"], b["l"], b["c"], b["v"])
     return out
 
-OPEN, M1030, M945, M1555 = 330, 390, 345, 715
+OPEN, M1030, M1000, M1555 = 330, 390, 360, 715
+SHORT_GAP, SHORT_MIN_OPEN = 0.6, 3.0
+LONG_SIZE, SHORT_SIZE = 0.30, 0.20
 
 def filled(m, k0, k1):
     """forward-filled list of (o, h, l, c, v) for minutes k0..k1-1"""
@@ -227,8 +230,8 @@ def short_signal(day, st, hist=None):
     for s, R in hist.items():
         if len(R) < 2 or R[-1][0] != day.isoformat(): continue
         pc, op = R[-2][4], R[-1][1]
-        if 1 <= pc < 20 and op >= 1.4 * pc: cands.append((s, pc, op))
-    if not cands: return None, "no gap-ups of 40% or more today"
+        if 1 <= pc < 20 and op >= (1 + SHORT_GAP) * pc and op >= SHORT_MIN_OPEN: cands.append((s, pc, op))
+    if not cands: return None, "no gap-ups of 60% or more opening at $3+ today"
     got = {}
     syms = [c[0] for c in cands]
     for i in range(0, len(syms), 50):
@@ -237,18 +240,19 @@ def short_signal(day, st, hist=None):
     for s, pc, op in cands:
         m = minutes(got.get(s, []), day)
         pre = [m[k] for k in range(0, OPEN - 2) if k in m]
-        if not pre or M945 - 1 not in m and not any(k in m for k in range(OPEN + 10, M945)): continue
+        if not pre or not any(k in m for k in range(M1000 - 5, M1000)): continue
         pmh = max(x[1] for x in pre); pdv = sum(x[3] * x[4] for x in pre)
-        seg = [x for x in filled(m, OPEN, M945) if x]
+        seg = [x for x in filled(m, OPEN, M1000) if x]
         if not seg or seg[-1][3] >= pmh: continue
         if best is None or pdv > best[0]: best = (pdv, s, pc, op, pmh, m)
-    if not best: return None, "no 40% gap-up was under its pre-market high at 9:45"
+    if not best: return None, "no 60% gap-up was under its pre-market high at 10:00"
     pdv, s, pc, op, pmh, m = best
-    seg = filled(m, OPEN, M945)
-    lo = min(x[2] for x in seg[10:15] if x); hi = max(x[1] for x in seg if x)
+    seg = filled(m, OPEN, M1000)
+    lo = min(x[2] for x in seg[25:30] if x); hi = max(x[1] for x in seg if x)
     trig = None
-    for k in range(M945, OPEN + 90):
+    for k in range(M1000, OPEN + 90):
         if k in m and m[k][2] < lo: trig = (k, min(m[k][0], lo)); break
+        if k in m: hi = max(hi, m[k][1])   # stop goes above the high of day at the moment of entry
     sig = dict(rule="short", day=day.isoformat(), sym=s, trigger_below=round(lo, 4), stop=round(min(max(hi, lo * 1.03), lo * 1.25), 4),
                gap=round(op / pc - 1, 3), premarket_high=pmh, premarket_dollars=round(pdv))
     if trig:
@@ -278,7 +282,7 @@ def score_short(sig, day):
     if "entry" not in sig: return None
     m = minutes(bars([sig["sym"]], "1Min", utc(day, 9, 30), utc(day, 16, 0)).get(sig["sym"], []), day)
     e, stop, tgt = sig["entry"], sig["stop"], sig["cover_2R"]
-    k0 = next((k for k in range(M945, M1555) if k in m and m[k][2] < sig["trigger_below"]), None)
+    k0 = next((k for k in range(M1000, M1555) if k in m and m[k][2] < sig["trigger_below"]), None)
     if k0 is None: return None
     for k in range(k0 + 1, M1555 + 1):
         if k not in m: continue
@@ -297,8 +301,8 @@ def show_long(sig, why, st):
     print("LONG  %s %s: buy about %.4g at 10:31, stop %.4g, sell half at %.4g (+20%%), trail the rest under the last 15 min low, flat 15:55"
           % (sig["day"], sig["sym"], sig["entry"], sig["stop"], sig["target_half"]))
     print("      %s" % verdict)
-    print("      size in the backtest: 25%% of the account; screened %s, close at %.0f%% of its range, day +%.0f%%, rel vol %.1fx"
-          % (st["lists"][sig["day"]]["screened"], 100 * sig["screen"]["near_high"], 100 * sig["screen"]["day_gain"], sig["screen"]["rel_vol"]))
+    print("      size: %d%% of the account; screened %s, close at %.0f%% of its range, day +%.0f%%, rel vol %.1fx"
+          % (100 * LONG_SIZE, st["lists"][sig["day"]]["screened"], 100 * sig["screen"]["near_high"], 100 * sig["screen"]["day_gain"], sig["screen"]["rel_vol"]))
 
 def show_short(sig, why):
     if not sig: print("SHORT %s" % ("no signal: " + why)); return
@@ -308,7 +312,7 @@ def show_short(sig, why):
     else:
         print("SHORT %s %s: watch for a break under %.4g (stop near %.4g). Gap %+.0f%%, under its pre-market high %.4g"
               % (sig["day"], sig["sym"], sig["trigger_below"], sig["stop"], 100 * sig["gap"], sig["premarket_high"]))
-    print("      needs shares to borrow; the backtest assumed 1%% a trade and stops working above about 2%%. Size in the backtest: 10% of the account.")
+    print("      size: %d%% of the account. Needs shares to borrow; the backtest assumed 1%% a trade (at 3%% it still made money, with deeper drops)." % (100 * SHORT_SIZE))
 
 def cmd_record(day, st):
     sigs = st["signals"].get(day.isoformat(), {})
@@ -324,7 +328,7 @@ def cmd_record(day, st):
 def cmd_status(st):
     ok, rec = hot(st)
     print("Hot filter: %s (last %d long signals net %+.1f%%)" % ("ON" if ok else "OFF", len(rec), 100 * sum(rec)))
-    for kind, size in (("long", 0.25), ("short", 0.10)):
+    for kind, size in (("long", LONG_SIZE), ("short", SHORT_SIZE)):
         R = st["record"][kind]; taken = [r for r in R if r["taken"]]
         eq = 1.0
         for r in taken: eq *= 1 + size * r["ret"]

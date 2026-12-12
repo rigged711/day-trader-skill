@@ -140,3 +140,58 @@ A replay of Nov 13 to Dec 11, 2026 ran with the float check on:
 - The short picks matched the backtest on 12 of 17 days. The differences come from the bot's universe (symbols listed today) and from exits checked minute by minute.
 
 Run the bot from a working folder outside the repository (for example `cd ~/trading && python3 ~/day-trader-skill/research/momentum/bot.py status`), because a `trader/` folder at the repository root fails `test_root_matches_the_reel`.
+
+## Round 11: a better short, and sizing chosen on 2024-25
+
+`research/backtest/r11.py` tests 1,728 versions of the gap-up short:
+
+- 4 entries: failed pre-market high at 9:45, at 10:00, at 9:45 only under VWAP, or a break of the first 5-minute low.
+- 2 stops: the high of day at entry, or 2% above it.
+- 6 exits: 1.5R, 2R, 3R, the close, half at 1R with the rest trailed, half at 2R with the rest to the close.
+- Gap of 30%, 40% or 60%.
+- Ranked by pre-market dollars or by gap size.
+- 1 or 2 trades a day.
+- Filters: none, under 20M shares, or an open of $3 or more.
+
+Costs were 0.3% a side plus 1% borrow. The version with the best 2024-25 t-statistic was committed before reading 2026:
+
+**Failed pre-market high checked at 10:00. Gap 60%+, open $3+. Short the break of the 9:55-10:00 low, stop above the high of day at entry, cover at 2R or 15:55. 1 a day, most pre-market dollars.**
+
+| | 2024-25 | 2026 |
+|---|---|---|
+| New short | +2.16% a trade (n=208, t 1.6) | +4.83% (n=128, 65% win, t 3.2) |
+| Old short, scored with the same stop | +1.12% (n=324) | +3.27% (n=204) |
+
+All 10 of the top 10 versions by 2024-25 made money in 2026. 598 of the 1,728 versions made money in both periods.
+
+What each choice showed:
+
+- Checking at 10:00 beat 9:45.
+- The VWAP condition and the 5-minute-low entry hurt.
+- Trailing hurt.
+- The float filter did nothing in 2026.
+
+The new short was positive in 13 of 16 periods. November 2026 was −4% a trade, and a replay of the last 20 sessions lost money. 2025 was about flat for both versions.
+
+Stop fix: "above the high of day" now means the high up to the entry minute. Before, it was the 9:30-9:45 high, which made stops too tight on stocks that kept climbing before they broke.
+
+Sizing was chosen on 2024-25 only: the best return with the worst drop under 30%. That gave long 30% and short 20%. 2026 grew x5.4 with a −24% worst drop.
+
+Feb 2024 to Dec 2026, $25k (`robust.py` with `RULES=best_rules2.json FL=0.30 FS=0.20`):
+
+| Test | $25k became | Worst drop |
+|---|---|---|
+| As tested | $366k | −29% |
+| +0.2% slippage a side | $218k | −35% |
+| +0.5% slippage a side | $100k | −51% |
+| Borrow 2% / 3% | $191k / $100k | −38% / −51% |
+| Without the 5 / 20 best trades | $190k / $59k | −43% / −53% |
+
+6-month odds:
+
+- Typical (median) result: $39k.
+- Chance of losing money: 8%.
+- Chance of doubling: 24%.
+- Chance of 10x: none.
+
+`bot.py` now uses this short and these sizes. 2026 has been looked at in many rounds now, so it is no longer a clean holdout. Live paper trading is the next honest test.

@@ -1,9 +1,11 @@
 """Stress tests for the best combination (Momentum 1-minute long with the hot filter + gap-up short), and a
-bootstrap of 6-month outcomes. Reads best_rules.json. Writes page/robust.json and page/odds.json."""
+bootstrap of 6-month outcomes. Reads $RULES (default best_rules.json) at long $FL / short $FS of the account. Writes $OUT robust.json and odds.json (default page/)."""
 import json, os, collections, numpy as np
 me = open(os.path.abspath(__file__)).read()
-B = json.load(open("best_rules.json")); L = B["long"]; S = [list(t) + [0] for t in B["short"]]
-def run(L, S, fl=0.25, fs=0.10, slip=0.0, borrow_extra=0.0, drop_best=0, days=None):
+B = json.load(open(os.environ.get("RULES", "best_rules.json"))); FROM = os.environ.get("FROM", "2024-01-01")
+L = [t for t in B["long"] if t[0] >= FROM]; S = [list(t) + [0] for t in B["short"] if t[0] >= FROM]
+FL, FS = float(os.environ.get("FL", 0.25)), float(os.environ.get("FS", 0.10))
+def run(L, S, fl=FL, fs=FS, slip=0.0, borrow_extra=0.0, drop_best=0, days=None):
     Lr = [(t[0], t[2] - 2 * slip) for t in L]; Sr = [(t[0], t[2] - 2 * slip - borrow_extra) for t in S]
     if drop_best:
         allr = sorted([(r, "L", i) for i, (d, r) in enumerate(Lr)] + [(r, "S", i) for i, (d, r) in enumerate(Sr)], reverse=True)[:drop_best]
@@ -46,6 +48,6 @@ odds = [dict(order=1, outcome="Lose money", chance_pct=round(100 * np.mean(out <
 print("6-month outcomes: median $%.0f, 10th pct $%.0f, 90th pct $%.0f" % tuple(np.percentile(out, [50, 10, 90])))
 for o in odds: print(o)
 meta = [{"label": "robust.py", "value": me, "type": "code", "lang": "python"}, {"label": "Input", "value": "best_rules.json (long and short trades), alp/daily.json (trading calendar)"}]
-json.dump({"rows": rows, "meta": meta}, open("page/robust.json", "w"))
+json.dump({"rows": rows, "meta": meta}, open(os.environ.get("OUT", "page/") + "robust.json", "w"))
 odds.append(dict(order=6, outcome="Typical (median) 6-month ending balance from $25k", chance_pct=None, value=round(float(np.median(out)))))
-json.dump({"rows": odds, "meta": meta}, open("page/odds.json", "w"))
+json.dump({"rows": odds, "meta": meta}, open(os.environ.get("OUT", "page/") + "odds.json", "w"))

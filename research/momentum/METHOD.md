@@ -388,3 +388,38 @@ The average loss only falls from -7.0% to -5.0%, while the winners shrink too.
 - Exiting on a 5-minute close under VWAP made 2023 and 2025 slightly positive but turned 2026 negative.
 
 The current stop stays.
+
+## Round 28: the manipulation candle as the long's entry and stop
+
+`r28.py` works on the day's long signal stock (top pick with a green first hour), from 10:30:
+- **The candle:** its low breaks the lowest low of the previous 3 candles (a stop run), and it closes back above
+  that level.
+- **Entry:** buy the break of its high within 3 candles.
+- **Stop:** 1 cent under its low. Only trades with a stop within 5% are taken, so 40% of the account risks at
+  most 2%.
+
+128 versions:
+- 5-minute or 1-minute candles;
+- with or without a close above VWAP;
+- entries until 12:00 or 14:30;
+- four exits (2R, 3R, the current exit, the close);
+- four filter sets.
+
+Two versions made money in 4 of the 5 years, at +0.45% and +0.12% a trade (t 0.8 and 0.3). About that many
+would pass by luck out of 128.
+
+The best version: 1-minute candles, close above VWAP, by 12:00, the current exit, with the VWAP/EMA filter.
+
+| Measure | Result |
+|---|---|
+| Trades | 193 |
+| Winners | 21% |
+| Avg win / avg loss | +11.6% / -2.5% |
+| Avg stop distance | 2.0% |
+| Avg trade before / after costs | +1.05% / +0.45% |
+| $25k at 40% a trade, 2022-23 | $21,885 |
+| $25k at 40% a trade, 2024-26 | $37,021 |
+| $25k at 40% a trade, all five years | $32,409, worst drop -28% |
+
+The tight stop keeps losses small. But the 0.6% round-trip cost is about a third of the risk, and 4 trades in 5
+lose. Not adopted.

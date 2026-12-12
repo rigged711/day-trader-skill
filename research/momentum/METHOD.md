@@ -53,3 +53,14 @@ After the downloads in `research/backtest` (see `research/README.md`):
 `python3 research/momentum/screener.py` (nightly screen, next-day results, filter-by-filter controls),
 `python3 research/momentum/setups.py` (the three setups on every stock),
 `python3 research/momentum/combo.py` (screener picks traded with the setups the next day).
+
+## Round 2: filters to skip bad trades (mom2.py)
+
+Same picks, at most 1 trade a day, often none. Filters, all known before entry: IWM above its 20-day average the night before, the stock green on the screen day, a close in the top 30% of its range, and the next-day gap (any, no gap-down, 0 to 15%). Entries: first-hour-high break (all day, or by 12:30) and held gap at 10:30. Exits: close, 2R, or a trailing stop under the prior hour's low. 174 versions had enough trades.
+
+- Pre-committed (best 2024-25 t-stat): held gap 10:30, 2R, closed near high, gap 0 to 15%. 2024-25: 26 trades, +7.5% average, t 1.5. 2026: 15 trades, -0.5% average, 33% wins. It did not hold up.
+- 2 of the top 10 versions made money in 2026; 76 of 174 were positive in both periods, close to what chance gives with this skew.
+- Average effect of each filter across all other choices: the IWM regime filter lowered 2024-25 (+4.6% vs +6.3%) but raised 2026 (+1.7% vs -0.8%); closing near the high raised 2024-25 but lowered 2026. No filter helped in both periods.
+- The tighter the filters, the fewer the trades (15 to 30 a year), so one squeeze decides the result. Medians stay negative: most trades lose and a few runners pay for them.
+
+Files: mom_hourly.py (round 1, 192 versions), mom2.py (round 2), sim25k.py ($25k account simulations), page_data.py (page datasets).

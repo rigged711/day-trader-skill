@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 41 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 43 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -44,11 +44,12 @@ One account, two trades a day at most: Momentum's A+ long in the first hour and 
 | **Long 1% + short** | **$614,575** | **-28%** | **60%** |
 | Long 2% + short | $961,066 | -27% | 60% |
 
-Checked and rejected in rounds 36-41:
+Checked and rejected in rounds 36-43:
 - The same long pre-market or at 10:30-11:30: it lost or broke even.
 - Filters on the short: each one cut total profit.
 - Trailing exits on the long.
 - More long trades (30%+ gappers, second setups), risk-based short sizing, and a second short (rounds 39-41).
+- Market filters (SPY, IWM, how hot the tape is) and later short times (rounds 42-43).
 
 Read these with care:
 - The short makes most of the money, and most of that came in 2026. In the bot's live record its last 13 signals lost 5.4% on average; in the backtest record (to Dec 3) the

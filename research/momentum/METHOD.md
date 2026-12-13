@@ -695,3 +695,37 @@ loses more on the way: the 2024-25 worst drop goes from -31% to -38% or -44%. **
 **Round 41, the short's second candidate (`r41.py`).** The second-ranked candidate by pre-market dollar volume made
 +0.54% a trade on 2024-25, -5.88% on 2026 and +12.5% on 2022-23 (11 trades). Splitting 20% across the top two made
 less in 2024-25 and 2026. **The short still takes one stock.**
+
+## Rounds 42-43: the market backdrop and later shorts
+
+**Round 42, the market backdrop (`r42.py`).** Four things known before 9:30:
+- hot tape: today's count of 30%+ gap-ups, against its 60-day median;
+- SPY and IWM above or below their 20-day average;
+- IWM up or down the day before.
+
+| Split | Long 2024-25 | Long 2026 | Short 2024-25 | Short 2026 |
+|---|---|---|---|---|
+| All | +0.33R | +0.33R | +3.71% | +6.14% |
+| IWM above its 20-day | +0.45R | +0.27R | +5.07% | +4.97% |
+| IWM below its 20-day | +0.04R | +0.42R | +0.82% | +7.80% |
+| Hot tape (1.5x+ normal) | +0.29R | +0.25R | +4.68% | +9.04% |
+| Quiet tape | +0.36R | +0.40R | +2.48% | +3.45% |
+
+Every split that helped in one period flipped in another. Both legs made money in most backdrops. **No market
+filter.**
+
+**Round 43, the short at other times (`r43.py`).** The same rules with the 5-minute low taken before a later time:
+
+| Short at | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| 10:00 (the rule) | +3.71% | +6.14% | +4.31% |
+| 10:15 | +3.19% | +3.91% | +4.98% |
+| 10:30 | +1.88% | +1.00% | +3.50% |
+| 11:00 | +1.57% | +1.19% | +2.67% |
+| 11:30 | +0.16% | +1.00% | +0.85% |
+
+The edge fades through the morning, so 10:00 stays.
+
+A second short at 10:15 after the 10:00 one was positive: +4.05% / +3.07% / +4.14%. But it was the same stock 279
+times out of 303, so it amounts to a bigger position. Against simply shorting more at 10:00 with the same total
+size, it did better in 2024-25 and 2022-23 but worse in 2026. **Not adopted.**

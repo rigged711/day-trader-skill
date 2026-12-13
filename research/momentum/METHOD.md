@@ -670,3 +670,28 @@ The rebuilt record's last 13 shorts (Oct 7 - Dec 3, 2026) averaged +0.9%: 7 winn
 Every trade was decided within 15 minutes of the buy: time exits at 15 or 30 minutes changed nothing. Breakeven at
 1R then 2R was a little better in all three periods, but by less than the noise, and with fewer winners. The 1.5R
 target stays, and the breakeven version is listed as an option.
+
+## Rounds 39-41: more trades and different sizing
+
+**Round 39, more long trades (`r39.py`).** These were judged on total R, not the average per trade:
+
+| Long, 10%+ above VWAP, 1.5R | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| Gap 60%+, first setup (the rule) | +35.7R (108) | +30.5R (91) | +7.0R (15) |
+| Gap 30%+, first setup | +36.3R (152) | +40.5R (129) | +8.4R (16) |
+| Gap 60%+, up to 2 setups | +49.0R (202) | +22.1R (162) | +10.4R (23) |
+| Gap 60%+, up to 3 setups | +33.7R (289) | +16.9R (219) | +13.0R (29) |
+
+- The second and third setups on a stock made about zero on their own: -0.01R on 2024-25, -0.11R on 2026.
+- The gappers between 30% and 60% added made +0.01R a trade on 2024-25 and +0.26R on 2026.
+
+Neither held up on both periods. The rule is unchanged.
+
+**Round 40, short sizing (`r40.py`).** Risk-based sizing (lose 1-3% of the account at the stop, capped at 20-40%)
+made far less than a flat 20%. Most short stops sit near the 25% cap (median 25%, average 21%), so risk-based
+positions come out small, and the trades with wide stops are the better ones. A flat 25% or 30% makes more but
+loses more on the way: the 2024-25 worst drop goes from -31% to -38% or -44%. **Flat 20% stays.**
+
+**Round 41, the short's second candidate (`r41.py`).** The second-ranked candidate by pre-market dollar volume made
++0.54% a trade on 2024-25, -5.88% on 2026 and +12.5% on 2022-23 (11 trades). Splitting 20% across the top two made
+less in 2024-25 and 2026. **The short still takes one stock.**

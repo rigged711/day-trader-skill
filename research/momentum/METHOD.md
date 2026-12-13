@@ -625,3 +625,48 @@ The short drives the total, and most of its gain came in 2026. The README now op
 
 The short-only figure here ($327,677) is higher than the $294k in the README's results section. That figure came from an
 earlier simulation; this one compounds the point-in-time short list in best_rules4.json through Dec 11, 2026.
+
+## Rounds 36-38: trying to make the best version better
+
+**Round 36, other windows for the long (`r36.py`).** The A+ setup with the VWAP rule, pre-market (7:00-9:30) and
+10:30-11:30, the first setup a stock:
+
+| Window, gap 60%+, 10%+ above VWAP | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| Pre-market 7:00-9:30 | -0.27R (105) | -0.15R (54) | -0.18R (15) |
+| **9:30-10:30 (the rule)** | **+0.33R (108)** | **+0.33R (91)** | **+0.47R (15)** |
+| 10:30-11:30 | -0.12R (124) | -0.06R (83) | +0.85R (8) |
+
+The pre-market lost at every VWAP distance and every gap. 10:30-11:30 was about zero. The edge is only in the
+first hour.
+
+**Round 37, filters on the short (`r37.py`, `r37a.py`).** The short, rebuilt from the round 22 caches, matches the
+trade list exactly: 2024-25 206 trades +3.71%, 2026 104 trades +6.14%. It adds 2022-23: 95 trades, +4.31%.
+Every year is positive: 2022 +5.1%, 2023 +4.0%, 2024 +6.7%, 2025 +1.1%, 2026 +6.1%.
+
+Ten features known by 10:00 were tried as filters, cut at the 2024-25 terciles:
+- the distance to VWAP and to the pre-market high, and the 9/20 EMA;
+- the gap, the fade from the open, and the stop size;
+- the time of the high, the entry time, the volume, and the number of candidates.
+
+Several raised the average per trade. For example, 9 EMA under the 20 at 9:59 gave +4.29% / +6.19% / +5.40% a
+trade, with every year positive. But the trades each filter removed still made money on average, so total profit
+went down. **The short is unchanged.**
+
+The rebuilt record's last 13 shorts (Oct 7 - Dec 3, 2026) averaged +0.9%: 7 winners and three -26.6% stop-outs.
+
+**Round 38, exits for the long (`r38.py`).** On the strong-control trades:
+
+| Exit | 2024-25 | 2026 | 2022-23 | Winners |
+|---|---|---|---|---|
+| 1R | +0.27R | +0.39R | +0.47R | 64% |
+| **1.5R (the rule)** | **+0.33R** | **+0.33R** | **+0.47R** | **55%** |
+| 2R | +0.35R | +0.31R | +0.43R | 47% |
+| Stop to breakeven at 1R, out at 2R | +0.36R | +0.38R | +0.56R | 41% |
+| Half at 1R, rest at 3R | +0.24R | +0.29R | +0.16R | 63% |
+| Half at 1.5R, trail the 9 EMA | +0.25R | +0.20R | +2.24R | 55% |
+| Out on a close under the 9 EMA | +0.17R | +0.30R | +4.32R | 35% |
+
+Every trade was decided within 15 minutes of the buy: time exits at 15 or 30 minutes changed nothing. Breakeven at
+1R then 2R was a little better in all three periods, but by less than the noise, and with fewer winners. The 1.5R
+target stays, and the breakeven version is listed as an option.

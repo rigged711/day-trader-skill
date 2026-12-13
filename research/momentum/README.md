@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 35 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 38 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -24,7 +24,8 @@ One account, two trades a day at most: Momentum's A+ long in the first hour and 
 4. **Buy:** a buy-stop-limit waiting at the higher of the previous candle's low and the 9 EMA, plus 1 cent (limit 2
    cents above), good for the next 3 candles. Cancel it if price makes a new low under the flush candle first.
 5. **Stop:** 1 cent under the flush candle's low, at most 10% away.
-6. **Sell:** everything at 1.5R (entry + 1.5 x risk). Otherwise sell at 3:25 pm.
+6. **Sell:** everything at 1.5R (entry + 1.5 x risk). Otherwise sell at 3:25 pm. In the tests every trade hit
+   the stop or the target within 15 minutes. Option, about as good: move the stop to breakeven at 1R and sell at 2R.
 7. **Size:** risk 1% of the account (2% once it's proven on paper). Never more than 40% of the account in it.
 
 **Short, from 10:00, 20% of the account.**
@@ -42,6 +43,11 @@ One account, two trades a day at most: Momentum's A+ long in the first hour and 
 | Short only | $327,677 | -31% | 61% |
 | **Long 1% + short** | **$614,575** | **-28%** | **60%** |
 | Long 2% + short | $961,066 | -27% | 60% |
+
+Checked and rejected in rounds 36-38:
+- The same long pre-market or at 10:30-11:30: it lost or broke even.
+- Filters on the short: each one cut total profit.
+- Trailing exits on the long.
 
 Read these with care:
 - The short makes most of the money, and most of that came in 2026. Its last 13 trades lost an average of 5.4%.

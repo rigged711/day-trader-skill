@@ -50,7 +50,8 @@ Checked and rejected in rounds 36-38:
 - Trailing exits on the long.
 
 Read these with care:
-- The short makes most of the money, and most of that came in 2026. Its last 13 trades lost an average of 5.4%.
+- The short makes most of the money, and most of that came in 2026. In the bot's live record its last 13 signals lost 5.4% on average; in the backtest record (to Dec 3) the
+  last 13 trades averaged +0.9%.
 - The long's 10% VWAP line was set after seeing every year (see round 34).
 - Fills are the biggest risk: these are small, fast stocks.
 - Paper-trade both for a few weeks before using real money.

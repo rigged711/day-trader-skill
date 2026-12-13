@@ -729,3 +729,37 @@ The edge fades through the morning, so 10:00 stays.
 A second short at 10:15 after the 10:00 one was positive: +4.05% / +3.07% / +4.14%. But it was the same stock 279
 times out of 303, so it amounts to a bigger position. Against simply shorting more at 10:00 with the same total
 size, it did better in 2024-25 and 2022-23 but worse in 2026. **Not adopted.**
+
+## Round 44: running the long live on the free feed
+
+The free Alpaca plan delays full-market (SIP) data by 15 minutes, which is too late for a setup that resolves in 15
+minutes. It does include the real-time IEX feed, which sees part of the volume. `fetch_iex.py` pulled IEX 1-minute
+bars for every 60%+ gapper day with an A+ setup, 2024-2026 (563 stock-days).
+
+`r44.py` finds the setup on IEX bars (trend, flush, EMAs, VWAP: what a live free feed shows) and fills and exits on
+SIP bars (the real market):
+
+| Setup found on | 2024-25 | 2026 |
+|---|---|---|
+| SIP (as in round 34) | 107 trades, +0.34R | 91 trades, +0.33R |
+| IEX | 85 trades, +0.32R | 53 trades, +0.29R |
+
+The 500k-share check made no difference (`r44b.py`), so the free feed is enough.
+
+**Fills.** Earlier rounds assumed a fill at the candle's open when it opened past the buy-stop. A buy-stop-limit
+does not fill there. `r44c.py` skips any entry candle that opens past the limit:
+
+| Limit above the buy-stop | SIP 2024-25 | SIP 2026 | IEX 2024-25 | IEX 2026 |
+|---|---|---|---|---|
+| None (old assumption) | +0.34R (107) | +0.33R (91) | +0.32R (85) | +0.29R (53) |
+| 2 cents | +0.28R (86) | +0.33R (75) | +0.27R (72) | +0.55R (40) |
+| 5 cents | +0.40R (86) | +0.39R (73) | +0.31R (73) | +0.59R (42) |
+| 10 cents | +0.41R (90) | +0.32R (78) | +0.24R (77) | +0.59R (45) |
+
+The gap-ups past the limit were not the good trades: skipping them costs about 20% of the trades and none of the
+edge. The guide now says limit 5 cents above.
+
+A 1-minute bar cannot show a jump past the limit in the middle of a candle, so some fills here are still optimistic.
+
+`aplus_live.py` runs the rule live, signals only. Replays of past days give the same setups at the same minutes as
+`r44.py`: CLRO 10:03, JEM 10:16, BKYI 9:33, PEPG 9:40, OMSW 10:00.

@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 43 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 44 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -21,8 +21,8 @@ One account, two trades a day at most: Momentum's A+ long in the first hour and 
 2. **Flush:** a candle dips under the previous candle's low and under the 9 EMA, but stays above the lowest low of
    the 10 candles before it.
 3. **Strong control:** the buy price is at least 10% above VWAP. Only the first setup on each stock.
-4. **Buy:** a buy-stop-limit waiting at the higher of the previous candle's low and the 9 EMA, plus 1 cent (limit 2
-   cents above), good for the next 3 candles. Cancel it if price makes a new low under the flush candle first.
+4. **Buy:** a buy-stop-limit waiting at the higher of the previous candle's low and the 9 EMA, plus 1 cent (limit 5
+   cents above), good for the next 3 candles. If it gaps past the limit, let it go (round 44). Cancel it if price makes a new low under the flush candle first.
 5. **Stop:** 1 cent under the flush candle's low, at most 10% away.
 6. **Sell:** everything at 1.5R (entry + 1.5 x risk). Otherwise sell at 3:25 pm. In the tests every trade hit
    the stop or the target within 15 minutes. Option, about as good: move the stop to breakeven at 1R and sell at 2R.
@@ -104,7 +104,7 @@ good fills, so paper-trade it first.
 1. **Buy** when price trades back above the higher of the previous candle's low and the 9 EMA, plus 1 cent,
    within the next 3 candles.
 2. If it makes a new low under the flush candle first, skip it.
-   - Have the order waiting: a buy-stop-limit at the reclaim level, limit 2 cents above. Don't wait for the
+   - Have the order waiting: a buy-stop-limit at the reclaim level, limit 5 cents above. Don't wait for the
      candle to close. Buying at the reclaim candle's close turned the edge into a loss in the tests (round 33),
      even when that candle had more volume than the flush.
 3. **Stop:** 1 cent under the flush candle's low. Skip the trade if that's more than 10% away.
@@ -307,6 +307,18 @@ His Level 2 and Time & Sales confirmation can't be tested without order-book his
 - **Next step:** paper-trade it live.
 
 ## Run the bot (signals only, never places orders)
+
+**The A+ long, live (`aplus_live.py`).** It runs on the free plan: the movers screener for the list and the
+real-time IEX feed for the 1-minute bars. From 9:30 to 10:30 ET it prints each setup with the exact buy-stop, limit,
+stop, target and share count, then follows the order. It never places one.
+
+```
+ALPACA_HDR=/path/to/alpaca.hdr python3 research/momentum/aplus_live.py --account 25000
+ALPACA_HDR=/path/to/alpaca.hdr python3 research/momentum/aplus_live.py --replay 2026-10-26 --symbols CLRO
+```
+
+IEX sees part of the volume, so the tool catches about 80% of the setups. On the ones it catches, the backtest held
+up: +0.31R a trade on 2024-25 and +0.59R on 2026, filled on the full market with the 5-cent limit (round 44).
 
 Run it from a folder outside the repo; its record goes in `./trader/momentum_bot.json`.
 

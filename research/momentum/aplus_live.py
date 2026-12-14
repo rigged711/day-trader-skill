@@ -72,7 +72,7 @@ def gainers():
 def prior_closes(symbols, day):
     """Prior session's close from full-market daily bars (used in replay; free once the data is 15+ minutes old)."""
     start = (datetime.date.fromisoformat(day) - datetime.timedelta(days=10)).isoformat()
-    d = get("/v2/stocks/bars", dict(symbols=",".join(symbols), timeframe="1Day", start=start, end=day, feed="sip", adjustment="split", limit=1000))
+    d = get("/v2/stocks/bars", dict(symbols=",".join(symbols), timeframe="1Day", start=start, end=(datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat(), feed="sip", adjustment="split", limit=1000))
     out = {}
     for s, b in (d.get("bars") or {}).items():
         b = [x for x in b if x["t"][:10] < day]

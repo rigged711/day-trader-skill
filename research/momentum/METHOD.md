@@ -763,3 +763,19 @@ A 1-minute bar cannot show a jump past the limit in the middle of a candle, so s
 
 `aplus_live.py` runs the rule live, signals only. Replays of past days give the same setups at the same minutes as
 `r44.py`: CLRO 10:03, JEM 10:16, BKYI 9:33, PEPG 9:40, OMSW 10:00.
+
+## Round 45: the A+ setup on his screener's stocks
+
+His 5-filter screener (run the night before) lists stocks like CABO, NXL and GNLN, which are the kind he shows in
+his recaps. `r45.py` runs the A+ setup on that list the next morning, 9:30-10:30, with no gap requirement. It uses
+the point-in-time lists, the first setup per stock and 1.5R.
+
+| Stocks | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| All screener stocks | -0.08R (363) | -0.16R (351) | -0.12R (89) |
+| Top-ranked pick only | -0.07R (106) | -0.19R (79) | +0.13R (50) |
+| Up 0-10% at the buy (like CABO and NXL on Dec 14) | -0.38R (88) | -0.33R (73) | -0.12R (27) |
+| Up 60%+ at the buy | +0.39R (27) | -0.01R (33) | +0.56R (3) |
+
+On his screener's stocks the setup loses money; it only works on that morning's big gappers. The screener finds
+yesterday's movers, while the A+ list needs today's.

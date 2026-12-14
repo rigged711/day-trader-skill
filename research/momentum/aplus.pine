@@ -1,0 +1,74 @@
+// Momentum A+ long (research/momentum/README.md, "The best version"), for a TradingView 1-minute chart.
+// Signals only. Use a 1-minute chart with extended trading hours on (EMAs and VWAP then start at 4:00 ET, as tested).
+// Draws EMA 9/20/50 and VWAP. From 9:30 to 10:30 ET, on each closed candle, it looks for:
+//   trend   9 EMA > 20 EMA > 50 EMA, and the candle before closed above the 9 EMA;
+//   flush   this candle's low is under the previous low and the 9 EMA, but above the lowest low of the 10 before;
+//   control the buy price is 10%+ above VWAP and 60%+ above the prior close; stop at most 10% away.
+// Then it shows the order: buy-stop at the reclaim (the higher of the previous low and the 9 EMA, + 1 cent),
+// limit 5 cents above, good for 3 candles; stop 1 cent under the flush low; target 1.5R; size at 1% risk,
+// at most 40% of the account. Only the first filled setup per stock per day.
+// Alerts: create an alert on this indicator with "Any alert() function call" to get the exact order text.
+//@version=5
+indicator("Momentum A+ long", overlay=true, max_labels_count=300, max_lines_count=300)
+acct = input.float(25000, "Account size ($)")
+riskPct = input.float(1.0, "Risk per trade (% of account)")
+vwapMin = input.float(10, "Buy at least this % above VWAP")
+gapMin = input.float(60, "Buy at least this % above the prior close")
+
+e9 = ta.ema(close, 9)
+e20 = ta.ema(close, 20)
+e50 = ta.ema(close, 50)
+vw = ta.vwap(hlc3)
+plot(e9, "EMA 9", color.yellow)
+plot(e20, "EMA 20", color.orange)
+plot(e50, "EMA 50", color.red)
+plot(vw, "VWAP", color.aqua, 2)
+
+pc = request.security(syminfo.tickerid, "D", close[1], lookahead=barmerge.lookahead_on)
+inWin = not na(time(timeframe.period, "0930-1030", "America/New_York"))
+newDay = ta.change(time("D")) != 0
+
+var bool used = false
+var bool armed = false
+var float buy = na
+var float stp = na
+var float tgt = na
+var int until = 0
+if newDay
+    used := false
+    armed := false
+
+// An order from an earlier candle: filled, cancelled or expired?
+if armed and barstate.isconfirmed
+    if low <= stp
+        armed := false
+        label.new(bar_index, low, "CANCEL", style=label.style_label_up, color=color.gray, textcolor=color.white, size=size.small)
+    else if high >= buy
+        armed := false
+        used := true
+        label.new(bar_index, high, "TRADED THROUGH " + str.tostring(buy), style=label.style_label_down, color=color.blue, textcolor=color.white, size=size.small)
+    else if bar_index >= until
+        armed := false
+        label.new(bar_index, high, "EXPIRED", style=label.style_label_down, color=color.gray, textcolor=color.white, size=size.small)
+
+// A new setup on the candle that just closed
+trend = e9[1] > e20[1] and e20[1] > e50[1] and close[1] > e9[1]
+flush = low < low[1] and low < e9 and low > ta.lowest(low, 10)[2]
+b = math.round((math.max(low[1], e9) + 0.01) * 100) / 100
+s = math.round((low - 0.01) * 100) / 100
+okC = b > s and (b - s) / b <= 0.10 and b >= (1 + gapMin / 100) * pc and b >= (1 + vwapMin / 100) * vw
+sig = barstate.isconfirmed and inWin and not used and not armed and trend and flush and close[1] >= 1.3 * pc and okC
+if sig
+    armed := true
+    buy := b
+    stp := s
+    tgt := math.round((b + 1.5 * (b - s)) * 100) / 100
+    until := bar_index + 3
+    sh = math.floor(math.min(riskPct / 100 * acct / (b - s), 0.4 * acct / b))
+    txt = "A+ " + syminfo.ticker + ": BUY-STOP " + str.tostring(buy) + " (limit " + str.tostring(buy + 0.05) + "), " + str.tostring(sh) + " sh. Stop " + str.tostring(stp) + ", target " + str.tostring(tgt) + ". Good for 3 candles."
+    label.new(bar_index, high, txt, style=label.style_label_down, color=color.green, textcolor=color.white, size=size.small)
+    line.new(bar_index, buy, bar_index + 4, buy, color=color.green, width=2)
+    line.new(bar_index, stp, bar_index + 4, stp, color=color.red, width=2)
+    line.new(bar_index, tgt, bar_index + 4, tgt, color=color.lime, width=2, style=line.style_dashed)
+    alert(txt, alert.freq_once_per_bar_close)
+alertcondition(sig, "A+ setup", "A+ setup on {{ticker}}: open the chart for the buy-stop, stop and target.")

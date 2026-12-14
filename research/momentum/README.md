@@ -317,6 +317,9 @@ ALPACA_HDR=/path/to/alpaca.hdr python3 research/momentum/aplus_live.py --account
 ALPACA_HDR=/path/to/alpaca.hdr python3 research/momentum/aplus_live.py --replay 2026-10-26 --symbols CLRO
 ```
 
+**On TradingView (`aplus.pine`).** Paste it into the Pine Editor and add it to a 1-minute chart with extended hours
+on. It draws EMA 9/20/50 and VWAP, marks each A+ setup with the buy-stop, stop and target, and can send an alert.
+
 IEX sees part of the volume, so the tool catches about 80% of the setups. On the ones it catches, the backtest held
 up: +0.31R a trade on 2024-25 and +0.59R on 2026, filled on the full market with the 5-cent limit (round 44).
 

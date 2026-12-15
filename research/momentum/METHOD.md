@@ -840,3 +840,28 @@ Filters from the videos on the A+:
   prop account with a 50% single-position cap, the full exit at 1.5R is the safer choice.
 
 Nothing from these videos beat the A+. It stays as it is.
+
+## Round 47: which A+ setups are best (features from round 34)
+
+The A+ as traded (60%+ gap, first setup per stock, stop at most 10%, buy 10%+ above VWAP, 1.5R), split into thirds
+on 2024-25 by each of 12 features known before the buy. Most splits flipped between periods. Two held in 2024-25
+and 2026:
+- Dollar volume since 4:00 (the "is anyone showing up" question): the bottom third (under about $40M) made +0.06R
+  and +0.04R; the other two thirds +0.45R to +0.49R and +0.37R to +0.48R.
+- Pullback length (candles since the high of the last 15): 2 or fewer made +0.21R and -0.03R; more than 5 made
+  +0.55R and +0.59R.
+
+| Rule | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|
+| A+ as now | +0.10R (12) | +0.07R (42) | +0.50R (66) | +0.33R (91) |
+| $40M+ traded since 4:00 | -0.06R (6) | +0.09R (25) | +0.74R (45) | +0.43R (69) |
+| Pullback 3+ candles | +0.39R (8) | +0.01R (18) | +0.59R (44) | +0.54R (51) |
+| Both | +0.16R (3) | +0.61R (9) | +0.65R (31) | +0.63R (38) |
+
+The $40M filter keeps the total (2025 +33.5R against +32.8R, 2026 +29.5R against +30.5R) with a quarter fewer
+trades. On the $5k prop account ($25 risk, pass at +$300, fail at -$200, best trade at most half the profit,
+every start date 2024-2026), the median trades to pass fell from 29 to 21 at the same speed in months, because
+there are fewer setups. Both filters together leave about 2 trades a month, too few for a 14-day activity rule.
+
+Twelve features were looked at in both periods, so some of this can be luck. The dollar-volume rule is kept as an
+option for prop accounts, where the average trade matters more than the count.

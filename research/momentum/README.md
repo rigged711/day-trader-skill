@@ -1,6 +1,6 @@
 # Momentum's method: the best version found
 
-This is the outcome of 46 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
+This is the outcome of 47 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
 All results use the stock lists as they really were each day (unadjusted prices and volumes, SEC share counts
 filed at the time), which is what the bot sees live. See round 21 in [METHOD.md](METHOD.md).
@@ -21,6 +21,8 @@ One account, two trades a day at most: Momentum's A+ long in the first hour and 
 2. **Flush:** a candle dips under the previous candle's low and under the 9 EMA, but stays above the lowest low of
    the 10 candles before it.
 3. **Strong control:** the buy price is at least 10% above VWAP. Only the first setup on each stock.
+   For a prop account, also: **busy stock**, at least $40M traded since 4:00 (VWAP x shares traded). Same total
+   profit with a quarter fewer trades, so a better average trade (round 47).
 4. **Buy:** a buy-stop-limit waiting at the higher of the previous candle's low and the 9 EMA, plus 1 cent (limit 5
    cents above), good for the next 3 candles. If it gaps past the limit, let it go (round 44). Cancel it if price makes a new low under the flush candle first.
 5. **Stop:** 1 cent under the flush candle's low, at most 10% away.

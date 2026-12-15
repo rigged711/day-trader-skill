@@ -779,3 +779,38 @@ the point-in-time lists, the first setup per stock and 1.5R.
 
 On his screener's stocks the setup loses money; it only works on that morning's big gappers. The screener finds
 yesterday's movers, while the A+ list needs today's.
+
+## Round 46: 16 more videos (with sound), and his "never more than 10% above VWAP" tip
+
+The 16 videos were transcribed on this machine. What he teaches in them:
+
+- Indicators: only VWAP and the 9, 20 and 50 EMAs. MACD is lagging, RSI is "a waste of your time".
+- His 5 boxes for a long: price above VWAP; 9 EMA above the 20 EMA; float 20M shares or less; clean price action;
+  range on the daily chart (room up to past rejections).
+- Entries: the break of a level (VWAP, the pre-market high, $1, the top of a consolidation). He waits for the
+  breakout candle to close above the level and buys the next pullback that shows a wick off the low ("confirmation").
+  He never chases the first candle at the open.
+- Stops: the bottom of the confirming candle, or the breakout level. Once up, the stop moves to the prior candle low.
+- Exits: a target at the daily chart's past rejection; trims in quarters into spikes and halts; done with the stock
+  once it makes a lower high.
+- Risk: 0.5% to 1% a trade; stop for the day after 3 full-size losses.
+- Nightly screener (finviz): market cap small (under $2B), relative volume over 3, volume over 5M, float under 20M.
+- In one video he says: "If price is over 10% above VWAP, don't take the trade."
+
+The A+ entry is his pullback with a wick off the low: the flush under the 9 EMA, then the reclaim. His VWAP tip
+is the opposite of the A+ rule, so it was checked on round 34's setups (60%+ gap, first setup per stock, stop at
+most 10%, 1.5R):
+
+| Buy vs VWAP | 2022-23 | 2024-25 | 2026 |
+|---|---|---|---|
+| Below VWAP | -1.19R (2) | +0.31R (56) | +0.06R (42) |
+| 0-5% above | -0.96R (13) | -0.10R (59) | -0.65R (23) |
+| 5-10% above | -0.44R (10) | -0.03R (65) | -0.03R (31) |
+| 10-20% above | +0.58R (14) | +0.24R (65) | +0.19R (57) |
+| 20-40% above | -1.13R (1) | +0.42R (33) | +0.46R (25) |
+| 40%+ above | - | +0.66R (10) | +0.90R (9) |
+
+On 60%+ gappers, buys within 10% of VWAP lost in every period, and the further above VWAP the better. VWAP counted
+from 4:00 trails far behind a stock that gapped 60%, so "far above VWAP" here means buyers are in strong control,
+not that the buy is stretched. The A+ already buys the pullback to the 9 EMA, which covers his "don't buy far above
+the 9" point. The rule stays: buy at least 10% above VWAP.

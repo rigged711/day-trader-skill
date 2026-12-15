@@ -814,3 +814,29 @@ On 60%+ gappers, buys within 10% of VWAP lost in every period, and the further a
 from 4:00 trails far behind a stock that gapped 60%, so "far above VWAP" here means buyers are in strong control,
 not that the buy is stretched. The A+ already buys the pullback to the 9 EMA, which covers his "don't buy far above
 the 9" point. The rule stays: buy at least 10% above VWAP.
+
+### Round 46 tests: his video rules as strategies (`r46.py`)
+
+Gappers 9:30-10:30, first setup per stock, 1-minute bars, 0.3% a side. Each strategy is his rule as he says it:
+price above VWAP, 9 EMA above the 20, the level broken by a candle that closes above it, then the pullback with a
+wick off the low ("confirmation"), bought on the break of that candle's high. Stop under that candle (or under the
+level). Results in R a trade at 1.5R; the other exits (1R, 2R, his daily-range target, his trims) tell the same story.
+
+| Strategy (60%+ gap, buy 10%+ above VWAP) | 2024-25 | 2026 | 2022-23 |
+|---|---|---|---|
+| Break of the pre-market high, confirmation pullback | +0.03R (76) | -0.33R (52) | +0.39R (7) |
+| Break of the 9:30-9:34 high, confirmation pullback | +0.26R (84) | -0.11R (46) | +0.12R (6) |
+| VWAP reclaim at the open, confirmation pullback | +0.22R (23) | -0.12R (13) | - |
+| The A+ (flush under the 9 EMA, reclaim) | +0.31R (104) | +0.34R (80) | +0.47R (15) |
+
+Without the VWAP filter, or with 30%+ gappers, every breakout version lost in 2024-25 and 2026.
+
+Filters from the videos on the A+:
+- Room to the nearest past daily high (his "range on the daily chart"): no pattern. Setups with under 1R of room
+  made +0.30R / +0.32R / +0.75R, as much as the rest.
+- Wick off the low on the flush candle (close in its top half): better in 2024-25 and 2022-23, worse in 2026. Not used.
+- His trims (half at 1.5R, stop to breakeven, the rest trails the prior candle's low) against a full exit at 1.5R:
+  +0.39R against +0.33R over 199 trades, t 0.7, with the gap from one 13.5R trade in 2023. About the same. On a
+  prop account with a 50% single-position cap, the full exit at 1.5R is the safer choice.
+
+Nothing from these videos beat the A+. It stays as it is.

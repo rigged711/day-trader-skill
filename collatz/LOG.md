@@ -111,8 +111,9 @@ proof. The final build has none.)
 **Limits.**
 - 93.75% is not 100%, and the undecided share shrinks slowly: about 6.25% at m = 10. Terras (1976)
   proved the undecided density tends to 0 as m grows, so *almost all* n drop below themselves. But no
-  finite m gets to 0, because some numbers (like 2^m − 1) need about 1.6·m steps to drop, and the
-  method only sees m of them.
+  finite m gets to 0. For example the class r = 2^m − 1 is always undecided (checked for m = 1..10):
+  for all the steps the method can see (it runs out after m halvings), the value alternates
+  "times 3 plus 1, halve" and only grows.
 - "Drops below n" is not "reaches 1". It would imply reaching 1 only if it held for *every* n > 1.
 - n < 1024 is excluded from `drops_mod1024` (the k ≥ 1 condition). Small cases are easy to check
   separately but are not part of this theorem.

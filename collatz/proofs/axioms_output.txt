@@ -1,7 +1,7 @@
-info: Collatz/Milestone1.lean:49:0: 'Collatz.T3_four_k_add_one' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Collatz/Milestone1.lean:50:0: 'Collatz.drops_after_three' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Collatz/Milestone1.lean:51:0: 'Collatz.drops_within_three' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: Collatz/Milestone1.lean:52:0: 'Collatz.k_zero_fails' does not depend on any axioms
+'Collatz.T3_four_k_add_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.drops_after_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.drops_within_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.k_zero_fails' does not depend on any axioms
 'Collatz.drop_m1_r0' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Collatz.drop_m2_r1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Collatz.drop_m4_r3' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -31,3 +31,7 @@ info: Collatz/Milestone1.lean:52:0: 'Collatz.k_zero_fails' does not depend on an
 'Collatz.drop_m10_r999' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Collatz.cover_check' depends on axioms: [propext]
 'Collatz.drops_mod1024' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.two_steps_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.minus_one_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.minus_one_class_grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Collatz.four_k_three' depends on axioms: [propext, Classical.choice, Quot.sound]

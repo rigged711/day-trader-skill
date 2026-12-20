@@ -117,3 +117,44 @@ proof. The final build has none.)
 - "Drops below n" is not "reaches 1". It would imply reaching 1 only if it held for *every* n > 1.
 - n < 1024 is excluded from `drops_mod1024` (the k ≥ 1 condition). Small cases are easy to check
   separately but are not part of this theorem.
+
+## Milestone 3: why the hard classes resist
+
+**PROVED (Lean)**, `proofs/Collatz/Milestone3.lean`:
+- `minus_one_class`: **for every m and every k ≥ 1, T^(2m)(2^m·k − 1) = 3^m·k − 1.**
+  This holds for all m at once (proof by induction on m), not just m ≤ 10. The class
+  n ≡ −1 (mod 2^m) (that is 4k+3, 8k+7, 16k+15, …) alternates "×3+1, halve" for 2m steps and ends
+  about (3/2)^m times larger.
+- `minus_one_class_grows`: for m ≥ 1 and k ≥ 1, that value at step 2m is strictly bigger than the start.
+- `four_k_three`: T²(4k+3) = 6k+5 and T⁴(4k+3) = 9k+8, for every k ≥ 0.
+- `two_steps_odd`: helper, 2P−1 → 6P−2 → 3P−1 for P ≥ 1.
+`#print axioms`: all four use exactly [propext, Classical.choice, Quot.sound] (`proofs/axioms_output.txt`).
+
+What this does and does not show: it proves that the *residue-class method* can never settle the
+class 2^m − 1, for any m. It does NOT show that any number fails to drop. Every number tested does
+eventually drop; it just needs more information than its last m bits.
+
+**OBSERVED / VERIFIED** (`experiments/m3_hard_cases.py`):
+1. Undecided classes at the point where residue information runs out: 4k+3 → 9k+8 (ratio 3²/2² = 2.25);
+   mod 16: 7, 11 → 27k+…, ratio 1.69; 15 → 81k+80, ratio 5.06. Mod 32: 7, 15, 27, 31. In each one the
+   triplings are ahead of the halvings when the known bits run out.
+2. For n = 2^m k − 1, every intermediate value in the first 2m steps stays ≥ n: verified for
+   m = 1..20, k = 1..2000 (the Lean theorem covers only the endpoint).
+3. Parity-pattern bijection: the first m odd/even steps (for the shortcut map x → x/2 or (3x+1)/2)
+   depend only on n mod 2^m, and all 2^m patterns occur exactly once. Verified for m ≤ 16. This is a
+   known theorem (Terras 1976 / Everett 1977); we did NOT prove it in Lean. Consequence: whatever the m,
+   some class has the all-odd pattern, so no finite modulus settles every class.
+4. Undecided-class counts by two independent methods (symbolic refinement vs. counting parity patterns
+   with 3^(#odd) > 2^(#steps) at every prefix) agree exactly for m = 1..24. The pattern count, run to m = 40:
+   the undecided share is 6.25% (m=10), 2.61% (m=20), 1.19% (m=30), 0.58% (m=40). It shrinks, but slowly.
+5. Stopping times for 1 < n ≤ 10^6: 4k+1 always 3 (matches milestone 1); 4k+3 mean 15.9, max 287
+   (n = 626,331). Record holders: 3, 7, 27 (96 steps), 703, 10087, 35655, 270271, 362343, 381727, 626331.
+   All except n = 2 are 3 mod 4.
+6. Heuristic (NOT a proof): if odd/even steps were fair coin flips, the average log-change per shortcut
+   step is log(3/4)/2 ≈ −0.144, so values "shrink on average". The flips are fully determined by n,
+   though, and long runs of odd steps exist (item 3). Turning "on average" into "always" is the
+   unsolved part. (Tao 2019 proved "almost all orbits attain almost bounded values" using this kind of
+   statistics, which is still not "all".)
+
+**Limits.** These are statements about one method's blind spots plus finite data. Nothing here
+suggests a counterexample: every number up to 10^6 dropped.

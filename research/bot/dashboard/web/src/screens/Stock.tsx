@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type BotState, type Chart, type Quote, type Tf, usePoll } from "../api";
-import { NAMES, money, price, reason, shortDay, signedMoney, signedPct, signedPrice, tone, volume } from "../format";
+import { did, NAMES, money, price, reason, shortDay, signedMoney, signedPct, signedPrice, tone, volume } from "../format";
 import { Bone, Empty, Failed, Notice, Segments } from "../ui/bits";
 import { CandleChart, FAST, SLOW, VWAP } from "../ui/CandleChart";
 import { Back, Down, Up } from "../ui/icons";
@@ -73,7 +73,7 @@ export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; t
             {marks.map((m) => (
               <li key={m.id}>
                 <button aria-pressed={m.id === picked} onClick={() => setPicked(m.id === picked ? null : m.id)} className={`w-full border-b border-line py-3 pl-3 pr-1 text-left transition-colors ${m.id === picked ? "bg-lift/70 shadow-[inset_3px_0_0_var(--color-foam)]" : "hover:bg-raise/50"}`}>
-                  <span className="num flex justify-between gap-3 text-[15px] font-semibold"><span>{m.side === "buy" ? "Bought" : "Sold"} {m.shares} at {price(m.price)}</span>{m.pnl !== null && <span className={tone(m.pnl)}>{signedMoney(m.pnl)}</span>}</span>
+                  <span className="num flex justify-between gap-3 text-[15px] font-semibold"><span>{did(m)} {m.shares} at {price(m.price)}</span>{m.pnl !== null && <span className={tone(m.pnl)}>{signedMoney(m.pnl)}</span>}</span>
                   <span className="num mt-0.5 block text-xs text-faint">{shortDay(m.day)}, {m.clock} ET</span>
                   <span className="num mt-1 block text-sm leading-relaxed text-soft">{reason(m.why)}</span>
                 </button>

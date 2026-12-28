@@ -23,7 +23,7 @@ window.fetch = async (url, opt) => {
 def record(d, cfg, now=None):
     """Everything the page can ask for, keyed like the page asks for it."""
     now = now or time.time(); s = D.state(d, cfg, now=now); t = datetime.datetime.fromtimestamp(now, D.F.ET); when = t.strftime("%b ") + "%d, %d:%02d %s New York time" % (t.day, t.hour % 12 or 12, t.minute, "PM" if t.hour >= 12 else "AM"); mkt = D.SavedDays(d)
-    s["controls"] = dict(allowed=False, port=0); s["status"].update(label="Copy from " + t.strftime("%b ") + str(t.day), reason="This is a copy of the paper account from %s. It doesn't update by itself." % when, stale=None)
+    s["controls"] = dict(allowed=False, port=0); s["status"].update(label=t.strftime("%b ") + str(t.day) + " copy", reason="This is a copy of the paper account from %s. It doesn't update by itself." % when, stale=None)
     s["beat"] = s["beat"] and min(s["beat"], now); out = {"state||": s}
     for r in D.RANGES: out["equity|%s|" % r] = D.equity(d, cfg, "small", r)
     ids = {}

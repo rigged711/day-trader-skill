@@ -1,7 +1,7 @@
 import { CandlestickSeries, HistogramSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, LineSeries, LineStyle, type SeriesMarker, type Time, type UTCTimestamp, createChart, createSeriesMarkers } from "lightweight-charts";
 import { useEffect, useRef, useState } from "react";
 import type { Bar, Chart } from "../api";
-import { chartStamp, price, volume } from "../format";
+import { did, chartStamp, price, volume } from "../format";
 import { GAIN, LOSS, chartBase } from "./EquityChart";
 
 export const VWAP = "#d99a2b", FAST = "#4c94f7", SLOW = "#c9d2f2";
@@ -59,7 +59,9 @@ export function CandleChart({ data, picked, onPick }: { data: Chart; picked: str
       seen.current = key;
       jumped.current = null;
       const n = data.bars.length, show = Math.round((box.current?.clientWidth ?? 390) / 6);
-      m.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - show), to: n + 3 });
+      const first = data.day ? data.bars.findIndex((b) => b.time === data.marks[0]?.time) : -1;             // a finished day opens on its first trade
+      const from = Math.max(0, first >= 0 ? Math.min(n - show, first - 8) : n - show);
+      m.chart.timeScale().setVisibleLogicalRange({ from, to: first >= 0 ? Math.min(n + 3, from + 2 * show) : n + 3 });
     }
   }, [data]);
   useEffect(() => {
@@ -67,7 +69,7 @@ export function CandleChart({ data, picked, onPick }: { data: Chart; picked: str
     if (!m) return;
     m.marks.setMarkers(data.marks.map((k): SeriesMarker<Time> => ({
       id: k.id, time: ts(k.time), position: k.side === "buy" ? "belowBar" : "aboveBar", shape: k.side === "buy" ? "arrowUp" : "arrowDown", color: k.id === picked ? "#ffffff" : "#8fb0ff", size: k.id === picked ? 2 : data.tf === "1D" ? 0.8 : 1.3,
-      text: data.tf === "1D" && k.id !== picked ? "" : k.side === "buy" ? "Bought" : "Sold",
+      text: data.tf === "1D" && k.id !== picked ? "" : did(k),
     })));
     const k = data.marks.find((x) => x.id === picked);
     if (!picked) jumped.current = null;

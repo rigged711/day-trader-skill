@@ -59,7 +59,7 @@ def show(T, days, tot, cfg):
 def main():
     if len(sys.argv) != 2: sys.exit(__doc__)
     cfg = PS.load_config(); final = sys.argv[1] == "--final"
-    if final: lab.open_holdout("round 3 %s, config %s" % (cfg["idea"], cfg["id"]), "small caps"); y0, y1 = 2025, 2026
+    if final: lab.open_holdout("%s, config %s" % (cfg["idea"], cfg["id"]), "small caps, flush candle" if cfg["idea"] in ("k1", "k2") else "small caps"); y0, y1 = 2025, 2026          # one look each, as PROTOCOL.md says
     else: y0, y1 = map(int, sys.argv[1].split("-")); assert y1 < 2025, "2025 and 2026 need --final"
     days = [d for d in R.sessions(final) if str(y0) <= d[:4] <= str(y1) and d <= LAST and d not in SKIP]
     with Pool(R.CPUS, start, (y1 if final else 2024, final)) as P:

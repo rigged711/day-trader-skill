@@ -14,14 +14,15 @@ python3 serve.py            # then open http://127.0.0.1:8750
 
 | Command | What it does |
 |---|---|
-| `python3 serve.py` | Shows the bot's books in `~/momentum_paper`. If the bot has never run, it shows sample data marked DEMO DATA. |
+| `python3 serve.py` | Shows the small-cap account in `research/bot/books/small`. If it has no data yet, the index account in `~/momentum_paper`, and if that is empty too, sample data marked DEMO DATA. |
+| `python3 serve.py --index` | The index account (QQQ), even when the small-cap account has data |
 | `python3 serve.py --demo` | Sample data only: the real bot engine on made-up prices |
 | `python3 serve.py --lan` | Also lets your phone see the page on your Wi-Fi. It prints the address. Phones can look but not press the controls. |
 | `python3 serve.py --state DIR` | Shows another bot folder, such as a practice run |
 
-To see live data, run the bot in a second terminal: `cd research/bot && python3 paper.py run`.
+**Small-cap account:** it books each day after the close (`python3 paper_small.py run`), so the page shows finished trades only, never an open one. Its charts are saved with the books and need no keys.
 
-For prices on the Chart screen, set the Alpaca data keys in the terminal first (`APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`). They stay in
+**Index account:** to see live data, run the bot in a second terminal: `cd research/bot && python3 paper.py run`. For prices on its Chart screen, set the Alpaca data keys in the terminal first (`APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`). They stay in
 the Python server and are never sent to the browser. Without them the other screens still work, and the chart says the keys are missing.
 
 ## How it's wired

@@ -9,7 +9,8 @@ import numpy as np
 import coach as C, lab, market_calendar as cal, replay as RP, run_round3 as R
 warnings.simplefilter("ignore")
 N = {n: i for i, n in enumerate(C.NAMES)}; TIMES = {345: "9:45", 390: "10:30"}
-SIGNS = (("up 60% or more on the day", lambda X: X[:, N["up"]] >= 0.60), ("15% or more under the day's high", lambda X: X[:, N["from_high"]] <= -0.15), ("price under the 9 EMA", lambda X: X[:, N["vs_ema9"]] < 0),
+SIGNS = (("up 80% or more on the day", lambda X: np.expm1(X[:, N["up"]]) >= 0.80),          # the model sees this one as a logarithm
+         ("15% or more under the day's high", lambda X: X[:, N["from_high"]] <= -0.15), ("price under the 9 EMA", lambda X: X[:, N["vs_ema9"]] < 0),
          ("usually trades under $1 million a day", lambda X: X[:, N["usual_dollars"]] < 6), ("under 10 million shares exist", lambda X: X[:, N["shares"]] < 7))
 
 

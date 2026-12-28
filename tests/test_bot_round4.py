@@ -71,7 +71,7 @@ def test_round_4_refuses_to_run_with_missing_lists(monkeypatch, tmp_path):
 
 def test_warning_signs_by_hand(monkeypatch):
     import coach as C, warning_signs as W
-    X = np.zeros((3, len(C.NAMES)), np.float32); X[:, W.N["up"]] = (0.8, 0.8, 0.4); X[:, W.N["from_high"]] = (-0.2, -0.05, -0.2); X[:, W.N["vs_ema9"]] = (-0.01, 0.01, np.nan); X[:, W.N["usual_dollars"]] = (5.5, 7, 5.5); X[:, W.N["shares"]] = (6.5, np.nan, 7.5)
+    X = np.zeros((3, len(C.NAMES)), np.float32); X[:, W.N["up"]] = np.log([1.81, 2.5, 1.79]); X[:, W.N["from_high"]] = (-0.2, -0.05, -0.2); X[:, W.N["vs_ema9"]] = (-0.01, 0.01, np.nan); X[:, W.N["usual_dollars"]] = (5.5, 7, 5.5); X[:, W.N["shares"]] = (6.5, np.nan, 7.5)
     bars = np.full((720, 5), np.nan); bars[:, 4] = 0; bars[345:716] = (2.0, 2.1, 1.9, 2.0, 1e4); bars[400, 1] = 2.5; bars[715, 0] = 1.5
     day = type("D", (), dict(A=np.stack([bars] * 3))); monkeypatch.setattr(R, "load", lambda d: day); m = dict(X=X, t=np.array([345, 345, 345]), i=np.arange(3), hf=np.zeros(3)); monkeypatch.setattr(R, "moments", lambda a: m)
     S, Y, t, _ = W.look("2020-01-03"); assert S.sum(1).tolist() == [5, 1, 2] and Y[0].tolist() == pytest.approx([-0.25, 0.25]) and lab.holdout_open("nothing like this") is False                                        # a missing fact is never a sign

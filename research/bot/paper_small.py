@@ -38,7 +38,7 @@ def prepare(d, x):
 def words(cfg, day, i, t, X):
     """The reason for a trade in plain words, from what the chart showed."""
     f = dict(zip(C.NAMES, X)); s = "up %.0f%% on the day, %.0f%% under its high, %s VWAP by %.0f%%, no. %d by dollars traded" % (100 * (np.exp(f["up"]) - 1), -100 * f["from_high"], "over" if f["vs_vwap"] >= 0 else "under", 100 * abs(f["vs_vwap"]), f["rank"])
-    if f.get("offers365") and f["offers365"] > 0: s += ", sold new shares %d times this year" % f["offers365"]
+    if f.get("offers365") and f["offers365"] > 0: s += ", sold new shares %s in the last year" % ("once" if f["offers365"] == 1 else "%d times" % f["offers365"])
     return s
 
 
@@ -53,7 +53,7 @@ def signals(cfg, d, day, P):
         log.append((None, "day", "%d stocks up 30%%+, %d moments looked at, best score %+.2f%% (%s at %s), needs %+.2f%%" % (len(set(m["s"])), len(s), 100 * raw[best], m["s"][best], hm(m["t"][best]), 100 * cfg["need"])))
         for code, why in ((1, "on Nasdaq's threshold list, so there's probably nothing to borrow"), (2, "under the short-sale restriction")):
             for a in sorted(set(m["s"][good & (no == code)])): log.append((None, "no trade", "%s scored high enough, but it's %s" % (a, why)))
-        for t in T: n = at[(t["s"], t["k"])]; t["why_in"] = "the model expects %+.1f%% after costs, needs %+.1f%%: %s" % (100 * s[n], 100 * cfg["need"], words(cfg, day, int(m["i"][n]), t["k"], m["X"][n]))
+        for t in T: n = at[(t["s"], t["k"])]; t["exit"] = x; t["why_in"] = "the model expects %+.1f%% after costs, needs %+.1f%%: %s" % (100 * s[n], 100 * cfg["need"], words(cfg, day, int(m["i"][n]), t["k"], m["X"][n]))
         return log, T
     if kind == "k6":
         z, b, _ = cfg["rule"]; m = R.bids_out(d)
@@ -82,7 +82,7 @@ def book_day(tr, d, day, log, T):
     for t in sorted(T, key=lambda t: t["k"]):
         n = int(t["w"] * start / t["e"])
         if n < 1: tr.note(b, None, "no trade", "%s at %s: no room for one share" % (t["s"], hm(t["k"]))); continue
-        money = n * t["e"]; pnl = money * t["r"] / t["w"]; gross = t["side"] * (t["px"] - t["e"]) * n if not t["why"].count("+") else pnl; b.s["equity"] += pnl; b.s["traded"] += 1; why = t["why"] or ("stop" if t["stopped"] else "target or time")
+        money = n * t["e"]; pnl = money * t["r"] / t["w"]; gross = t["side"] * (t["px"] - t["e"]) * n if not t["why"].count("+") else pnl; b.s["equity"] += pnl; b.s["traded"] += 1; why = t["why"] or ("stop" if t["stopped"] else "took profit at the target" if t.get("exit") == "2R" and t["x"] < 330 + cal.close_minute(d) - 5 else "closed before the bell")
         rows.append(dict(id="%s-%s-%s-%s" % (BOOK, d, t["s"], hm(t["k"]).replace(":", "")), book=BOOK, mode=tr.mode, day=d, symbol=t["s"], side="long" if t["side"] > 0 else "short", shares=n, signal_time=hm(t["k"]), entry_time=hm(t["k"]), entry="%.4f" % t["e"], stop="%.4f" % t["stop"], why_in=t["why_in"],
                          exit_time=hm(t["x"]), exit="%.4f" % t["px"], why_out=why, costs="%.2f" % (money * t["lost"] if "lost" in t else max(gross - pnl, 0)), pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / start), equity_after="%.2f" % b.s["equity"], config=tr.cfg["id"]))
         tr.note(b, None, "trade", "%s %s %d %s at %.2f, out at %s at %.2f (%s), P&L $%.2f" % (hm(t["k"]), "BUY" if t["side"] > 0 else "SHORT", n, t["s"], t["e"], hm(t["x"]), t["px"], why, pnl))

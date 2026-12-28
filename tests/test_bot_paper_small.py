@@ -1,5 +1,5 @@
 """The small-cap paper account: trades like the backtest, keeps to the risk rules, never books a day twice, and stops cleanly when something is wrong."""
-import datetime, io, json, os, re, sys
+import datetime, io, json, os, re, shutil, sys
 import numpy as np
 import pytest
 
@@ -102,6 +102,8 @@ def test_the_copy_for_a_phone_holds_the_books_and_nothing_else(cfg, tmp_path, mo
     for t in T: x = json.load(open(os.path.join(page, "copy", live["days"][t["id"]] + ".json"))); assert x["stock"]["symbol"] == t["symbol"] and {t["id"] + "-in", t["id"] + "-out"} <= {m["id"] for m in x["chart"]["1m"]["marks"]}
     h = open(os.path.join(page, "index.html")).read(); assert h.index("copy.js") < h.index('type="module"') and "read-only" in open(os.path.join(page, "copy.js")).read()
     for f in os.listdir(os.path.join(page, "copy")): s = open(os.path.join(page, "copy", f)).read(); assert str(tmp_path) not in s and "NaN" not in s, f
+    shutil.rmtree(os.path.join(a, "charts")); shutil.rmtree(os.path.join(a, "days"), ignore_errors=True); more = str(tmp_path / "more"); SP.main(more, a, os.path.join(page, "copy", "accounts.json")); B = json.load(open(os.path.join(more, "copy", "accounts.json")))      # another day, on a computer without the old candles
+    assert B[SP.TEST] == test and B[SP.PAPER]["days"] == live["days"] and os.listdir(os.path.join(more, "copy")) == ["accounts.json"]
 
 
 def test_the_days_log_only_speaks_of_moments_it_could_trade(tmp_path, monkeypatch, coaches):

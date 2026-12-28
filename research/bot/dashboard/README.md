@@ -40,7 +40,8 @@ the Python server and are never sent to the browser. Without them the other scre
 ## A copy for your phone
 
 `python3 share_page.py FOLDER` writes a read-only copy of the small-cap account that needs no server. It says on every screen when it was made, and it doesn't update by itself. Add the books folder and a folder made by
-`python3 ../replay.py --books FOLDER`, and the final test's trades show up as a second account, marked as a practice run.
+`python3 ../replay.py --books FOLDER`, and the final test's trades show up as a second account, marked as a practice run. To update a copy later, give it `copy/accounts.json` of the last copy in place of that
+folder. Only the new files are made then, to put over the old ones.
 
 ## Change the page
 

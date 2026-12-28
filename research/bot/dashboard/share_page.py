@@ -1,4 +1,5 @@
 """Makes a read-only copy of the small-cap account that needs no server, for a phone: python3 share_page.py FOLDER [books folder] [books of the final test, from replay.py --books]
+In place of the last folder, copy/accounts.json of an earlier copy also works. Then only what's new is made, to add to that copy: its final test and its older charts stay listed.
 It holds the trades as they were at that moment and says so on the page. It doesn't update by itself. The final test shows up as a second account, marked as a practice run."""
 import datetime, json, os, re, shutil, sys, time
 
@@ -47,15 +48,16 @@ def short(x):
 
 
 def main(folder, books=None, test=None):
-    full = lambda d: os.path.abspath(os.path.expanduser(d)); cfg = PS.load_config(); L = [(PAPER, full(books or PS.BOOKS))] + ([(TEST, full(test))] if test else []); accounts, size = {}, 0
+    full = lambda d: os.path.abspath(os.path.expanduser(d)); cfg = PS.load_config(); old = json.load(open(full(test))) if test and test.endswith(".json") else {}; L = [(PAPER, full(books or PS.BOOKS))] + ([(TEST, full(test))] if test and not old else []); accounts, size = {}, 0
     for n, d in L: assert D.has_data(d), "no account in " + d
     shutil.copytree(serve.DIST, folder, dirs_exist_ok=True); shutil.rmtree(os.path.join(folder, "copy"), ignore_errors=True); os.makedirs(os.path.join(folder, "copy"))
     def save(name, x):
         with open(os.path.join(folder, "copy", name + ".json"), "w") as f: json.dump(short(x), f, separators=(",", ":"), allow_nan=False)
         return os.path.getsize(os.path.join(folder, "copy", name + ".json"))
     for n, d in L:
-        accounts[n], files = record(d, cfg, n, [x[0] for x in L])
+        accounts[n], files = record(d, cfg, n, [PAPER] + [TEST] * bool(test))
         for k, x in files.items(): size += save(k, x)
+    if old: accounts[PAPER]["days"] = {**old[PAPER]["days"], **accounts[PAPER]["days"]}; accounts[TEST] = old[TEST]
     size += save("accounts", accounts)
     with open(os.path.join(folder, "copy.js"), "w") as f: f.write(SHIM)
     p = os.path.join(folder, "index.html"); h = open(p).read(); h = h.replace("<title>Breakwater</title>", "<title>Breakwater paper account</title>"); h = re.sub(r"(<script type=\"module\")", r'<script src="./copy.js"></script>\n    \1', h, count=1); open(p, "w").write(h)

@@ -1,0 +1,8 @@
+old    2022-23  n= 15 (same-candle stop   0) avg +0.465R win 53% total +7.0R
+old    2024-25  n=108 (same-candle stop   0) avg +0.331R win 56% total +35.7R
+old    2026     n= 91 (same-candle stop   0) avg +0.335R win 54% total +30.5R
+old    2024-26  n=199 (same-candle stop   0) avg +0.332R win 55% total +66.2R
+fixed  2022-23  n= 15 (same-candle stop   2) avg +0.205R win 47% total +3.1R
+fixed  2024-25  n=119 (same-candle stop  32) avg -0.104R win 39% total -12.4R
+fixed  2026     n= 97 (same-candle stop  23) avg -0.038R win 40% total -3.7R
+fixed  2024-26  n=216 (same-candle stop  55) avg -0.074R win 39% total -16.1R

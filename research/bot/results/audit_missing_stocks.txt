@@ -1,0 +1,2 @@
+2025 60%+ gap-ups opening at $3+ with 500k+ shares: 333, in the old list 181, missed 152 (46%), e.g. ['ABVE', 'ACCD', 'ADD', 'AGRI', 'ALUR', 'AMDL', 'ANEB', 'AREB']
+2026 60%+ gap-ups opening at $3+ with 500k+ shares: 283, in the old list 221, missed 62 (22%), e.g. ['AEHG', 'ALMS', 'ALOT', 'ANY', 'APLS', 'AVNS', 'AXTL', 'AXTU']

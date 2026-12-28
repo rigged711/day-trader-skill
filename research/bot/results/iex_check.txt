@@ -1,0 +1,4 @@
+QQQ both 30 min: full market 351 trades +8.14%, IEX 354 trades +8.03%, same entry 319 (91%), same exit too 293; empty IEX minutes 14589
+QQQ long 60 min: full market 135 trades +4.10%, IEX 136 trades +3.39%, same entry 129 (96%), same exit too 124; empty IEX minutes 14589
+SPY both 30 min: full market 374 trades +3.00%, IEX 373 trades +1.93%, same entry 338 (90%), same exit too 311; empty IEX minutes 4313
+SPY long 60 min: full market 151 trades +1.05%, IEX 149 trades -0.28%, same entry 138 (91%), same exit too 133; empty IEX minutes 4313

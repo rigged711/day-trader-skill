@@ -1,17 +1,18 @@
 // Momentum A+ long (research/momentum/README.md, "The best version"), for a TradingView 1-minute chart.
+// NO PROVEN EDGE: with the December 2026 backtest fix this setup lost money (../bot/REPORT.md). For practice only.
 // Signals only. Use a 1-minute chart with extended trading hours on (EMAs and VWAP then start at 4:00 ET, as tested).
 // Draws EMA 9/20/50 and VWAP. From 9:30 to 10:30 ET, on each closed candle, it looks for:
 //   trend   9 EMA > 20 EMA > 50 EMA, and the candle before closed above the 9 EMA;
 //   flush   this candle's low is under the previous low and the 9 EMA, but above the lowest low of the 10 before;
 //   control the buy price is 10%+ above VWAP and 60%+ above the prior close; stop at most 10% away.
 // Then it shows the order: buy-stop at the reclaim (the higher of the previous low and the 9 EMA, + 1 cent),
-// limit 5 cents above, good for 3 candles; stop 1 cent under the flush low; target 1.5R; size at 1% risk,
+// limit 5 cents above, good for 3 candles; stop 1 cent under the flush low; target 1.5R; size at 0.5% risk,
 // at most 40% of the account. Only the first filled setup per stock per day.
 // Alerts: create an alert on this indicator with "Any alert() function call" to get the exact order text.
 //@version=5
 indicator("Momentum A+ long", overlay=true, max_labels_count=300, max_lines_count=300)
 acct = input.float(25000, "Account size ($)")
-riskPct = input.float(1.0, "Risk per trade (% of account)")
+riskPct = input.float(0.5, "Risk per trade (% of account)", maxval=0.5)
 vwapMin = input.float(10, "Buy at least this % above VWAP")
 gapMin = input.float(60, "Buy at least this % above the prior close")
 
@@ -40,7 +41,11 @@ if newDay
 
 // An order from an earlier candle: filled, cancelled or expired?
 if armed and barstate.isconfirmed
-    if low <= stp
+    if low <= stp and high >= buy
+        armed := false
+        used := true
+        label.new(bar_index, low, "FILLED AND STOPPED", style=label.style_label_up, color=color.red, textcolor=color.white, size=size.small)
+    else if low <= stp
         armed := false
         label.new(bar_index, low, "CANCEL", style=label.style_label_up, color=color.gray, textcolor=color.white, size=size.small)
     else if high >= buy

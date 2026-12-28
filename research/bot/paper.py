@@ -185,12 +185,30 @@ def run_replay(state, d0, d1, mode, out=print):
     return tr, n
 
 
+def good_quote(q, max_spread=0.001):
+    """(bid, ask, age) that can be trusted: both sides there, at most 0.1% apart, under a minute old."""
+    bid, ask, age = q
+    return 0 < bid <= ask and (ask - bid) / ((ask + bid) / 2) <= max_spread and age <= 60
+
+
 def live_price(sym, side):
     """What a small market order would get now: the ask to buy, the bid to sell. A broken quote is an error, not a fill."""
-    bid, ask, age = F.quote(sym); mid = (bid + ask) / 2
-    if age > 60: raise F.FeedError("%s quote is %d seconds old" % (sym, age))
-    if not (0 < bid <= ask) or (ask - bid) / mid > 0.001: raise F.FeedError("%s quote looks wrong: bid %.2f ask %.2f" % (sym, bid, ask))
-    return ask if side > 0 else bid
+    q = F.quote(sym)
+    if not good_quote(q): raise F.FeedError("%s quote can't be used: bid %.2f, ask %.2f, %d seconds old" % ((sym,) + q))
+    return q[1] if side > 0 else q[0]
+
+
+def patch(bars, mids, quotes, k):
+    """The free feed can go minutes without a QQQ trade, but its quote keeps moving. Fill the newest empty minutes with the quote midpoints
+    seen while running, and return the age in minutes of the freshest news (trade or usable quote), worst symbol."""
+    ages = []
+    for s, A in bars.items():
+        q = quotes.get(s)
+        if q and good_quote(q): mids.setdefault(s, {})[k - 1] = (q[0] + q[1]) / 2
+        for t, m in mids.get(s, {}).items():
+            if t < k and math.isnan(A[t, 3]): A[t] = [m, m, m, m, 0, m]
+        have = np.nonzero(~np.isnan(A[:k, 3]))[0]; ages.append(k - 1 - (int(have[-1]) if len(have) else -99))
+    return max(ages)
 
 
 def run_live(state, clock=lambda: datetime.datetime.now(F.ET), sleep=time.sleep, out=print):
@@ -204,7 +222,7 @@ def run_live(state, clock=lambda: datetime.datetime.now(F.ET), sleep=time.sleep,
     stop = {"now": False}
     for sig in (signal.SIGINT, signal.SIGTERM): signal.signal(sig, lambda *a: stop.update(now=True))
     try:
-        tr.open_day(day, history(tr.cfg, day)); syms = symbols(tr.cfg)
+        tr.open_day(day, history(tr.cfg, day)); syms = symbols(tr.cfg); mids = {}
         out("Paper trading %s until %s ET. Kill switch: python3 paper.py kill" % (day, hm(close)))
         while True:
             now = clock(); k = (now.hour - 9) * 60 + now.minute - 30; have = any(b.pos for b in tr.books)
@@ -214,10 +232,10 @@ def run_live(state, clock=lambda: datetime.datetime.now(F.ET), sleep=time.sleep,
             if k >= 1:
                 try:
                     bars = {s: F.day_bars(s, [day], "iex")[day] for s in syms}
-                    newest = min(max(np.nonzero(~np.isnan(a[:k, 3]))[0], default=-1) for a in bars.values()); age = k - 1 - newest
+                    age = patch(bars, mids, {s: F.quote(s) for s in syms}, k)
                     state_ = "ok"
                     for b in tr.books: state_ = b.risk.feed(age, bool(b.pos))
-                    if state_ != "ok": tr.note(None, k, "stale", "newest bar is %d minutes old: %s" % (age, state_))
+                    if state_ != "ok": tr.note(None, k, "stale", "newest price is %d minutes old: %s" % (age, state_))
                     tr.minute(k, bars, live_price, "ok" if state_ == "ok" else "stale")
                     for b in tr.books: b.risk.ok()
                 except Exception as e:                                                    # log it, count it, halt on the third in a row

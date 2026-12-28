@@ -5,7 +5,7 @@
   every entry needs a stop on the right side of the price
   flat 5 minutes before the close (15:55, or 12:55 on half days); no entries in the last 25 minutes before that
   kill switch: a file named KILL in the state folder closes everything and blocks entries until it is removed
-  stale data (newest bar over 3 minutes old): no entries; over 6 minutes with a trade open: halt and close
+  stale data (newest trade or quote over 3 minutes old): no entries; over 6 minutes with a trade open: halt and close
   3 errors in a row: halt and close"""
 import os
 
@@ -40,9 +40,9 @@ class Risk:
         return self.halt
 
     def feed(self, age_minutes, have_position):
-        """Age of the newest bar in minutes. Returns 'ok', 'block' (no entries) or 'halt'."""
+        """Age of the newest price in minutes. Returns 'ok', 'block' (no entries) or 'halt'."""
         if age_minutes is None or age_minutes > STALE_HALT:
-            if have_position and not self.halt: self.halt = "stale data: newest bar is %s minutes old" % ("?" if age_minutes is None else round(age_minutes))
+            if have_position and not self.halt: self.halt = "stale data: newest price is %s minutes old" % ("?" if age_minutes is None else round(age_minutes))
             return "halt" if have_position else "block"
         return "block" if age_minutes > STALE_BLOCK else "ok"
 

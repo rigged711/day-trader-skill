@@ -1,0 +1,9 @@
+{'lists': 41, 'signals': 40, 'record': {'long': 30, 'short': 13}}
+long 2026-10-19 -> 2026-12-11
+long all signals           n= 30 net=$ -4923.38 (-19.7%) win=30% avgwin=+9.53% avgloss=-6.47% PF=0.63 maxDD=-24.4% avg=-1.67%
+long taken                 n=  3 net=$ -2956.98 (-11.8%) win=0% avgwin=+0.00% avgloss=-10.22% PF=0.00 maxDD=-11.8% avg=-10.22%
+short 2026-10-19 -> 2026-12-04
+short all signals          n= 13 net=$ -3502.70 (-14.0%) win=31% avgwin=+18.61% avgloss=-16.06% PF=0.50 maxDD=-15.3% avg=-5.39%
+short taken                n= 13 net=$ -3502.70 (-14.0%) win=31% avgwin=+18.61% avgloss=-16.06% PF=0.50 maxDD=-15.3% avg=-5.39%
+BOT TAKEN COMBINED n=16 net=$-6045.39 win=25% avgwin=$831.16 avgloss=$-780.83 PF=0.35 maxDD=-25.3%
+2026-10-19 SLN -0.01677 | 2026-11-02 CLRO 0.09111 | 2026-11-03 RDAC -0.046 | 2026-11-04 CRIS -0.266 | 2026-11-06 VIVK -0.00502 | 2026-11-09 EDSA 0.19428 | 2026-11-11 INLF -0.10394 | 2026-11-12 PARA 0.08221 | 2026-11-13 FCUV -0.266 | 2026-11-16 GMM 0.37669 | 2026-11-19 VIVS -0.22426 | 2026-12-02 TWG -0.25129 | 2026-12-04 EHGO -0.266 | 

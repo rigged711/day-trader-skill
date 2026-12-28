@@ -1,4 +1,16 @@
-# Momentum's method: the best version found
+# Momentum's method: the old rules (retired)
+
+> **Read this first (December 28, 2026 audit).** The profits on this page are wrong. Don't trade these rules with money.
+>
+> - **The A+ long has no edge.** The backtest dropped every trade whose entry candle also hit the stop, instead of counting it
+>   as a loss. Replayed tick by tick, the 2024-26 result is **-0.08R a trade (178 trades, -13.3R)**, not +0.33R.
+> - **The stock list left out delisted stocks.** It missed 46% of 2025's big gap-ups and 22% of 2026's.
+> - **The bot's own paper record lost 24%** (16 trades, 25% winners, profit factor 0.35).
+> - **Sizes were too big.** The short put about 4% of the account at risk a trade. The limit is now 0.5%.
+> - What replaced it, with every result and how to run the paper trader: [../bot/README.md](../bot/README.md) and
+>   [../bot/REPORT.md](../bot/REPORT.md).
+>
+> Everything below is kept as a record of what was tested. Its numbers come from before the fixes.
 
 This is the outcome of 47 rounds of tests, about 30,000 versions, on 1-minute bars from Jan 2024 to Dec 2026
 (Alpaca, all US exchanges). Every rule was chosen on 2024-25 and then checked on 2026.
@@ -28,7 +40,7 @@ One account, two trades a day at most: Momentum's A+ long in the first hour and 
 5. **Stop:** 1 cent under the flush candle's low, at most 10% away.
 6. **Sell:** everything at 1.5R (entry + 1.5 x risk). Otherwise sell at 3:25 pm. In the tests every trade hit
    the stop or the target within 15 minutes. Option, about as good: move the stop to breakeven at 1R and sell at 2R.
-7. **Size:** risk 1% of the account (2% once it's proven on paper). Never more than 40% of the account in it.
+7. **Size:** risk 0.5% of the account at most. Never more than 40% of the account in it.
 
 **Short, from 10:00, 20% of the account.**
 1. A 60%+ gapper (prior close $1-20) that opened at $3 or more and is under its pre-market high at 10:00. If several
@@ -325,8 +337,6 @@ on. It draws EMA 9/20/50 and VWAP, marks each A+ setup with the buy-stop, stop a
 IEX sees part of the volume, so the tool catches about 80% of the setups. On the ones it catches, the backtest held
 up: +0.31R a trade on 2024-25 and +0.59R on 2026, filled on the full market with the 5-cent limit (round 44).
 
-Run it from a folder outside the repo; its record goes in `./trader/momentum_bot.json`.
-
 ```
 export APCA_API_KEY_ID=...  APCA_API_SECRET_KEY=...     # Alpaca market data (free plan)
 export SEC_USER_AGENT="your-name your-email"             # SEC asks for a contact in the User-Agent
@@ -338,8 +348,8 @@ python3 path/to/research/momentum/bot.py record               # after the close
 python3 path/to/research/momentum/bot.py status
 ```
 
-The bot reproduces the backtest's trades. Over the last 40 sessions, every trade both of them took has the same
-result. To act on a signal, use /trader-risk and /trader-broker, which ask for your yes and default to paper trading.
+`bot.py` is retired: on the free plan full-market prices are 15 minutes late, so it could never act at 10:00 or 10:30. It
+only replays past days now. Both tools keep their files in `~/momentum_paper` (set `MOMENTUM_BOT` or `MOMENTUM_PAPER` to change it).
 
 ## Files
 

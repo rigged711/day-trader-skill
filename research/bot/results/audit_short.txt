@@ -1,0 +1,9 @@
+as documented                          2024-25  n=206 avg +3.71% win 58% t +2.8
+as documented                          2026     n=104 avg +6.14% win 66% t +3.4
+selection fixed                        2024-25  n=193 avg +3.78% win 58% t +2.7
+selection fixed                        2026     n= 95 avg +6.93% win 68% t +3.8
++1% stop slippage, same-candle stop    2024-25  n=193 avg +3.48% win 58% t +2.4
++1% stop slippage, same-candle stop    2026     n= 95 avg +6.69% win 68% t +3.6
++3% borrow instead of 1%               2024-25  n=193 avg +1.48% win 56% t +1.0
++3% borrow instead of 1%               2026     n= 95 avg +4.69% win 67% t +2.5
+stop distance: median 25% mean 22%; at 20% of the account the average trade risks 4.3% of it

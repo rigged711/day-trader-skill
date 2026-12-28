@@ -1,0 +1,5 @@
+Counter({(False, 'alive after the entry candle'): 142, (True, 'stopped inside the entry candle'): 46, (False, 'limit never filled'): 31, (True, 'stop level first: order cancelled'): 11, (False, 'stopped inside the entry candle'): 1})
+2022-23  n= 11 avg -0.073R median -1.09 win 45% total -0.8R  95% CI -0.84..+0.67
+2024-25  n= 99 avg -0.199R median -1.10 win 38% total -19.7R  95% CI -0.48..+0.09
+2026     n= 79 avg +0.080R median -1.08 win 44% total +6.3R  95% CI -0.25..+0.44
+2024-26  n=178 avg -0.075R median -1.09 win 41% total -13.3R  95% CI -0.29..+0.15

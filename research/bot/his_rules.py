@@ -1,8 +1,9 @@
 """What each of his rules was worth on past flush candles, one rule at a time: python3 his_rules.py  (needs run_round3.py k1 first)
+The same rule on the three days whose trades he shows on video, candle by candle: python3 his_rules.py days  (downloads their trades, needs ALPACA_HDR)
 Every candle counts as one trade with K1's costs, so this describes the past. It picks nothing: 16 comparisons will always show a few that look good by luck."""
-import os, pickle
+import json, os, pickle, sys
 import numpy as np
-import coach as C, flush as FL, lab, run_round3 as R
+import coach as C, data_fetch as F, flush as FL, lab, run_round3 as R
 
 N = {x: i for i, x in enumerate(C.NAMES + R.EXTRA)}
 
@@ -46,4 +47,17 @@ def main():
         for n, k, w, a, e, m in table(G, x): print("%-52s %7d %6.0f %+8.2f%% %6.2f%% %+7.2f%%" % (n, k, w, a, e, m))
 
 
-if __name__ == "__main__": main()
+def days():
+    """December 9 to 11, 2026. He shows these days, so they helped to understand the rule and were left out of every test."""
+    import replay as RP
+    R.W["b"] = json.load(open(C.SPREAD))["b"]; slip = pickle.load(open(os.path.join(lab.DATA, "k1_signals.pkl"), "rb"))["slip"]; clock = lambda t: "%d:%02d" % divmod(int(t) + 240, 60); G = []
+    for d in sorted(RP.SKIP):
+        day = FL.Day(d, F.movers(d)); R.W.setdefault("new", {})[d] = day
+        for i, j, _, _ in sorted(day.candles(), key=lambda c: c[1]):
+            g = FL.play(day, i, j, F.prints(day.names[i], d, j, j, d), slip, float(R.half(day, [i], [j])[0]))
+            if g: a = g["out"]["2R"]; G.append(g); print("%s %-5s %5s  bought %.2f, stop %.2f (%.1f%% away): %-6s at %5s, %+.1f%%, sold in pieces %+.1f%%" % (d, g["s"], clock(g["t"]), g["e"], g["stop"], 100 * g["dist"], a["sold"][-1][2], clock(a["x"]), 100 * a["r"], 100 * g["out"]["pieces"]["r"]))
+    r, p, z = (100 * np.array(v) for v in ([g["out"]["2R"]["r"] for g in G], [g["out"]["pieces"]["r"] for g in G], [FL.result(g, g["out"]["2R"]["sold"], 0) for g in G]))
+    print("\n%d flush candles bought back, %d reached twice the risk. Average %+.1f%% of the money put in, %+.1f%% sold in pieces, %+.1f%% at perfect prices" % (len(G), sum(g["out"]["2R"]["sold"][-1][2] == "target" for g in G), r.mean(), p.mean(), z.mean()))
+
+
+if __name__ == "__main__": days() if sys.argv[1:] == ["days"] else main()

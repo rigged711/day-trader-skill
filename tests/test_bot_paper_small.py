@@ -77,3 +77,9 @@ def test_the_dashboard_shows_the_small_cap_account(cfg, tmp_path):
     q = DD.small_stock(d, mkt, T[0]["symbol"]); json.dumps(q, allow_nan=False); assert q["low"] <= q["price"] <= q["high"] and q["day"] == D and not q["live"]
     with pytest.raises(LookupError): DD.small_chart(d, mkt, "ZZZ", "5m")
     (tmp_path / "s" / "PAUSE").write_text("on"); assert DD.state(d, c, now=now)["status"]["code"] == "paused"
+
+
+def test_the_flush_rule_asks_for_the_trades_and_the_others_dont(cfg, tmp_path, monkeypatch):
+    import newday
+    asked = []; x = built(prints=tape(market())); monkeypatch.setattr(newday, "build", lambda d, universe=None, ciks=None, tape=False, **k: asked.append(tape) or x); PS.run(str(tmp_path / "s"), None, at(D), quiet)
+    assert asked == [PS.load_config()["idea"] in ("k1", "k2")]

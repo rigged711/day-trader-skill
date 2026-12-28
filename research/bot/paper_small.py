@@ -96,7 +96,7 @@ def due(last, now):
 
 def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=print, mode="live"):
     import newday
-    build = build or newday.build; cfg = load_config(); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
+    cfg = load_config(); build = build or (lambda d: newday.build(d, tape=cfg["idea"] in ("k1", "k2"))); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
     if any(os.path.exists(os.path.join(tr.dir, f)) for f in ("KILL", "PAUSE")): out("Paused: nothing is traded until paper_small.py resume."); return tr
     todo = due(tr.st["last_day"], clock())
     if not todo: out("Nothing to do: no finished session since %s. Today's can run from 16:20 New York time." % (tr.st["last_day"] or "the start"))

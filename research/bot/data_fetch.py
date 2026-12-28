@@ -7,6 +7,7 @@
   python3 data_fetch.py gappers   1-minute bars from 4:00 for small caps up 30%+ -> gap/
   python3 data_fetch.py first5    first 5-minute bar of every liquid stock -> first5/
   python3 data_fetch.py picks     1-minute bars for the stocks S2 and S5 could trade -> picks/
+  python3 data_fetch.py small     1-minute bars from 4:00 for the stocks C2, C3 and C4 could trade, and IWM -> small/, idx/
 Needs ALPACA_HDR (a file with the two key header lines) and BOT_DATA (the folder to fill). Years: --years 2016-2024."""
 import argparse, collections, datetime, json, os, pickle, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -84,8 +85,8 @@ def stage_ftd(years):
     json.dump(sym, open(D + "/ftd_symbols.json", "w")); print("ftd", len(L), "files,", len(sym), "symbols", flush=True)
 
 
-def stage_index(years):
-    """SPY and QQQ 1-minute regular-session bars, and SPY daily bars with dividends for the buy-and-hold comparison."""
+def stage_index(years, funds=("SPY", "QQQ")):
+    """1-minute regular-session bars of the index funds, and SPY daily bars with dividends for the buy-and-hold comparison."""
     os.makedirs(D + "/idx", exist_ok=True); today = datetime.datetime.now(ET).date(); last = lambda a: min(a, today - datetime.timedelta(days=1)).isoformat()
     def month(a):
         s, y, m = a; end = datetime.date(y + (m == 12), m % 12 + 1, 1) - datetime.timedelta(days=1); out = []
@@ -95,10 +96,11 @@ def stage_index(years):
             if 0 <= k < 390: out.append((t.date().isoformat(), k, x["o"], x["h"], x["l"], x["c"], x["v"], x.get("vw", x["c"])))
         return out
     with ThreadPoolExecutor(6) as P:
-        for s in ("SPY", "QQQ"):
+        for s in funds:
             rows = [r for rs in P.map(month, [(s, y, m) for y in years for m in range(1, 13)]) for r in rs]; days = sorted({r[0] for r in rows}); ix = {d: i for i, d in enumerate(days)}; A = np.full((len(days), 390, 6), np.nan)
             for r in rows: A[ix[r[0]], r[1]] = r[2:]
             np.savez_compressed("%s/idx/%s.npz" % (D, s), days=np.array(days), bars=A); print(s, len(days), "days", days[0], days[-1], flush=True)
+    if "SPY" not in funds: return
     b = bars(["SPY"], "1Day", "%d-01-01" % years[0], last(datetime.date(years[-1], 12, 31)), adj="all")["SPY"]; json.dump([[x["t"][:10], x["o"], x["h"], x["l"], x["c"], x["v"]] for x in b], open(D + "/spy_tr.json", "w"))
 
 
@@ -227,6 +229,41 @@ def stage_picks(years):
     def job(d):
         ss = sorted({p["s"] for x in C[d] for p in x}); return {s: grid(b, 9.5, 390) for s, b in bars(ss, "1Min", utc(d, 9, 30), utc(d, 15, 59), asof="%s-07-01" % d[:4]).items()} if ss else {}
     save_days(job, sorted(C), "picks")
+
+
+def small_choices(years):
+    """What C2, C3 and C4 could trade each day (PROTOCOL.md, round 2). C2 and C4 use only what was known before the open. C3 lists every stock that got 25% down at some
+    point; the test waits until it really is. {day: {idea: [dict(s, pc, yh, up, ...)]}}, prices in that day's own terms."""
+    out = {}; last = None; sess = [str(d) for d in np.load(D + "/idx/SPY.npz")["days"]]; ix = {d: i for i, d in enumerate(sess)}
+    for y in years:
+        T = np.load("%s/table/%d.npy" % (D, y)); N = T
+        if last is not None: T = np.concatenate([last, T])
+        last = N[N["d"] >= "%d-12-10" % y]; T = T[np.isin(T["d"], sess)]; T.sort(order=["s", "d"]); t = np.array([ix[d] for d in T["d"]]); adj = T["c"] * T["f"]
+        run = np.ones(len(T), bool); lo = np.full(len(T), np.inf)                    # run: the same stock with no missing session; lo: lowest of the 5 closes before yesterday
+        for k in range(1, 7):
+            p = np.roll(np.arange(len(T)), k); same = (T["s"][p] == T["s"]) & (t - t[p] == k); run &= same
+            if k == 1: y1, ok1 = p, same.copy()
+            else: lo = np.minimum(lo, np.where(same, adj[p], np.inf))
+        Y = T[y1]; sc = Y["f"] / T["f"]; small = (T["rawpc"] >= 1) & (T["rawpc"] <= 20) & (T["dv14"] < 1e8) & (T["n"] >= 10) & ~T["etf"] & ok1 & (T["d"] >= "%d" % y)
+        rng = np.maximum(Y["h"] - Y["l"], 1e-9); up = Y["c"] / np.maximum(Y["pc"], 1e-9); ydv = Y["c"] * Y["v"]
+        c2 = small & (up >= 1.2) & ((Y["c"] - Y["l"]) / rng >= 0.75) & (Y["v"] >= 5 * Y["av14"]) & (Y["v"] >= 1e6)
+        c3 = small & (T["l"] <= 0.75 * T["pc"]) & (T["v"] >= 1e6)
+        c4 = small & run & (adj[y1] >= 1.5 * lo) & (ydv >= 5e6)
+        for name, m in (("c2", c2), ("c3", c3), ("c4", c4)):
+            for i in np.nonzero(m)[0]:
+                out.setdefault(str(T["d"][i]), {}).setdefault(name, []).append(dict(s=str(T["s"][i]), pc=float(T["pc"][i]), yh=float(Y["h"][i] * sc[i]), up=float(up[i]), run=float(adj[y1[i]] / lo[i]) if run[i] else 0.0, ydv=float(ydv[i])))
+    for x in out.values():
+        for k, v in x.items():
+            v.sort(key=lambda p: -p["ydv"])
+            if k != "c3": key, hi = ("up", 1.4) if k == "c2" else ("run", 2.0); big = [p for p in v if p[key] >= hi][:5]; x[k] = [p for i, p in enumerate(v) if i < 5 or p in big]      # the five biggest at each level
+    return out
+
+
+def stage_small(years):
+    stage_index(years, ("IWM",)); C = small_choices(years); pickle.dump(C, open(D + "/small_choices.pkl", "wb")); print("small choices", len(C), "days", {k: sum(len(x.get(k, ())) for x in C.values()) for k in ("c2", "c3", "c4")}, flush=True)
+    def job(d):
+        ss = sorted({p["s"] for k, v in C[d].items() for p in v}); return {s: grid(b, 4, 720) for s, b in bars(ss, "1Min", utc(d, 4, 0), utc(d, 15, 59), asof="%s-07-01" % d[:4]).items()}
+    save_days(job, sorted(C), "small")
 
 
 if __name__ == "__main__":

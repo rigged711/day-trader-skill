@@ -89,3 +89,47 @@ Written before opening 2025-2026.
 - **Final pick: S1, version "1.0 QQQ long 60"**: band width 1.0, QQQ, buys only, checks every 60 minutes. It has the best Sharpe of S1's 24
   versions on all of 2016-2024, which is the same rule the walk-forward test used each year.
 - It gets one run on January 2025 to December 24, 2026. Whatever that shows is reported, and nothing is changed after it.
+
+# Round 2: small caps only
+
+Written on December 28, 2026, before any of these results. Round 1's pick was an index fund. The owner wants small-cap stocks, so this round only
+tests those. The two small-cap ideas in round 1 (S3 and S4) failed and stay failed.
+
+**A small cap here** is a stock (not a fund) that closed yesterday at $1 to $20 and traded under $100 million a day on average over the last
+14 days. Entries under $2 are skipped. The lists include delisted stocks and use only what was known at the time.
+
+**Costs:** 0.3% or 1 cent a share a side, whichever is more; 1% extra slippage on stops; 3% borrow on shorts. A stop inside the entry candle counts as
+a loss. **Size:** 0.5% risk a trade, at most 40% of the account in one stock, no margin, 2% daily loss stop, flat 5 minutes before the close.
+Every stop is at least 3% away, so noise alone doesn't hit it. All trades within an idea are taken in time order, first come first served.
+
+**C1. Afternoon breakout (long).** A stock up 30%+ that still sits near its high at midday has buyers who won't sell and short sellers who are stuck.
+When it breaks the high, the stuck sellers have to buy.
+At noon or 1:00 PM the stock is up 30%+, has traded $5 million+, and is within 20% or 10% of its high of the day (pre-market included). Buy the break of that
+high until 3:00. Stop: the low of the last hour, at most 15% away. Sell at 2 times the risk, or at the end of the day. Up to 3 stocks a day.
+Grid (8): start 12:00, 1:00 x within 20%, 10% x exit 2R, close.
+
+**C2. Day two (long).** Few people follow small companies, so big news can take more than a day to sink in.
+Yesterday the stock closed up 20%+ or 40%+, in the top quarter of its range, on 5 times its normal volume and 1 million+ shares. The five with the most dollar volume.
+Buy from 9:35 to 11:00 when it breaks the first 5 minutes' high, or both that and yesterday's high. Stop: today's low so far, at most 10% away.
+Grid (8): up 20%, 40% x first-5-minute high, yesterday's high x exit 2R, close.
+
+**C3. Panic bounce (long).** When holders rush out of a thin stock, the price can fall too far, and whoever buys from them gets paid for it.
+The stock is down 25%+ or 40%+ from yesterday's close on 1 million+ shares and $2 million+. Buy when a 5-minute candle closes above the previous one's high.
+Stop: today's low, at most 10% away. One try a stock, up to 3 a day.
+Grid (8): down 25%, 40% x entries 9:45-11:00, 11:00-2:00 x exit 2R, close.
+
+**C4. First red day (short).** After a run of several days, the last buyers are chasing, and small companies often sell new shares into the spike.
+Yesterday's close was 1.5 or 2 times the lowest of the five closes before it, with $5 million+ traded. The five with the most dollar volume. Short from 9:35 to 11:30 when the price breaks
+under both yesterday's close and the first 5 minutes' low. Stop: today's high so far, 5% to 20% away.
+Grid (8): run 1.5x, 2x x any open, only opens above yesterday's close x exit 2R, close.
+
+**C5. Small-cap index breakout.** Round 1's S1 rule on IWM, the fund that holds 2,000 small companies, with S1's costs. This checks if the one idea that passed also
+works for small caps.
+Grid (12): band 0.75, 1.0, 1.25 x sides both, long only x checks every 30, 60 minutes.
+
+44 versions, 114 with round 1.
+
+**Pass rules:** the same six as round 1, except that the t-statistic must be at least **2.0**, because this is a second round of tries.
+
+**Final test:** if anything passes, the version with the best Sharpe on 2016-2024 gets one run on 2025-2026 small-cap data. That is a weaker check than round 1's,
+because the old project looked at small caps in those years. The paper test would be the real one. If nothing passes, 2025-2026 stays closed.

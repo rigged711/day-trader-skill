@@ -171,6 +171,15 @@ def test_his_rules_table_finds_a_rule_that_works_and_reads_the_right_facts():
     every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:16 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1
 
 
+def test_the_second_version_of_the_rules_by_hand():
+    """Flat at $5.00 with a low of $4.98. The minute dips to $4.90, comes back to $5.02 (buy at $5.03, the highest trade in the next second, stop $4.89, risk 14 cents) and spikes to $5.40. All at twice the risk: sold at $5.31.
+    In pieces: half at $5.17, and the rest is stopped at $5.03 in the next minute, 1% worse."""
+    import check_k1 as K
+    M = [[5.0, 5.0, 4.98, 5.0]] * 301 + [[5.0, 5.4, 4.9, 5.2], [5.2, 5.2, 5.0, 5.1]] + [[5.1] * 4] * 420; T = [(0, 5.0), (1000, 4.90), (2000, 5.02), (2500, 5.03), (30000, 5.40)]
+    assert K.trade(M, T, 301, "2R", 0.01, 0.0) == pytest.approx((5.03, 4.89, 5.31 / 5.03 - 1)) and K.trade(M, T, 301, "pieces", 0.01, 0.0) == pytest.approx((5.03, 4.89, (0.5 * 5.17 + 0.5 * 5.03 * 0.99) / 5.03 - 1))
+    assert K.trade(M, T[:2], 301, "2R", 0.01, 0.0) is None and K.trade(M, T[:4] + [(30000, 4.80), (30900, 4.70), (31100, 4.60)], 301, "2R", 0.01, 0.0) == pytest.approx((5.03, 4.89, 4.70 / 5.03 - 1))
+
+
 def test_the_tape_facts_by_hand_and_unknown_facts_count_nowhere(monkeypatch, tmp_path):
     """Three trades in three seconds down to $4.90, then +2c (300 shares), -1c (100) and +4c (200) in 0.3 seconds: 500 of 600 shares on upticks, ten times faster."""
     import coach as C, his_rules as H, pickle, run_round3 as R

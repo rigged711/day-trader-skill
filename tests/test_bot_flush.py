@@ -169,3 +169,13 @@ def test_his_rules_table_finds_a_rule_that_works_and_reads_the_right_facts():
     r = np.random.default_rng(0); n = 3000; X = r.normal(size=(n, len(C.NAMES) + len(R.EXTRA))).astype(np.float32); X[:, H.N["minute"]] = r.integers(240, 360, n); X[:, H.N["leader"]] = r.random(n) < 0.3; res = r.normal(-0.005, 0.03, n) + 0.02 * (X[:, H.N["leader"]] > 0)
     G = [dict(day="2020-%02d-%02d" % (1 + i % 12, 1 + i % 28), X=X[i], e=5.0, out={"2R": dict(r=res[i], sold=[(1.0, 5.0, "stop", 5.0)])}) for i in range(n)]; T = {a: (k, w, m, e) for a, k, w, m, e, _ in H.table(G)}
     every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:00 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1
+
+
+def test_a_new_ticker_keeps_the_companys_past(monkeypatch, tmp_path):
+    """The stored daily facts equal the live ones (newday.py), also for a company that changed its ticker and merged its shares last year."""
+    import datetime, pickle
+    monkeypatch.setattr(F, "D", str(tmp_path)); [os.makedirs(tmp_path / x) for x in ("table", "daily", "sec")]; r = np.random.default_rng(0); d0 = datetime.date(2019, 1, 2); days = [x.isoformat() for x in (d0 + datetime.timedelta(days=k) for k in range(420)) if x.weekday() < 5]
+    c = np.round(3 * np.exp(np.cumsum(r.normal(0, 0.03, len(days)))), 4); f = np.array([10.0 if x < "2019-11-15" else 1.0 for x in days]); S = [(x, p, p * 1.02, p * 0.98, p, 1e6, p) for x, p in zip(days, c)]; day = "2020-02-10"; i = days.index(day); S[i] = (day, c[i - 1], c[i - 1] * 1.6, c[i - 1], c[i - 1] * 1.5, 3e6, 0)
+    R = [(x[0],) + tuple(v / k for v in x[1:5]) + (x[5], 0) for x, k in zip(S, f)]; n = sum(x < "2020" for x in days); T = np.array(F.rows_of("NEW", R[n:], S[n:], False, 1), dtype=F.ROW); np.save(tmp_path / "table" / "2020.npy", T); assert F.mover_mask(T).sum() == 1
+    dump = lambda o, *p: pickle.dump(o, open(tmp_path.joinpath(*p), "wb")); dump({"NEW": S[n:]}, "daily", "2020_split.pkl"); dump({"NEW": (S[:n], [(x, float(k)) for x, k in zip(days[:n], f)])}, "daily", "2020_before.pkl"); dump({("NEW", "2020"): {"2019-12-31": 5e6}}, "sec", "shares.pkl"); F.facts_year(2020)
+    got = pickle.load(open(tmp_path / "facts" / "2020.pkl", "rb"))[0][(day, "NEW")]; live = F.chart(S[-300:], day, 1.0); assert got[:8] == live and got[7] == 260 and got[8] == 5e6 and got[9] == pytest.approx(1.0)          # merged 1 for 10

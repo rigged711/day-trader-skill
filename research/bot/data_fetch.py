@@ -9,7 +9,8 @@
   python3 data_fetch.py early     the same for stocks that were up 30%+ only before the open -> gap_early/
   python3 data_fetch.py prints    every trade in the minutes that may hold a flush candle -> prints/
   python3 data_fetch.py spread    real bid-ask spreads at random moments -> spread.pkl
-  python3 data_fetch.py facts     what the daily chart and SEC reports said about each mover -> facts/ (needs shares.py first)
+  python3 data_fetch.py history   last year's daily bars of each mover, also from before it changed its ticker -> daily/YYYY_before.pkl
+  python3 data_fetch.py facts     what the daily chart and SEC reports said about each mover -> facts/ (needs history, and shares.py)
   python3 data_fetch.py first5    first 5-minute bar of every liquid stock -> first5/
   python3 data_fetch.py picks     1-minute bars for the stocks S2 and S5 could trade -> picks/
   python3 data_fetch.py small     1-minute bars from 4:00 for the stocks C2, C3 and C4 could trade, and IWM -> small/, idx/
@@ -309,21 +310,33 @@ def early_keys(y):
     p = D + "/gap_early"; return ["%s%s" % (f[:10], s) for f in (os.listdir(p) if os.path.isdir(p) else []) if f.startswith(str(y)) and f.endswith(".pkl") for s in pickle.load(open(p + "/" + f, "rb"))]
 
 
+def all_movers(y):
+    T = np.load("%s/table/%d.npy" % (D, y)); m = mover_mask(T); return T, T[m], T[m | np.isin(np.char.add(T["d"], T["s"]), early_keys(y))]
+
+
+def stage_history(years):
+    """{ticker: (split-adjusted bars, split factor by day)} of the year before, asked for as of this July: a company that changed its ticker keeps its past, as it does on the live chart."""
+    for y in years:
+        S = sorted(set(all_movers(y)[2]["s"].tolist())); L = [S[i:i + 150] for i in range(0, len(S), 150)]; got = []
+        with ThreadPoolExecutor(12) as P:
+            for adj in ("raw", "split"):
+                x = {}
+                for r in P.map(lambda c: bars(c, "1Day", "%d-01-01" % (y - 1), "%d-12-31" % (y - 1), adj=adj, asof="%d-07-01" % y), L): x.update(r)
+                got.append(x)
+        raw, adj = got; out = {s: ([(x["t"][:10], x["o"], x["h"], x["l"], x["c"], x["v"], x.get("vw", 0)) for x in b], [(x["t"][:10], x["c"] / r["c"]) for x, r in zip(b, raw[s]) if r["c"] > 0]) for s, b in adj.items() if len(raw.get(s, ())) == len(b)}
+        p = "%s/daily/%d_before.pkl" % (D, y); pickle.dump(out, open(p + ".tmp", "wb")); os.replace(p + ".tmp", p); print("history", y, "asked", len(S), "got", len(out), flush=True)
+
+
 def facts_year(y):
     """What the daily chart and the SEC reports showed before the open, for every mover (FACTS, in that day's own prices), and how each day's movers held up (judged on the regular session)."""
-    T = np.load("%s/table/%d.npy" % (D, y)); M = T[mover_mask(T)]; ALL = T[mover_mask(T) | np.isin(np.char.add(T["d"], T["s"]), early_keys(y))]; adj = load_daily(y, "split"); old = load_daily(y - 1, "split") if y > 2016 else {}; SH = pickle.load(open(D + "/sec/shares.pkl", "rb")); out = {}; heat = {}
+    T, M, ALL = all_movers(y); adj = load_daily(y, "split"); before = pickle.load(open("%s/daily/%d_before.pkl" % (D, y), "rb")) if y > 2016 else {}; SH = pickle.load(open(D + "/sec/shares.pkl", "rb")); out = {}; heat = {}
     for d, r in by_day(M).items(): heat[d] = held(r)
     byd = collections.defaultdict(list)
     for d, s, f in zip(T["d"], T["s"], T["f"]): byd[str(s)].append((str(d), float(f)))
-    P = np.load("%s/table/%d.npy" % (D, y - 1)) if y > 2016 else None
-    if P is not None:
-        want = set(ALL["s"].tolist())
-        for d, s, f in zip(P["d"], P["s"], P["f"]):
-            if s in want: byd[str(s)].append((str(d), float(f)))
+    for s, (_, F) in before.items(): byd[s] += F
     for v in byd.values(): v.sort()
     for r in ALL:
-        d, s = str(r["d"]), str(r["s"]); S = adj.get(s) or []; O = old.get(s) or []
-        if O and S and not 0.2 < O[-1][4] / max(S[0][1], 1e-9) < 5: O = []            # another company had this ticker last year
+        d, s = str(r["d"]), str(r["s"]); S = adj.get(s) or []; O = before.get(s, ([],))[0]
         f = float(r["f"])
         sh = np.nan; rep = SH.get((s, str(y))) or SH.get((s, str(y - 1))) or {}; lim = (datetime.date.fromisoformat(d) - datetime.timedelta(days=10)).isoformat(); past = [e for e in rep if e <= lim]      # 10 days: the report must have been filed
         if past:

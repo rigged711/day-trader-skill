@@ -91,13 +91,13 @@ def take_back(folder, d):
 
 def book_day(tr, d, day, log, T):
     """Whole shares, then the books. The day counts as done only when the state is saved at the very end."""
-    b = tr.books[0]; b.s.update(day=d, open_equity=b.s["equity"], traded=0); start = b.s["equity"]; tr.day = d; rows = []; n = take_back(tr.dir, d)
+    b = tr.books[0]; b.s.update(day=d, open_equity=b.s["equity"], traded=0); start = b.s["equity"]; tr.day = d; rows, done = [], []; n = take_back(tr.dir, d)
     if n: tr.note(b, None, "note", "the last run stopped while booking this day, so its %d trades were taken back and are booked again" % n)
     for k, what, msg in log: tr.note(b, None, what, msg)
     for t in sorted(T, key=lambda t: t["k"]):
-        n = int(t["w"] * start / t["e"])
+        left = start + min(sum(p for x, p in done if x <= t["k"]), 0.0); n = min(int(t["w"] * start / t["e"]), int(lab.RISK * left / max(abs(t["stop"] - t["e"]), 1e-9) + 1e-9))          # the test's size, but never above 0.5% of what the account has left at that moment, down to the stop as booked
         if n < 1: tr.note(b, None, "no trade", "%s at %s: no room for one share" % (t["s"], hm(t["k"]))); continue
-        money = n * t["e"]; pnl = money * t["r"] / t["w"]; gross = t["side"] * (t["px"] - t["e"]) * n if not t["why"].count("+") else pnl; b.s["equity"] += pnl; b.s["traded"] += 1; why = t["why"] or ("stop" if t["stopped"] else "took profit at the target" if t.get("exit") == "2R" and t["x"] < 330 + cal.close_minute(d) - 5 else "closed before the bell")
+        money = n * t["e"]; pnl = money * t["r"] / t["w"]; gross = t["side"] * (t["px"] - t["e"]) * n if not t["why"].count("+") else pnl; b.s["equity"] += pnl; b.s["traded"] += 1; done.append((t["x"], pnl)); why = t["why"] or ("stop" if t["stopped"] else "took profit at the target" if t.get("exit") == "2R" and t["x"] < 330 + cal.close_minute(d) - 5 else "closed before the bell")
         rows.append(dict(id="%s-%s-%s-%s" % (BOOK, d, t["s"], hm(t["k"]).replace(":", "")), book=BOOK, mode=tr.mode, day=d, symbol=t["s"], side="long" if t["side"] > 0 else "short", shares=n, signal_time=hm(t["k"]), entry_time=hm(t["k"]), entry="%.4f" % t["e"], stop="%.4f" % t["stop"], why_in=t["why_in"],
                          exit_time=hm(t["x"]), exit="%.4f" % t["px"], why_out=why, costs="%.2f" % (money * t["lost"] if "lost" in t else max(gross - pnl, 0)), pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / start), equity_after="%.2f" % b.s["equity"], config=tr.cfg["id"]))
         tr.note(b, None, "trade", "%s %s %d %s at %.2f, out at %s at %.2f (%s), P&L $%.2f" % (hm(t["k"]), "BUY" if t["side"] > 0 else "SHORT", n, t["s"], t["e"], hm(t["x"]), t["px"], why, pnl))

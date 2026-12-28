@@ -36,13 +36,22 @@ def status(d):
     return "\n".join(out)
 
 
+def risks(T):
+    """Each trade's risk down to its stop, in % of what the account had when the trade was opened: the day's start plus the trades closed by then. Trades of a day can overlap, so the books' running total isn't that number."""
+    out, by = [], {}
+    for t in T: by.setdefault((t["book"], t["day"]), []).append(t)
+    for D in by.values():
+        start = D[0]["equity_after"] - D[0]["pnl"]; out += [100 * abs(t["entry"] - t["stop"]) * t["shares"] / (start + sum(u["pnl"] for u in D[:n] if u["exit_time"] <= t["entry_time"])) for n, t in enumerate(D)]
+    return out
+
+
 def checks(T, L, lim, account, cmp=None):
     """[(rule, what happened, True / False / None when it is too early)]. Hard rules fail at any time; the rest wait for enough trades."""
     live = [t for t in T if t["mode"] == "live"]; done = len(T) >= lim["min_trades"] and len({t["day"][:4] + str(cal.datetime.date.fromisoformat(t["day"]).isocalendar()[1]) for t in T}) >= lim["min_weeks"]
     by = {}; worst = 0.0
     for t in T: by.setdefault((t["book"], t["day"]), 0.0); by[(t["book"], t["day"])] += t["pnl_pct"]
     if by: worst = min(by.values())
-    risk = max((100 * abs(t["entry"] - t["stop"]) * t["shares"] / (t["equity_after"] - t["pnl"]) for t in T), default=0.0)
+    risk = max(risks(T), default=0.0)
     late = [t["id"] for t in T if t["exit_time"] > ("12:56" if t["day"] in cal.EARLY else "15:56") or "ERROR" in t["why_out"]]
     tot = sum(t["pnl_pct"] for t in T); w = sum(t["pnl_pct"] for t in T if t["pnl_pct"] > 0); l = -sum(t["pnl_pct"] for t in T if t["pnl_pct"] < 0); pf = w / l if l else float("inf")
     best5 = tot - sum(sorted((t["pnl_pct"] for t in T), reverse=True)[:5]); dd = 0.0; peak = eq = 0.0

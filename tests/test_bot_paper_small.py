@@ -50,7 +50,15 @@ def test_a_day_is_booked_once_and_inside_the_limits(cfg, tmp_path):
 def test_the_trades_are_the_backtests_trades(cfg, tmp_path):
     x = built(prints=tape(market())); PS.run(str(tmp_path / "s"), lambda d: x, at(D), quiet); T = judge.read(str(tmp_path / "s"))[0]; P = PS.coach(cfg); day = PS.prepare(D, x); _, B = PS.signals(cfg, D, day, P)
     assert [(t["symbol"], t["entry_time"]) for t in T] == [(t["s"], PS.hm(t["k"])) for t in sorted(B, key=lambda t: t["k"])]
-    for t, b in zip(T, sorted(B, key=lambda t: t["k"])): assert t["pnl_pct"] / 100 == pytest.approx(b["r"], rel=0.02, abs=2e-5)                                                     # whole shares only
+    for t, b in zip(T, sorted(B, key=lambda t: t["k"])):                                                       # the same result on every dollar, and never a bigger trade: whole shares, and less after a loss earlier that day
+        assert t["pnl"] / (t["shares"] * t["entry"]) == pytest.approx(b["r"] / b["w"], abs=2e-4) and 0.94 < t["shares"] / (b["w"] * 25000 / b["e"]) <= 1 + 1e-9
+
+
+def test_the_risk_is_never_above_half_a_percent_of_what_is_left(tmp_path):
+    """$25,000, shorts at $10.00 with the stop at $11.01 (the size was worked out for $11.00). 0.5% of 25,000 is $125, so 123 shares and not 125. The first one loses about $1,000 by 10:00. The next one is worked out on what's left, the last one opened after a win isn't made bigger."""
+    c = PS.load_config(); tr = PS.paper.Trader(str(tmp_path), c, "practice", lambda *a: None); t = lambda s, k, x, r: dict(s=s, k=k, x=x, w=0.05, e=10.0, stop=11.01, px=10.0, r=r, side=-1, stopped=False, why="", why_in="w")
+    PS.book_day(tr, D, None, [], [t("A", 330, 360, -0.0406504), t("B", 345, 375, 0.0), t("C", 360, 370, 0.1), t("D", 380, 390, 0.0)]); T = judge.read(str(tmp_path))[0]; assert [(x["symbol"], x["shares"]) for x in T] == [("A", 123), ("B", 123), ("C", 118), ("D", 123)]
+    assert T[0]["pnl"] == pytest.approx(-1000, abs=0.5) and all(r <= 0.5 for r in judge.risks(T)) and judge.risks(T)[2] == pytest.approx(100 * 118 * 1.01 / 24000, abs=1e-4)
 
 
 def test_a_power_cut_while_booking_never_books_a_trade_twice(cfg, tmp_path, monkeypatch):

@@ -29,9 +29,7 @@ def read_json(path):
 
 def alive(d):
     try:
-        with open(os.path.join(d, "running.pid")) as f: os.kill(int(f.read()), 0)
-        return True
-    except PermissionError: return True
+        with open(os.path.join(d, "running.pid")) as f: return paper.process_alive(int(f.read()))
     except (OSError, ValueError): return False
 
 

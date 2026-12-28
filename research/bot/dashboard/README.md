@@ -4,7 +4,8 @@ Pretend money only. It shows what the bot in this folder did and why. It has no 
 
 ## Start it
 
-You need Python 3.10+ with `numpy`. The page is already built, so you don't need Node.
+You need Python 3.10+ with `numpy` (`pip install numpy`). The page is already built, so you don't need Node. On Windows, type `python`
+instead of `python3` and also run `pip install tzdata`. It was tested on Linux; the Windows parts are written but not yet tried on Windows.
 
 ```
 cd research/bot/dashboard

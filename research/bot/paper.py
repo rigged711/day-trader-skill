@@ -36,7 +36,23 @@ def load_config(path=CONFIG):
 def write_json(path, obj):
     tmp = path + ".tmp"
     with open(tmp, "w") as f: json.dump(obj, f, indent=1); f.flush(); os.fsync(f.fileno())
-    os.replace(tmp, path)                                   # never a half-written file after a crash
+    for i in range(20):                                     # never a half-written file after a crash
+        try: os.replace(tmp, path); return
+        except PermissionError:                             # Windows refuses for a moment while the dashboard is reading the old one
+            if i == 19: raise
+            time.sleep(0.05)
+
+
+def process_alive(pid):
+    """Is this process running? os.kill(pid, 0) only asks on Mac and Linux; on Windows it would send the process a Ctrl+C."""
+    if os.name == "nt":
+        import ctypes
+        k = ctypes.windll.kernel32; h = k.OpenProcess(0x1000, False, int(pid)); code = ctypes.c_ulong()
+        if not h: return False
+        k.GetExitCodeProcess(h, ctypes.byref(code)); k.CloseHandle(h); return code.value == 259
+    try: os.kill(int(pid), 0); return True
+    except PermissionError: return True
+    except OSError: return False
 
 
 class Book:
@@ -244,8 +260,8 @@ def run_live(state, clock=lambda: datetime.datetime.now(F.ET), sleep=time.sleep,
     if not cal.is_session(day): out("%s: the market is closed today." % day); return
     tr = Trader(state, out=out); close = cal.close_minute(day); lock = os.path.join(tr.dir, "running.pid")
     if os.path.exists(lock):
-        try: os.kill(int(open(lock).read() or 0), 0); raise SystemExit("already running in %s (process %s)" % (tr.dir, open(lock).read()))
-        except (OSError, ValueError): pass
+        with open(lock) as f: pid = f.read().strip()
+        if pid.isdigit() and process_alive(pid): raise SystemExit("already running in %s (process %s)" % (tr.dir, pid))
     open(lock, "w").write(str(os.getpid()))
     stop = {"now": False}
     for sig in (signal.SIGINT, signal.SIGTERM): signal.signal(sig, lambda *a: stop.update(now=True))

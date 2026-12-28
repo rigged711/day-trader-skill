@@ -214,6 +214,22 @@ class LiveLoop(unittest.TestCase):
         self.assertGreater(len(eq), 70); self.assertGreater(float(eq[-1]["value"]), 25000)
         with open(os.path.join(seen["dir"], "heartbeat.json")) as f: self.assertEqual(json.load(f)["status"], "done")
 
+    def test_only_one_copy_runs_and_a_leftover_lock_is_ignored(self):
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "running.pid"), "w") as f: f.write(str(os.getpid()))
+        cfg = dict(id="t", account=25000.0, books=[dict(name="A", symbol="QQQ", band=1.0, sides="both", every=30)]); clock = lambda: datetime.datetime(2026, 3, 2, 9, 25, tzinfo=F.ET)
+        with mock.patch.object(paper, "load_config", return_value=cfg), self.assertRaises(SystemExit): paper.run_live(d, clock=clock, out=QUIET)
+        self.assertTrue(paper.process_alive(os.getpid())); self.assertFalse(paper.process_alive(2 ** 22 + 12345))
+
+    def test_a_file_briefly_in_use_does_not_stop_the_bot(self):
+        p = os.path.join(tempfile.mkdtemp(), "x.json"); real, n = os.replace, []
+        def busy(a, b):
+            n.append(1)
+            if len(n) < 3: raise PermissionError("in use")
+            real(a, b)
+        with mock.patch.object(paper.os, "replace", busy), mock.patch.object(paper.time, "sleep"): paper.write_json(p, {"a": 1})
+        with open(p) as f: self.assertEqual(json.load(f), {"a": 1})
+
     def test_closed_market(self):
         said = []; paper.run_live(tempfile.mkdtemp(), clock=lambda: datetime.datetime(2026, 12, 25, 10, 0, tzinfo=F.ET), out=said.append); self.assertIn("closed", said[0])
 

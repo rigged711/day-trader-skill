@@ -7,7 +7,7 @@
 Two separate servers run:
   port 8750  the page and a read-only API (GET only). It holds the data keys; they are never sent to the browser.
   port 8751  pause, resume and the kill switch. It always listens on this computer only, even with --lan."""
-import argparse, ipaddress, json, mimetypes, os, re, socket, sys, threading, time, traceback
+import argparse, ipaddress, json, os, re, socket, sys, threading, time, traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import data as D                                                     # noqa: E402
 import demo as M                                                     # noqa: E402
 
+KINDS = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2"}       # not from the system: Windows often gets .js wrong
 DIST = os.path.join(HERE, "web", "dist"); PORT, CONTROL_PORT = 8750, 8751
 CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://127.0.0.1:%d http://localhost:%d; frame-ancestors 'none'; base-uri 'none'"
 
@@ -89,7 +90,7 @@ class Read(Base):
         if not f.startswith(os.path.realpath(DIST) + os.sep) or not os.path.isfile(f): f = os.path.join(DIST, "index.html") if "." not in os.path.basename(path) else None
         if not f or not os.path.exists(f): return self.send(404, b"Not found. If the page was never built: cd web && npm install && npm run build", "text/plain")
         with open(f, "rb") as h: body = h.read()
-        self.send(200, body, mimetypes.guess_type(f)[0] or "application/octet-stream", (("Cache-Control", "public, max-age=31536000, immutable" if "/assets/" in path else "no-cache"), ("Content-Security-Policy", CSP % ((self.server.control_port,) * 2))))
+        self.send(200, body, KINDS.get(os.path.splitext(f)[1], "application/octet-stream"), (("Cache-Control", "public, max-age=31536000, immutable" if "/assets/" in path else "no-cache"), ("Content-Security-Policy", CSP % ((self.server.control_port,) * 2))))
 
 
 class Control(Base):

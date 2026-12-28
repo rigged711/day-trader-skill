@@ -1,0 +1,124 @@
+"""Paper account for small caps (round 3 in PROTOCOL.md). Pretend money only: it reads market data and keeps its own books. It has no broker login and no order code, so it can't place a real trade.
+
+  python3 paper_small.py run                 trades every finished session since the last one on the books (from 16:20 ET on, or any later day)
+  python3 paper_small.py status | report     the account now | the results so far against the rules in RULES.md
+  python3 paper_small.py pause | kill        no new sessions until resume (there is never a trade left open overnight, so both do the same here)
+  python3 paper_small.py resume
+
+Why after the close: full-market prices are free 15 minutes late, not live. So the bot takes the finished day, walks through it minute by minute, lets the rule see only what was public at that minute,
+and books each trade at the price it would have got, spread and slippage included. Same code as the backtest, on days nobody has seen when the rule was frozen (paper_small.json).
+Books and logs live in --state (default ~/momentum_small): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json."""
+import argparse, csv, datetime, hashlib, json, os, pickle, sys
+import numpy as np
+import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, run_round3 as R
+
+HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); BOOK = "small"; READY = datetime.time(16, 20); MAX_ERRORS = 3
+
+
+def hm(t):
+    """Minutes from 4:00 ET as a clock time."""
+    t = int(t); return "%02d:%02d" % (4 + t // 60, t % 60)
+
+
+def load_config(path=CONFIG):
+    c = json.load(open(path)); c["id"] = hashlib.sha256(json.dumps({k: v for k, v in c.items() if k not in ("note", "id")}, sort_keys=True).encode()).hexdigest()[:8]; c["books"] = [dict(name=BOOK, symbol="")]; return c
+
+
+def coach(cfg): return dict(np.load(os.path.join(HERE, cfg["coach"]))) if cfg.get("coach") else None
+
+
+def prepare(d, x):
+    """Hand a freshly built day (newday.build) to the backtest's own functions."""
+    prev = cal.previous_sessions(d, 1)[0]; R.W.update({"new": {d: FL.Day(d, x["X"])}, "new prints": {d: x.get("prints")}, "b": json.load(open(C.SPREAD))["b"], "daily": {d: x["daily"]}, "heat": {d: tuple(x["heat"])}, "prev": {d: prev},
+                                                       "who": {(s, d[:4]): s for s in x["filed"]}, "filed": x["filed"]}); return R.W["new"][d]
+
+
+def words(cfg, day, i, t, X):
+    """The reason for a trade in plain words, from what the chart showed."""
+    f = dict(zip(C.NAMES, X)); s = "up %.0f%% on the day, %.0f%% under its high, %s VWAP by %.0f%%, no. %d by dollars traded" % (100 * (np.exp(f["up"]) - 1), -100 * f["from_high"], "over" if f["vs_vwap"] >= 0 else "under", 100 * abs(f["vs_vwap"]), f["rank"])
+    if f.get("offers365") and f["offers365"] > 0: s += ", sold new shares %d times this year" % f["offers365"]
+    return s
+
+
+def signals(cfg, d, day, P):
+    """Every moment of the day the rule was interested in, best first within a minute, and the trades it makes: ([decision], [trade])."""
+    kind, x = cfg["idea"], cfg["exit"]; log = []
+    if not day.n: return log, []
+    if kind in ("k3", "k4"):
+        m = R.moments((kind, d))
+        if m is None: return log, []
+        s = C.unpacked(P, m["X"]); R.W["D"], R.W["S"] = {k: v for k, v in m.items() if k != "X"}, {x: s}; T = R.played((kind, d, x, cfg["need"], 0, len(s)))[0]; best = int(np.argmax(s)); at = {(str(a), int(b)): n for n, (a, b) in enumerate(zip(m["s"], m["t"]))}
+        log.append((None, "day", "%d stocks up 30%%+, %d moments looked at, best score %+.2f%% (%s at %s), needs %+.2f%%" % (len(set(m["s"])), len(s), 100 * s[best], m["s"][best], hm(m["t"][best]), 100 * cfg["need"])))
+        for t in T: n = at[(t["s"], t["k"])]; t["why_in"] = "the model expects %+.1f%% after costs, needs %+.1f%%: %s" % (100 * s[n], 100 * cfg["need"], words(cfg, day, int(m["i"][n]), t["k"], m["X"][n]))
+        return log, T
+    G = R.candles((d, cfg["slip"])); keep = lambda g: (cfg["rule"][0] == "any" or g["support"]) and (cfg["rule"][1] == "all" or g["leader"])
+    if kind == "k2":
+        s = C.unpacked(P, np.stack([g["X"] for g in G])) if G else []; ok = {id(g): v for g, v in zip(G, s)}; keep = lambda g: ok[id(g)] > cfg["need"]
+    log.append((None, "day", "%d stocks up 30%%+, %d flush candles bought back, %d worth taking" % (day.n, len(G), sum(map(keep, G))))); T = R.flush_trades(G, x, keep); by = {(g["s"], g["t"]): g for g in G}
+    for t in T: g = by[(t["s"], t["k"])]; t["why_in"] = "flushed under the last low, back over it %d seconds into the minute: %s" % (g["ms"] // 1000, words(cfg, day, g["i"], g["j"], g["X"]))
+    return log, T
+
+
+def book_day(tr, d, day, log, T):
+    """Whole shares, then the books."""
+    b = tr.books[0]; b.s.update(day=d, open_equity=b.s["equity"], traded=0); start = b.s["equity"]; tr.day = d; rows = []
+    for k, what, msg in log: tr.note(b, None, what, msg)
+    for t in sorted(T, key=lambda t: t["k"]):
+        n = int(t["w"] * start / t["e"])
+        if n < 1: tr.note(b, None, "no trade", "%s at %s: no room for one share" % (t["s"], hm(t["k"]))); continue
+        money = n * t["e"]; pnl = money * t["r"] / t["w"]; gross = t["side"] * (t["px"] - t["e"]) * n if not t["why"].count("+") else pnl; b.s["equity"] += pnl; b.s["traded"] += 1; why = t["why"] or ("stop" if t["stopped"] else "target or time")
+        rows.append(dict(id="%s-%s-%s-%s" % (BOOK, d, t["s"], hm(t["k"]).replace(":", "")), book=BOOK, mode=tr.mode, day=d, symbol=t["s"], side="long" if t["side"] > 0 else "short", shares=n, signal_time=hm(t["k"]), entry_time=hm(t["k"]), entry="%.4f" % t["e"], stop="%.4f" % t["stop"], why_in=t["why_in"],
+                         exit_time=hm(t["x"]), exit="%.4f" % t["px"], why_out=why, costs="%.2f" % max(gross - pnl, 0), pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / start), equity_after="%.2f" % b.s["equity"], config=tr.cfg["id"]))
+        tr.note(b, None, "trade", "%s %s %d %s at %.2f, out at %s at %.2f (%s), P&L $%.2f" % (hm(t["k"]), "BUY" if t["side"] > 0 else "SHORT", n, t["s"], t["e"], hm(t["x"]), t["px"], why, pnl))
+    for r in rows: tr.trade(r)
+    p = os.path.join(tr.dir, "equity.csv"); new = not os.path.exists(p); eq = start
+    with open(p, "a", newline="") as f:
+        w = csv.writer(f)
+        if new: w.writerow(["day", "time", "book", "value"])
+        for r in sorted(rows, key=lambda r: r["exit_time"]): eq += float(r["pnl"]); w.writerow([d, r["exit_time"], BOOK, "%.2f" % eq])
+        w.writerow([d, hm(330 + cal.close_minute(d)), BOOK, "%.2f" % eq])
+    tr.st["last_day"] = d; tr.st["started"] = tr.st["started"] or d; tr.save(); tr.note(b, None, "day done", "%d trades, equity $%.2f (%+.2f%% on the day)" % (len(rows), b.s["equity"], 100 * (b.s["equity"] / start - 1)))
+
+
+def due(last, now):
+    """Finished sessions after `last` (or only the newest one when the books are empty)."""
+    d = now.date(); out = []
+    for k in range(30):
+        x = (d - datetime.timedelta(days=k)).isoformat()
+        if last and x <= last: break
+        if cal.is_session(x) and (k or now.time() >= READY):
+            out.append(x)
+            if not last: break
+    return out[::-1]
+
+
+def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=print, mode="live"):
+    import newday
+    build = build or newday.build; cfg = load_config(); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
+    if any(os.path.exists(os.path.join(tr.dir, f)) for f in ("KILL", "PAUSE")): out("Paused: nothing is traded until paper_small.py resume."); return tr
+    todo = due(tr.st["last_day"], clock())
+    if not todo: out("Nothing to do: no finished session since %s. Today's can run from 16:20 New York time." % (tr.st["last_day"] or "the start"))
+    for d in todo:
+        for a in range(MAX_ERRORS):
+            try: x = build(d); break
+            except Exception as e:
+                tr.day = d; tr.note(None, None, "error", "%s: %s" % (type(e).__name__, str(e)[:200]))
+                if a == MAX_ERRORS - 1: out("Stopped after %d errors in a row. Nothing was booked for %s; run it again later." % (MAX_ERRORS, d)); return tr
+        os.makedirs(os.path.join(tr.dir, "days"), exist_ok=True); pickle.dump(x, open(os.path.join(tr.dir, "days", d + ".pkl"), "wb")); day = prepare(d, x); log, T = signals(cfg, d, day, P); book_day(tr, d, day, log, T)
+    return tr
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("run", "status", "report", "pause", "kill", "resume")); ap.add_argument("--state", default="~/momentum_small"); a = ap.parse_args(argv)
+    d = os.path.abspath(os.path.expanduser(a.state))
+    if a.cmd == "run": run(d); return
+    if a.cmd in ("pause", "kill"): os.makedirs(d, exist_ok=True); open(os.path.join(d, a.cmd.upper()), "w").write("on\n"); print("Stopped: no new sessions are traded. Undo with: paper_small.py resume"); return
+    if a.cmd == "resume":
+        for f in ("KILL", "PAUSE"):
+            if os.path.exists(os.path.join(d, f)): os.remove(os.path.join(d, f))
+        print("Running again from the next session."); return
+    import judge
+    print(judge.status(d) if a.cmd == "status" else judge.report(d, load_config(), os.path.join(HERE, "paper_small_limits.json")))
+
+
+if __name__ == "__main__": main()

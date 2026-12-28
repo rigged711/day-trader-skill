@@ -1,0 +1,65 @@
+"""The small-cap paper account: trades like the backtest, keeps to the risk rules, never books a day twice, and stops cleanly when something is wrong."""
+import datetime, json, os, sys
+import numpy as np
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "research", "bot"))
+import coach as C, feed, flush as FL, judge, lab, paper_small as PS, run_round3 as R  # noqa: E402
+from test_bot_coach import market  # noqa: E402
+
+D = "2026-12-29"; quiet = lambda *a: None
+
+
+def built(d=D, prints=None):
+    X = market(); return dict(day=d, X=X, daily={}, heat=(5, 0.7, 0.7), filed={s: None for s in X}, prints=prints, listed=6)
+
+
+@pytest.fixture(scope="module")
+def coaches():
+    """A small coach trained on noise, one for each number of facts."""
+    old = dict(C.FIT); C.FIT.update(max_iter=15); r = np.random.default_rng(0); out = {n: C.pack(C.learn(r.normal(size=(1500, n)).astype(np.float32), r.normal(0, 0.05, 1500), 50)) for n in (len(C.NAMES), len(C.NAMES) + len(R.EXTRA))}; C.FIT.update(old); return out
+
+
+@pytest.fixture(params=["k1", "k2", "k3", "k4"])
+def cfg(request, tmp_path, monkeypatch, coaches):
+    kind = request.param; np.savez(tmp_path / "coach.npz", **coaches[len(C.NAMES) + (len(R.EXTRA) if kind == "k2" else 0)])
+    c = dict(account=25000, idea=kind, rule=["any", "all"] if kind == "k1" else "profit", exit="2R", need=-1.0, slip=0.01, coach=None if kind == "k1" else str(tmp_path / "coach.npz")); (tmp_path / "c.json").write_text(json.dumps(c)); monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS.load_config: f(path))
+    monkeypatch.setattr(R, "W", {}); return c
+
+
+def tape(X):
+    """Prints that dip under the last low and come back in every minute that may hold a flush candle."""
+    day = FL.Day(D, X); P = {}
+    for i, j, low, e9 in day.candles(): a, b = min(low, e9), max(low, e9); P[(day.names[i], j)] = (np.array([0, 5000, 30000, 59000]), np.round([b + 0.03, a - 0.02, b + 0.02, b + 0.03], 4), np.array([100] * 4))
+    return P
+
+
+def at(day, h=17): return lambda: datetime.datetime.fromisoformat(day + "T%02d:00:00" % h).replace(tzinfo=feed.ET)
+
+
+def test_a_day_is_booked_once_and_inside_the_limits(cfg, tmp_path):
+    x = built(prints=tape(market())); tr = PS.run(str(tmp_path / "s"), lambda d: x, at(D), quiet); T, L, S = judge.read(str(tmp_path / "s")); b = S["books"]["small"]; assert len(T) >= 3 and S["last_day"] == D and T[0]["mode"] == "live"
+    assert b["equity"] == pytest.approx(25000 + sum(t["pnl"] for t in T), abs=0.02) and {t["side"] for t in T} == {"short" if cfg["idea"] == "k4" else "long"}
+    for t in T: assert abs(t["entry"] - t["stop"]) * t["shares"] <= 0.005 * 25000 + 1e-4 * t["shares"] and t["shares"] * t["entry"] <= 0.4 * 25000 * 1.001 and t["exit_time"] <= "15:55" and t["why_in"] and t["why_out"] and t["costs"] >= 0
+    assert all(sum(u["shares"] * u["entry"] for u in T if u["entry_time"] <= t["entry_time"] < u["exit_time"]) <= 25000 * 1.001 for t in T)                                        # never more than the account
+    PS.run(str(tmp_path / "s"), lambda d: pytest.fail("asked again"), at(D), quiet); assert len(judge.read(str(tmp_path / "s"))[0]) == len(T)
+    assert any(l["what"] == "day done" for l in L) and any(l["what"] == "day" for l in L) and "small" in judge.status(str(tmp_path / "s"))
+
+
+def test_the_trades_are_the_backtests_trades(cfg, tmp_path):
+    x = built(prints=tape(market())); PS.run(str(tmp_path / "s"), lambda d: x, at(D), quiet); T = judge.read(str(tmp_path / "s"))[0]; P = PS.coach(cfg); day = PS.prepare(D, x); _, B = PS.signals(cfg, D, day, P)
+    assert [(t["symbol"], t["entry_time"]) for t in T] == [(t["s"], PS.hm(t["k"])) for t in sorted(B, key=lambda t: t["k"])]
+    for t, b in zip(T, sorted(B, key=lambda t: t["k"])): assert t["pnl_pct"] / 100 == pytest.approx(b["r"], rel=0.02, abs=2e-5)                                                     # whole shares only
+
+
+def test_two_kinds_of_trouble(cfg, tmp_path):
+    n = []; PS.run(str(tmp_path / "s"), lambda d: n.append(d) or 1 / 0, at(D), quiet); T, L, S = judge.read(str(tmp_path / "s")); assert len(n) == 3 and not T and sum(l["what"] == "error" for l in L) == 3 and (S is None or S["last_day"] is None)
+    (tmp_path / "s" / "KILL").write_text("on"); PS.run(str(tmp_path / "s"), lambda d: pytest.fail("traded while stopped"), at(D), quiet)
+
+
+def test_which_days_are_due():
+    now = at("2026-12-29"); assert PS.due(None, now()) == ["2026-12-29"] and PS.due("2026-12-23", now()) == ["2026-12-24", "2026-12-28", "2026-12-29"] and PS.due("2026-12-23", at("2026-12-29", 15)()) == ["2026-12-24", "2026-12-28"] and PS.due("2026-12-29", now()) == []
+
+
+def test_there_is_no_way_to_place_an_order():
+    src = "".join(open(os.path.join(ROOT, "research", "bot", f)).read() for f in ("paper_small.py", "newday.py", "filings.py", "coach.py", "flush.py")); assert not any(w in src for w in ("paper-api", "/v2/orders", "api.alpaca", "submit_order"))

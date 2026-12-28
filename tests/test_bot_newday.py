@@ -27,14 +27,14 @@ def world(monkeypatch, last_day=True):
                 pc = raw[s][-2][4]; up = {"RUN": 1.5, "FADE": 1.45}.get(s, 1.0); T0 = datetime.datetime(2024, 3, 5, 9, 0); step = 30 if tf == "30Min" else 1
                 out[s] = [dict(t=(T0 + datetime.timedelta(minutes=m)).strftime("%Y-%m-%dT%H:%M:%SZ"), o=pc * up, h=pc * up, l=pc * up, c=pc * up, v=2e4 * step) for m in range(0, 330, step)]
         return out
-    monkeypatch.setattr(F, "bars", bars); monkeypatch.setattr(N.SH, "web", lambda u: json.dumps(dict(units=dict(shares=[dict(end="2023-11-01", val=7e6), dict(end="2024-03-01", val=9e6)]))).encode())
+    monkeypatch.setattr(F, "bars", bars); monkeypatch.setattr(N.FI, "company", lambda c: dict(sic=2834, place="", first="2015-01-01", T=np.zeros(0, np.int64), K=np.zeros(0, np.int8))); monkeypatch.setattr(N.SH, "web", lambda u: json.dumps(dict(units=dict(shares=[dict(end="2023-11-01", val=7e6), dict(end="2024-03-01", val=9e6)]))).encode())
     return raw, adj
 
 
 def test_a_new_day_is_built_like_the_test_data(monkeypatch):
     raw, adj = world(monkeypatch); U = {s: s == "FUND" for s in raw}; x = N.build(DAY, U, dict(RUN=1, FADE=2)); assert set(x["X"]) == {"RUN", "FADE"}               # the faded one is there, the fund and the calm ones aren't
     want = F.rows_of("RUN", raw["RUN"], adj["RUN"], False, 1)[-1]; assert tuple(x["X"]["RUN"]["row"])[2:14] == pytest.approx(want[2:14])
-    assert x["daily"]["RUN"][:8] == pytest.approx(F.chart(adj["RUN"], DAY, 1.0)) and x["daily"]["RUN"][8] == 7e6                    # the filing from four days ago isn't public for sure yet
+    assert x["daily"]["RUN"][:8] == pytest.approx(F.chart(adj["RUN"], DAY, 1.0)) and x["daily"]["RUN"][8] == 7e6 and x["daily"]["RUN"][9] == 0 and x["filed"]["RUN"]["sic"] == 2834                    # the filing from four days ago isn't public for sure yet
     h = F.held(np.array([F.rows_of("HOT", raw["HOT"], adj["HOT"], False, 1)[-4]], dtype=F.ROW)); assert x["heat"][0] == 0 and x["heat"][2] == pytest.approx(h[1])   # nothing ran yesterday, one did this week
     day = FL.Day(DAY, x["X"]); assert day.n == 2 and day.q.any() and C.facts(day, x["daily"], x["heat"]).shape == (2, 720, len(C.NAMES))
 

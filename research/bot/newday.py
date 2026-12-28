@@ -5,7 +5,7 @@
 Tickers come from the exchange's own list (nasdaqtrader.com), prices from Alpaca, shares outstanding from the SEC. Read only: there is no broker login and no order code here."""
 import csv, datetime, json, os, pickle, sys, urllib.request
 import numpy as np
-import data_fetch as F, market_calendar as cal, shares as SH
+import data_fetch as F, filings as FI, flush as FL, market_calendar as cal, shares as SH
 
 LIST = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"; BACK = 9            # sessions of movers to look back on (the coach uses five)
 
@@ -38,8 +38,9 @@ def shares_now(s, d, ciks, f_of):
     q = f_of(max(past)); return rep[max(past)] * f_of(d) / q if q else np.nan
 
 
-def build(d, universe=None, ciks=None, **kw):
-    """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days))."""
+def build(d, universe=None, ciks=None, tape=False, **kw):
+    """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days), filed: {ticker: SEC filings}, prints: the trades of every minute that
+    may hold a flush candle, only with tape=True)."""
     U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15)
     raw, adj = (daily([s for s, e in U.items() if not e], past[0], d, a, **kw) for a in ("raw", "split")); rows = []
     for s, R in raw.items():
@@ -54,7 +55,11 @@ def build(d, universe=None, ciks=None, **kw):
     for s, x in X.items():
         fac = {a[0]: a[4] / r[4] for a, r in zip(H[s], HR[s]) if r[4]}; f_of = lambda e: ([fac[k] for k in sorted(fac) if k <= e][-1:] or [fac[min(fac)]])[0]
         f = float(x["row"]["f"]); facts[s] = F.chart(H[s], d, f) + (shares_now(s, d, ciks, f_of), F.merged(sorted(fac.items()), d, f))
-    w = [heat[x] for x in past[-5:] if x in heat]; y = heat.get(past[-1], (0, np.nan, 0)); return dict(day=d, X=X, daily=facts, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
+    P = None
+    if tape:
+        day = FL.Day(d, X); P = {}
+        for i, j, _, _ in day.candles(): P[(day.names[i], j)] = F.prints(day.names[i], d, j, j, kw.get("asof", d))
+    w = [heat[x] for x in past[-5:] if x in heat]; y = heat.get(past[-1], (0, np.nan, 0)); return dict(day=d, X=X, daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
 
 
 def early(d, now, **kw):

@@ -55,3 +55,9 @@ def test_random_entries_come_from_the_same_year_and_copy_the_trade():
 
 def test_watched_minutes_are_in_his_hours_and_in_an_uptrend(world):
     W = R.watched("2020-01-02"); assert W and all(FL.OPEN_AT <= t < FL.NO_NEW and world.trend[i, t] for _, i, t, _ in W)
+
+
+def test_two_week_stretches():
+    days = ["2020-01-%02d" % d for d in range(1, 13)]; T = [dict(day=days[0], r=-0.01), dict(day=days[5], r=0.02), dict(day=days[5], r=0.01), dict(day=days[11], r=-0.05)]
+    good, mid, worst, n = lab.stretches(T, days); assert n == 3 and good == pytest.approx(2 / 3) and mid == pytest.approx(0.02) and worst == pytest.approx(-0.02)      # days 1-10: +2%, 2-11: +3%, 3-12: -2%
+    assert lab.stretches([], days)[3] == 0

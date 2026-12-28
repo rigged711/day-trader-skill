@@ -17,6 +17,7 @@ def sessions(): return [d for d in map(str, np.load(lab.DATA + "/idx/SPY.npz")["
 
 
 def load(d):
+    if d in W.get("new", {}): return W["new"][d]                    # a paper-trading day (paper_small.py), built after its close
     if d >= lab.HOLDOUT: raise lab.HoldoutLocked(d)
     return FL.Day(d, F.movers(d))
 
@@ -81,9 +82,9 @@ def random_moments(a):
 
 # ---- K1 and K2: flush candles, from the prints
 def candles(a):
-    d, slip = a; p = "%s/prints/%s.pkl" % (lab.DATA, d); day = load(d)
-    if not day.n or not os.path.exists(p): return []
-    P = pickle.load(open(p, "rb")); X = facts(d, day); out = []; n = {}
+    d, slip = a; p = "%s/prints/%s.pkl" % (lab.DATA, d); day = load(d); P = W.get("new prints", {}).get(d)
+    if not day.n or (P is None and not os.path.exists(p)): return []
+    P = P if P is not None else pickle.load(open(p, "rb")); X = facts(d, day); out = []; n = {}
     for i, j, _, _ in sorted(day.candles(), key=lambda c: c[1]):
         pr = P.get((day.names[i], j))
         if pr is None or not len(pr[0]): continue
@@ -135,6 +136,7 @@ def report(kind, R, R2, days, rand, notes=""):
     for y in lab.WF_YEARS: print(lab.line("  %d" % y, lab.metrics(lab.compound([t for t in wf if t["day"][:4] == str(y)]), [d for d in wfd if d[:4] == str(y)])))
     dbl = [t for y, p in picks.items() if p for t in R2[p] if t["day"][:4] == str(y)]; pct = float("nan")
     if wf: tot = rand(wf, picks); real = sum(t["r"] for t in wf); pct = 100 * float((tot < real).mean()); print("\nRANDOM ENTRIES (%d runs): real sum of returns %+.1f%%, random mean %+.1f%%, 95th percentile %+.1f%%, real beats %.1f%%" % (RUNS, 100 * real, 100 * tot.mean(), 100 * np.percentile(tot, 95), pct))
+    if wf: print("\nTWO-WEEK STRETCHES: %.0f%% of %d runs of 10 sessions ended in profit, typical %+.2f%%, worst %+.1f%% (after an average edge of zero it would be about half)" % ((lambda s: (100 * s[0], s[3], 100 * s[1], 100 * s[2]))(lab.stretches(wf, wfd))))
     print("\nPASS RULES")
     for name, v, ok in lab.grade(wf, R, wfd, days, dbl, pct, MIN_T): print("  %-34s %-18s %s" % (name, v, "PASS" if ok else "FAIL"))
     pickle.dump(dict(R=R, wf=wf, picks=picks), open(os.path.join(lab.DATA, kind + ".pkl"), "wb"))

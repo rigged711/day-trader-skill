@@ -83,6 +83,14 @@ def compound(trades, start=START):
     return out
 
 
+def stretches(trades, days, n=10):
+    """Every run of n sessions in a row (10 is two weeks) that had at least one trade: (share that ended in profit, typical result, worst, how many), results as a share of the account."""
+    ix = {d: i for i, d in enumerate(days)}; r, k = np.zeros(len(days)), np.zeros(len(days))
+    for t in trades: r[ix[t["day"]]] += t["r"]; k[ix[t["day"]]] += 1
+    s = np.convolve(r, np.ones(n), "valid"); s = s[np.convolve(k, np.ones(n), "valid") > 0]
+    return (float((s > 0).mean()), float(np.median(s)), float(s.min()), len(s)) if len(s) else (float("nan"),) * 3 + (0,)
+
+
 def size(equity, price, stop, cap=1.0, risk=RISK):
     """Whole shares so that hitting the stop loses at most risk x equity, and the position is at most cap x equity."""
     dist = abs(price - stop)

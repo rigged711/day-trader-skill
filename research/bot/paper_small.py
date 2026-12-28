@@ -7,12 +7,13 @@
 
 Why after the close: full-market prices are free 15 minutes late, not live. So the bot takes the finished day, walks through it minute by minute, lets the rule see only what was public at that minute,
 and books each trade at the price it would have got, spread and slippage included. Same code as the backtest, on days nobody has seen when the rule was frozen (paper_small.json).
-Books and logs live in --state (default ~/momentum_small): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json."""
+Books and logs live in --state (default books/small next to this file, so they can be committed): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json,
+charts/ (the candles of each traded stock) and days/ (everything the bot saw that day; big, so git ignores it)."""
 import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
 import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, resting as RS, run_round3 as R, run_round4 as R4
 
-HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); BOOK = "small"; READY = datetime.time(16, 20); MAX_ERRORS = 3
+HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); BOOK = "small"; BOOKS = os.path.join(HERE, "books", "small"); READY = datetime.time(16, 20); MAX_ERRORS = 3
 
 
 def hm(t):
@@ -109,6 +110,14 @@ def due(last, now):
     return out[::-1]
 
 
+def save_charts(folder, d, X, T):
+    """The candles of the stocks traded that day, small enough to keep with the books: {ticker: {pc: yesterday's close, bars: [minute from 4:00, open, high, low, close, volume]}}."""
+    if not T: return
+    os.makedirs(os.path.join(folder, "charts"), exist_ok=True); out = {}
+    for s in sorted({t["s"] for t in T}): A = np.array(X[s]["bars"], float); out[s] = dict(pc=round(float(X[s]["row"]["pc"]), 4), bars=[[int(m)] + [round(float(v), 4) for v in A[m, :4]] + [int(np.nan_to_num(A[m, 4]))] for m in np.nonzero(~np.isnan(A[:, 3]))[0]])
+    with open(os.path.join(folder, "charts", d + ".json"), "w") as f: json.dump(out, f, separators=(",", ":"))
+
+
 def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=print, mode="live"):
     import newday
     cfg = load_config(); build = build or (lambda d: newday.build(d, tape=cfg["idea"] in ("k1", "k2"), shorts=bool(cfg.get("borrow_check")))); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
@@ -122,12 +131,12 @@ def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=pri
             except Exception as e:
                 tr.day = d; tr.note(None, None, "error", "%s: %s" % (type(e).__name__, str(e)[:200]))
                 if a == MAX_ERRORS - 1: out("Stopped after %d errors in a row. Nothing was booked for %s; run it again later." % (MAX_ERRORS, d)); return tr
-        os.makedirs(os.path.join(tr.dir, "days"), exist_ok=True); pickle.dump(x, open(os.path.join(tr.dir, "days", d + ".pkl"), "wb")); day = prepare(d, x); log, T = signals(cfg, d, day, P); book_day(tr, d, day, log, T)
+        os.makedirs(os.path.join(tr.dir, "days"), exist_ok=True); pickle.dump(x, open(os.path.join(tr.dir, "days", d + ".pkl"), "wb")); day = prepare(d, x); log, T = signals(cfg, d, day, P); save_charts(tr.dir, d, x["X"], T); book_day(tr, d, day, log, T)
     return tr
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("run", "status", "report", "pause", "kill", "resume")); ap.add_argument("--state", default="~/momentum_small"); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("run", "status", "report", "pause", "kill", "resume")); ap.add_argument("--state", default=BOOKS); a = ap.parse_args(argv)
     d = os.path.abspath(os.path.expanduser(a.state))
     if a.cmd == "run": run(d); return
     if a.cmd in ("pause", "kill"): os.makedirs(d, exist_ok=True); open(os.path.join(d, a.cmd.upper()), "w").write("on\n"); print("Stopped: no new sessions are traded. Undo with: paper_small.py resume"); return

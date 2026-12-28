@@ -11,3 +11,5 @@ research/backtest/subs/
 research/backtest/alp/
 research/backtest/*.json
 research/backtest/*.log
+# everything the small-cap paper bot saw on a day (a few MB each); its books and charts are kept
+research/bot/books/*/days/

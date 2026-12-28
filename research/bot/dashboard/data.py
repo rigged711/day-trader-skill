@@ -128,10 +128,18 @@ class SavedDays:
     def get(self, day):
         import pickle
         if day not in self.done:
-            p = os.path.join(self.dir, "days", day + ".pkl")
-            if not os.path.exists(p): return {}
-            with open(p, "rb") as f: self.done[day] = pickle.load(f)["X"]
+            p, c = os.path.join(self.dir, "days", day + ".pkl"), read_json(os.path.join(self.dir, "charts", day + ".json"))
+            if os.path.exists(p):
+                with open(p, "rb") as f: self.done[day] = pickle.load(f)["X"]
+            elif c: self.done[day] = {s: dict(row=dict(pc=x["pc"]), bars=candles(x["bars"])) for s, x in c.items()}
+            else: return {}
         return self.done[day]
+
+
+def candles(rows, n=720):
+    A = np.full((n, 5), np.nan); A[:, 4] = 0.0
+    for r in rows: A[r[0]] = r[1:]
+    return A
 
 
 def small_day(d, sym, trade=None):

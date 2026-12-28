@@ -145,7 +145,7 @@ def pick(state=None, index=False, demo=False):
     """Which books to show: the folder asked for, else the small-cap account, else the index account, else the demo."""
     import paper_small as PS
     small = PS.load_config() if os.path.exists(PS.CONFIG) else None; its_small = state and "small" in (D.read_json(os.path.join(os.path.expanduser(state), "state.json")) or {}).get("books", {})
-    return Source(state or "~/momentum_paper", D.paper.load_config(), demo, (state or "~/momentum_small", small) if small and not index and (its_small or not state) else None)
+    return Source(state or "~/momentum_paper", D.paper.load_config(), demo, (state or PS.BOOKS, small) if small and not index and (its_small or not state) else None)
 
 
 def main():

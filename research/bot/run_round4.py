@@ -1,6 +1,7 @@
 """Round 4 on 2016-2024 (rules in PROTOCOL.md): the model's best shorts, without stocks that probably can't be borrowed. Never loads the holdout.
   python3 run_round4.py f1        every version (needs run_round3.py k4 and regsho.py fetch first)
-  python3 run_round4.py real      the version with the best Sharpe again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)"""
+  python3 run_round4.py real      the version with the best Sharpe again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)
+  python3 run_round4.py final     after replay.py --final: the same for its trades, plus double costs and higher borrow fees"""
 import itertools, os, pickle, sys, warnings
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
@@ -98,14 +99,28 @@ def real_fill(t, tape):
 
 
 def real():
-    Q = pickle.load(open(lab.DATA + "/f1.pkl", "rb")); dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = best(Q["R"], dev); T = [dict(t, target=v[2] == "2R" and not t["stopped"] and t["why"] == "" and t["x"] < 330 + cal.close_minute(t["day"]) - 5) for t in Q["R"][v]]; p = lab.DATA + "/f1_prints.pkl"
+    Q = pickle.load(open(lab.DATA + "/f1.pkl", "rb")); dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = best(Q["R"], dev); N = copied(Q["R"][v], v[2], dev, " ".join(v)); pickle.dump(N, open(lab.DATA + "/f1_real.pkl", "wb"))
+
+
+def final():
+    """What the final test says with double costs, dearer borrowing and real prices."""
+    import paper_small as PS, replay as RP
+    T = pickle.load(open(lab.DATA + "/replay_final.pkl", "rb")); cfg = PS.load_config(); days = [d for d in R.sessions(True) if "2025" <= d <= RP.LAST and d not in RP.SKIP]; show = lambda n, T: print(lab.line(n, lab.metrics(lab.compound(T), days)))
+    show("after costs", T); show("double costs", [dict(t, r=t["r"] - t["w"] * (t["cost"] + (0.01 if t["stopped"] else 0.0))) for t in T])
+    for fee in (0.05, 0.10): show("borrow fee %.0f%% a trade" % (100 * fee), [dict(t, r=t["r"] - t["w"] * (fee - BORROW)) for t in T])
+    pickle.dump(copied(T, cfg["exit"], days, "final test"), open(lab.DATA + "/final_real.pkl", "wb"))
+
+
+def copied(T, exit_, dev, name):
+    """The trades again, with the prices really paid at the way in and out."""
+    T = [dict(t, target=exit_ == "2R" and not t["stopped"] and t["why"] == "" and t["x"] < 330 + cal.close_minute(t["day"]) - 5) for t in T]; p = lab.DATA + "/f1_prints.pkl"
     have = pickle.load(open(p, "rb")) if os.path.exists(p) else {}; want = sorted({(t["day"], t["s"], m) for t in T for m in ((t["k"],) if t["target"] else (t["k"], t["x"]))} - set(have))
     with ThreadPoolExecutor(6) as P:
         for k, x in zip(want, P.map(lambda k: F.prints(k[1], k[0], k[2], k[2], k[0][:4] + "-07-01")[:2], want)): have[k] = x
     pickle.dump(have, open(p, "wb")); N = [real_fill(t, lambda m, t=t: have[(t["day"], t["s"], m)]) for t in T]; gone = sum(n is None for n in N); N = [n for n in N if n]
-    print("REAL FILLS, %s, %d trades (%d had no trade to copy)" % (" ".join(v), len(N), gone)); a = lab.metrics(lab.compound(T), dev); b = lab.metrics(lab.compound(N), dev); print(lab.line("as tested", a)); print(lab.line("with the prices really paid", b))
+    print("REAL FILLS, %s, %d trades (%d had no trade to copy)" % (name, len(N), gone)); a = lab.metrics(lab.compound(T), dev); b = lab.metrics(lab.compound(N), dev); print(lab.line("as tested", a)); print(lab.line("with the prices really paid", b))
     hf = 100 * np.mean([(t["cost"] - BORROW) / 2 for t in T]); si, so = 100 * np.array([n["slip_in"] for n in N]), 100 * np.array([n["slip_out"] for n in N if n["why"] == "stop"]); print("entry: %.2f%% under the minute's open on average (middle %.2f%%, worst 5%% of them %.2f%%), the test assumed %.2f%%" % (si.mean(), np.median(si), np.percentile(si, 95), hf))
-    print("stops: %d, bought back %.2f%% over the test's price on average, which already has 1%% of slippage and before %.2f%% of spread" % (len(so), so.mean(), hf)); print("7. real fills, PF >= 1.10              PF %.2f            %s" % (b["pf"], "PASS" if b["pf"] >= 1.10 else "FAIL")); pickle.dump(N, open(lab.DATA + "/f1_real.pkl", "wb"))
+    print("stops: %d, bought back %.2f%% over the test's price on average, which already has 1%% of slippage and before %.2f%% of spread" % (len(so), so.mean(), hf)); print("7. real fills, PF >= 1.10              PF %.2f            %s" % (b["pf"], "PASS" if b["pf"] >= 1.10 else "FAIL")); return N
 
 
 if __name__ == "__main__": globals()[sys.argv[1]]()

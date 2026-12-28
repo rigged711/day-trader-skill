@@ -90,3 +90,17 @@ def test_a_stock_that_cant_be_borrowed_is_left_out_and_the_log_says_so(tmp_path,
     monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS.load_config: f(path)); monkeypatch.setattr(R, "W", {}); go = lambda n, **k: (PS.run(str(tmp_path / n), lambda d: dict(built(), **k), at(D), quiet), judge.read(str(tmp_path / n)))[1]
     T, L, _ = go("all", threshold=set(), yesterday={}); assert T and all(t["entry_time"] < "11:00" for t in T); names = sorted({t["symbol"] for t in T}); a, b = names[0], names[-1]; assert a != b
     T, L, _ = go("less", threshold={a}, yesterday={b: (0.8, 1.0)}); assert not {a, b} & {t["symbol"] for t in T}; why = [l["msg"] for l in L if l["what"] == "no trade"]; assert any(w.startswith(a) and "threshold" in w for w in why) and any(w.startswith(b) and "restriction" in w for w in why)
+
+
+def test_the_books_alone_are_enough_for_the_charts(cfg, tmp_path):
+    """days/ is too big to commit, so the charts of traded stocks must work without it."""
+    import shutil
+    sys.path.insert(0, os.path.join(ROOT, "research", "bot", "dashboard")); import data as DD  # noqa: E401
+    x = built(prints=tape(market())); d = str(tmp_path / "s"); PS.run(d, lambda _: x, at(D), quiet); T = judge.read(d)[0]; assert T and PS.BOOKS.endswith(os.path.join("books", "small")); names = sorted({t["symbol"] for t in T})
+    look = lambda: [(DD.small_chart(d, m, s, "5m"), DD.small_stock(d, m, s)) for m in (DD.SavedDays(d),) for s in names]; full = look(); shutil.rmtree(os.path.join(d, "days")); small = look()
+    def same(a, b, at=""):
+        if isinstance(a, dict): assert a.keys() == b.keys(); [same(a[k], b[k], at + "/" + k) for k in a]
+        elif isinstance(a, (list, tuple)): assert len(a) == len(b); [same(x, y, at + "/%d" % n) for n, (x, y) in enumerate(zip(a, b))]
+        elif isinstance(a, (str, bool, type(None))): assert a == b, at
+        else: assert a == pytest.approx(b, abs=3e-3, rel=1e-3 if "volume" in at else 1e-4), at
+    same(full, small); assert os.path.getsize(os.path.join(d, "charts", D + ".json")) < 60000 * len(names); shutil.rmtree(os.path.join(d, "charts")); pytest.raises(LookupError, look)

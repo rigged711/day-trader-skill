@@ -162,3 +162,10 @@ def test_prints_only_asks_for_minutes_it_does_not_have(monkeypatch, tmp_path):
     F.stage_prints([2020]); n = len(asked); C = {(FL.Day("2020-01-02", X).names[i], j) for i, j, _, _ in FL.Day("2020-01-02", X).candles()}; import pickle; p = tmp_path / "prints" / "2020-01-02.pkl"; P = pickle.load(open(p, "rb")); assert set(P) == C and n > 5
     F.stage_prints([2020]); assert len(asked) == n                                                          # nothing asked twice
     k = sorted(P)[0]; del P[k]; pickle.dump(P, open(p, "wb")); F.stage_prints([2020]); assert asked[n:] == [(k[0], k[1], k[1])] and set(pickle.load(open(p, "rb"))) == C
+
+
+def test_his_rules_table_finds_a_rule_that_works_and_reads_the_right_facts():
+    import coach as C, his_rules as H, run_round3 as R
+    r = np.random.default_rng(0); n = 3000; X = r.normal(size=(n, len(C.NAMES) + len(R.EXTRA))).astype(np.float32); X[:, H.N["minute"]] = r.integers(240, 360, n); X[:, H.N["leader"]] = r.random(n) < 0.3; res = r.normal(-0.005, 0.03, n) + 0.02 * (X[:, H.N["leader"]] > 0)
+    G = [dict(day="2020-%02d-%02d" % (1 + i % 12, 1 + i % 28), X=X[i], e=5.0, out={"2R": dict(r=res[i], sold=[(1.0, 5.0, "stop", 5.0)])}) for i in range(n)]; T = {a: (k, w, m, e) for a, k, w, m, e, _ in H.table(G)}
+    every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:00 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1

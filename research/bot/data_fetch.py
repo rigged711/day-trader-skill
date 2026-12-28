@@ -131,6 +131,21 @@ ETF = re.compile(r"\b(ETF|ETN|ETV|ISHARES|PROSHARES|DIREXION|SPDR|VANGUARD|WISDO
                  r"VELOCITYSHARES|PROSHS|SELECT SECTOR|FIRST TRUST EXCH|ARK |ROUNDHILL|YIELDMAX|TIDAL|DEFIANCE|2X|3X|LEVERAGED|TRUST UNITS|BITCOIN TR|GOLD TR|SILVER TR)\b", re.I)
 
 
+ROW = [("d", "U10"), ("s", "U5"), ("o", "f8"), ("h", "f8"), ("l", "f8"), ("c", "f8"), ("v", "f8"), ("rawpc", "f8"), ("pc", "f8"), ("gap", "f8"), ("av14", "f8"), ("atr", "f8"), ("dv14", "f8"), ("n", "i2"), ("etf", "?"), ("f", "f8")]
+
+
+def rows_of(s, R, S, etf, first):
+    """One row a day from day number `first` on. R, S: raw and split-adjusted daily bars (date, o, h, l, c, v, vwap). Averages use the 14 sessions before the day; prices are in that day's own money."""
+    r = np.array([x[1:6] for x in R], float); a = np.array([x[1:6] for x in S], float); out = []
+    f = a[:, 3] / np.maximum(r[:, 3], 1e-12)                                    # split-adjusted price = raw price x f
+    pc = np.concatenate([[np.nan], a[:-1, 3]]); tr = np.maximum(a[:, 1], pc) - np.minimum(a[:, 2], pc)
+    for i in range(first, len(R)):
+        w = slice(max(0, i - 14), i); k = i - max(0, i - 14)
+        out.append((R[i][0], s, r[i, 0], r[i, 1], r[i, 2], r[i, 3], r[i, 4], r[i - 1, 3], a[i - 1, 3] / f[i], a[i, 0] / a[i - 1, 3],
+                    a[w, 4].mean() * f[i], (tr[w].mean() if k >= 14 and np.isfinite(tr[w]).all() else np.nan) / f[i], (r[w, 4] * r[w, 3]).mean(), k, etf, f[i]))
+    return out
+
+
 def stage_table(years):
     """Per year: rows known before the open of each stock-day, in that day's own (raw) prices."""
     sec = json.load(open(D + "/ftd_symbols.json")); os.makedirs(D + "/table", exist_ok=True); prev = None
@@ -148,16 +163,8 @@ def stage_table(years):
             if prev and s in prev[0] and s in prev[1] and len(prev[0][s]) == len(prev[1][s]):
                 a = prev[1][s][-1][4] / max(S[0][1], 1e-9)
                 if 0.2 < a < 5: R = prev[0][s][-25:] + R; S = prev[1][s][-25:] + S; n0 = len(R) - len(raw[s])
-            r = np.array([x[1:6] for x in R], float); a = np.array([x[1:6] for x in S], float)
-            f = a[:, 3] / np.maximum(r[:, 3], 1e-12)                            # split-adjusted price = raw price x f
-            pc = np.concatenate([[np.nan], a[:-1, 3]]); tr = np.maximum(a[:, 1], pc) - np.minimum(a[:, 2], pc)
-            etf = bool(ETF.search(sec.get(s, ["", "", 0, ""])[3]))
-            for i in range(max(n0, 1), len(R)):
-                w = slice(max(0, i - 14), i); k = i - max(0, i - 14)
-                rows.append((R[i][0], s, r[i, 0], r[i, 1], r[i, 2], r[i, 3], r[i, 4], r[i - 1, 3], a[i - 1, 3] / f[i], a[i, 0] / a[i - 1, 3],
-                             a[w, 4].mean() * f[i], (tr[w].mean() if k >= 14 and np.isfinite(tr[w]).all() else np.nan) / f[i], (r[w, 4] * r[w, 3]).mean(), k, etf, f[i]))
-        T = np.array(rows, dtype=[("d", "U10"), ("s", "U5"), ("o", "f8"), ("h", "f8"), ("l", "f8"), ("c", "f8"), ("v", "f8"), ("rawpc", "f8"), ("pc", "f8"), ("gap", "f8"),
-                                  ("av14", "f8"), ("atr", "f8"), ("dv14", "f8"), ("n", "i2"), ("etf", "?"), ("f", "f8")])
+            rows += rows_of(s, R, S, bool(ETF.search(sec.get(s, ["", "", 0, ""])[3])), max(n0, 1))
+        T = np.array(rows, dtype=ROW)
         T.sort(order=["d", "s"]); np.save("%s/table/%d.npy" % (D, y), T); print("table", y, len(T), "rows,", len(raw), "symbols,", dup, "renamed duplicates dropped", flush=True)
         prev = (raw, adj)
 
@@ -282,6 +289,17 @@ def mover_mask(T): return (T["h"] >= np.maximum(1.0, 1.3 * T["pc"])) & (T["v"] >
 FACTS = ("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", "shares")
 
 
+def chart(B, d, f):
+    """The first 8 FACTS from the split-adjusted daily bars before day d (a stock's 260 last sessions with trades), in that day's prices."""
+    a = np.array([x[1:6] for x in [x for x in B if x[0] < d and x[5] > 0][-260:]], float).reshape(-1, 5); n = len(a); hi = lambda k: float(a[-k:, 1].max() / f) if n else np.nan
+    return hi(5), hi(20), hi(60), hi(250), hi(1), float(a[-1, 3] / a[-2, 3] - 1) if n > 1 else np.nan, float(a[-1, 3] / a[-6, 3] - 1) if n > 5 else np.nan, float(n)
+
+
+def held(r):
+    """How one day's movers did: how many, their average close over their high, and their average close over the price that put them on the list (log)."""
+    return len(r), float(np.mean(r["c"] / r["h"])), float(np.mean(np.log(np.maximum(r["c"], 1e-4) / np.maximum(1.0, 1.3 * r["pc"]))))
+
+
 def early_keys(y):
     p = D + "/gap_early"; return ["%s%s" % (f[:10], s) for f in (os.listdir(p) if os.path.isdir(p) else []) if f.startswith(str(y)) and f.endswith(".pkl") for s in pickle.load(open(p + "/" + f, "rb"))]
 
@@ -289,7 +307,7 @@ def early_keys(y):
 def facts_year(y):
     """What the daily chart and the SEC reports showed before the open, for every mover (FACTS, in that day's own prices), and how each day's movers held up (judged on the regular session)."""
     T = np.load("%s/table/%d.npy" % (D, y)); M = T[mover_mask(T)]; ALL = T[mover_mask(T) | np.isin(np.char.add(T["d"], T["s"]), early_keys(y))]; adj = load_daily(y, "split"); old = load_daily(y - 1, "split") if y > 2016 else {}; SH = pickle.load(open(D + "/sec/shares.pkl", "rb")); out = {}; heat = {}
-    for d, r in by_day(M).items(): heat[d] = (len(r), float(np.mean(r["c"] / r["h"])), float(np.mean(np.log(np.maximum(r["c"], 1e-4) / np.maximum(1.0, 1.3 * r["pc"])))))
+    for d, r in by_day(M).items(): heat[d] = held(r)
     byd = collections.defaultdict(list)
     for d, s, f in zip(T["d"], T["s"], T["f"]): byd[str(s)].append((str(d), float(f)))
     P = np.load("%s/table/%d.npy" % (D, y - 1)) if y > 2016 else None
@@ -301,14 +319,13 @@ def facts_year(y):
     for r in ALL:
         d, s = str(r["d"]), str(r["s"]); S = adj.get(s) or []; O = old.get(s) or []
         if O and S and not 0.2 < O[-1][4] / max(S[0][1], 1e-9) < 5: O = []            # another company had this ticker last year
-        b = [x for x in O + S if x[0] < d and x[5] > 0]; f = float(r["f"]); a = np.array([x[1:6] for x in b[-260:]], float).reshape(-1, 5); n = len(a)
-        hi = lambda k: float(a[-k:, 1].max() / f) if n else np.nan
+        f = float(r["f"])
         sh = np.nan; rep = SH.get((s, str(y))) or SH.get((s, str(y - 1))) or {}; lim = (datetime.date.fromisoformat(d) - datetime.timedelta(days=10)).isoformat(); past = [e for e in rep if e <= lim]      # 10 days: the report must have been filed
         if past:
             e = max(past)
             if (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(e)).days <= 400:
                 q = [x[1] for x in byd[s] if x[0] <= e][-1:] or [x[1] for x in byd[s]][:1]; sh = rep[e] * f / q[0] if q and q[0] > 0 else np.nan        # splits since then
-        out[(d, s)] = (hi(5), hi(20), hi(60), hi(250), hi(1), float(a[-1, 3] / a[-2, 3] - 1) if n > 1 else np.nan, float(a[-1, 3] / a[-6, 3] - 1) if n > 5 else np.nan, float(n), sh)
+        out[(d, s)] = chart(O + S, d, f) + (sh,)
     os.makedirs(D + "/facts", exist_ok=True); pickle.dump((out, heat), open("%s/facts/%d.pkl" % (D, y), "wb")); print("facts", y, len(out), "stock-days, shares known for", sum(np.isfinite(v[-1]) for v in out.values()), flush=True)
 
 

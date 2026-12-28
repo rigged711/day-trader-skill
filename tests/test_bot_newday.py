@@ -1,0 +1,57 @@
+"""The builder for a new paper-trading day gives the same rows and facts as the test data, and refuses days that aren't complete."""
+import datetime, json, os, sys
+import numpy as np
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "research", "bot"))
+import coach as C, data_fetch as F, flush as FL, market_calendar as cal, newday as N  # noqa: E402
+
+DAY = "2024-03-05"; PAST = cal.previous_sessions(DAY, 280)
+
+
+def world(monkeypatch, last_day=True):
+    """Six made-up stocks: RUN is up 60% today, FADE was up 45% before the open only, HOT ran three sessions ago, FUND is a fund, SPLT split 1 for 10 five sessions ago."""
+    days = PAST + [DAY]; r = np.random.default_rng(5); base = dict(RUN=4.0, FADE=5.0, HOT=6.0, CALM=9.0, FUND=8.0, SPLT=2.0); raw, adj = {}, {}
+    for s, p in base.items():
+        c = p * np.exp(np.cumsum(r.normal(0, 0.01, len(days)))); L = [[d, x, x * 1.02, x * 0.98, x, 1e6, x] for d, x in zip(days, c)]
+        if s == "RUN": L[-1][1:6] = [c[-2] * 1.4, c[-2] * 1.7, c[-2] * 1.3, c[-2] * 1.6, 3e7]
+        if s == "FADE": L[-1][1:6] = [c[-2] * 1.1, c[-2] * 1.15, c[-2] * 0.9, c[-2] * 0.95, 9e6]
+        if s == "HOT": L[-4][1:6] = [c[-5] * 1.4, c[-5] * 2.0, c[-5] * 1.3, c[-5] * 1.5, 5e7]
+        adj[s] = [tuple(x) for x in L]; raw[s] = [tuple(x) if s != "SPLT" or i >= len(L) - 5 else tuple([x[0]] + [v / 10 for v in x[1:5]] + [x[5] * 10, x[6]]) for i, x in enumerate(L)]
+        if not last_day: raw[s].pop(); adj[s].pop()
+    def bars(syms, tf, start, end, adj_=None, **k):
+        a = k.get("adj", "raw"); out = {}
+        for s in syms:
+            if tf == "1Day": out[s] = [dict(t=x[0] + "T05:00:00Z", o=x[1], h=x[2], l=x[3], c=x[4], v=x[5]) for x in (raw if a == "raw" else adj)[s] if start <= x[0] <= end]
+            else:
+                pc = raw[s][-2][4]; up = {"RUN": 1.5, "FADE": 1.45}.get(s, 1.0); T0 = datetime.datetime(2024, 3, 5, 9, 0); step = 30 if tf == "30Min" else 1
+                out[s] = [dict(t=(T0 + datetime.timedelta(minutes=m)).strftime("%Y-%m-%dT%H:%M:%SZ"), o=pc * up, h=pc * up, l=pc * up, c=pc * up, v=2e4 * step) for m in range(0, 330, step)]
+        return out
+    monkeypatch.setattr(F, "bars", bars); monkeypatch.setattr(N.SH, "web", lambda u: json.dumps(dict(units=dict(shares=[dict(end="2023-11-01", val=7e6), dict(end="2024-03-01", val=9e6)]))).encode())
+    return raw, adj
+
+
+def test_a_new_day_is_built_like_the_test_data(monkeypatch):
+    raw, adj = world(monkeypatch); U = {s: s == "FUND" for s in raw}; x = N.build(DAY, U, dict(RUN=1, FADE=2)); assert set(x["X"]) == {"RUN", "FADE"}               # the faded one is there, the fund and the calm ones aren't
+    want = F.rows_of("RUN", raw["RUN"], adj["RUN"], False, 1)[-1]; assert tuple(x["X"]["RUN"]["row"])[2:14] == pytest.approx(want[2:14])
+    assert x["daily"]["RUN"][:8] == pytest.approx(F.chart(adj["RUN"], DAY, 1.0)) and x["daily"]["RUN"][8] == 7e6                    # the filing from four days ago isn't public for sure yet
+    h = F.held(np.array([F.rows_of("HOT", raw["HOT"], adj["HOT"], False, 1)[-4]], dtype=F.ROW)); assert x["heat"][0] == 0 and x["heat"][2] == pytest.approx(h[1])   # nothing ran yesterday, one did this week
+    day = FL.Day(DAY, x["X"]); assert day.n == 2 and day.q.any() and C.facts(day, x["daily"], x["heat"]).shape == (2, 720, len(C.NAMES))
+
+
+def test_an_unfinished_day_is_refused(monkeypatch):
+    raw, adj = world(monkeypatch, last_day=False)
+    with pytest.raises(RuntimeError, match="isn't complete"): N.build(DAY, {s: False for s in raw}, {})
+
+
+def test_split_adjusted_history_is_in_todays_money(monkeypatch):
+    raw, adj = world(monkeypatch); r = F.rows_of("SPLT", raw["SPLT"], adj["SPLT"], False, 1)[-3]; assert r[8] == pytest.approx(r[7]) and r[8] == pytest.approx(raw["SPLT"][-4][4])
+    r = F.rows_of("SPLT", raw["SPLT"], adj["SPLT"], False, 1)[-5]; assert r[7] == pytest.approx(raw["SPLT"][-6][4]) and r[8] == pytest.approx(10 * r[7])                    # the day of the split: yesterday's close in new shares
+
+
+def test_the_exchange_list():
+    head = "Nasdaq Traded|Symbol|Security Name|Listing Exchange|Market Category|ETF|Round Lot Size|Test Issue|Financial Status|CQS Symbol|NASDAQ Symbol|NextShares\n"
+    row = lambda s, n, e="N", t="N": "Y|%s|%s|Q| |%s|100|%s||%s|%s|N\n" % (s, n, e, t, s, s)
+    body = "".join(row("A" + "".join(chr(65 + (k // 26 ** p) % 26) for p in range(3)), "Some Company Common Stock") for k in range(6000)); T = N.tickers(head + body + row("QQQ", "Invesco QQQ Trust", "Y") + row("ZTEST", "Test", t="Y") + row("BRK.B", "Berkshire") + row("SOXL", "Direxion Daily Semiconductor Bull 3X"))
+    assert T["QQQ"] and T["SOXL"] and "ZTEST" not in T and "BRK.B" not in T and not T["AAAA"]
+    with pytest.raises(RuntimeError, match="looks wrong"): N.tickers(head + row("AAA", "x"))

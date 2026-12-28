@@ -1,0 +1,71 @@
+"""One new day for the small-cap paper account, built with the same functions as the test data. The free full-market data is 15 minutes late, so this runs after the close or the next morning.
+
+  python3 newday.py 2026-12-29           -> days/2026-12-29.pkl in the paper folder: the day's big gainers, their 1-minute candles, and what the daily charts and SEC filings said before the open
+
+Tickers come from the exchange's own list (nasdaqtrader.com), prices from Alpaca, shares outstanding from the SEC. Read only: there is no broker login and no order code here."""
+import csv, datetime, json, os, pickle, sys, urllib.request
+import numpy as np
+import data_fetch as F, market_calendar as cal, shares as SH
+
+LIST = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"; BACK = 9            # sessions of movers to look back on (the coach uses five)
+
+
+def tickers(text=None):
+    """{ticker: is it a fund} for everything listed today, test symbols and dotted tickers left out."""
+    text = text or SH.web(LIST).decode("latin1"); out = {}
+    for r in csv.DictReader(text.splitlines(), delimiter="|"):
+        s = r.get("Symbol") or ""
+        if r.get("Test Issue") == "N" and s.isalpha() and s.isupper() and len(s) <= 5: out[s] = r["ETF"] == "Y" or bool(F.ETF.search(r["Security Name"]))
+    if len(out) < 5000: raise RuntimeError("the exchange's ticker list looks wrong: only %d tickers" % len(out))
+    return out
+
+
+def daily(syms, d0, d1, adj, **kw):
+    out = {}; syms = sorted(syms)
+    with F.ThreadPoolExecutor(8) as P:
+        for r in P.map(lambda c: F.bars(c, "1Day", d0, d1, adj=adj, **kw), [syms[i:i + 150] for i in range(0, len(syms), 150)]):
+            for s, b in r.items(): out[s] = [(x["t"][:10], x["o"], x["h"], x["l"], x["c"], x["v"], x.get("vw", 0)) for x in b]
+    return out
+
+
+def shares_now(s, d, ciks, f_of):
+    """Shares outstanding on the last cover page filed at least 10 days before d, adjusted for splits since. NaN when unknown."""
+    if s not in ciks: return np.nan
+    b = SH.web("https://data.sec.gov/api/xbrl/companyconcept/CIK%010d/dei/EntityCommonStockSharesOutstanding.json" % ciks[s])
+    if not b: return np.nan
+    day = datetime.date.fromisoformat(d); rep = {x["end"]: x["val"] for x in json.loads(b)["units"].get("shares", [])}; past = [e for e in rep if e <= (day - datetime.timedelta(days=10)).isoformat()]
+    if not past or (day - datetime.date.fromisoformat(max(past))).days > 400: return np.nan
+    q = f_of(max(past)); return rep[max(past)] * f_of(d) / q if q else np.nan
+
+
+def build(d, universe=None, ciks=None, **kw):
+    """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days))."""
+    U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15)
+    raw, adj = (daily([s for s, e in U.items() if not e], past[0], d, a, **kw) for a in ("raw", "split")); rows = []
+    for s, R in raw.items():
+        S = adj.get(s)
+        if S and len(S) == len(R) and len(R) > 1: rows += F.rows_of(s, R, S, False, 1)
+    T = np.array(rows, dtype=F.ROW); T.sort(order=["d", "s"]); now = T[T["d"] == d]; heat = {x: F.held(r) for x, r in F.by_day(T[F.mover_mask(T)]).items()}
+    if len(now) < 0.5 * len(raw): raise RuntimeError("only %d of %d stocks have a daily bar for %s: the day isn't complete yet" % (len(now), len(raw), d))
+    M = {str(r["s"]): r for r in now[F.mover_mask(now)]}; M.update(early(d, now, **kw)); X = {}
+    if M: X = {s: dict(row=M[s], bars=F.grid(b, 4, 720)) for s, b in F.bars(sorted(M), "1Min", F.utc(d, 4, 0), F.utc(d, 15, 59), **kw).items()}
+    H = daily(list(X), (day - datetime.timedelta(days=400)).isoformat(), d, "split", **kw) if X else {}; HR = daily(list(X), (day - datetime.timedelta(days=400)).isoformat(), d, "raw", **kw) if X else {}
+    ciks = ciks if ciks is not None else {x["ticker"]: x["cik_str"] for x in json.loads(SH.web("https://www.sec.gov/files/company_tickers.json")).values()}; facts = {}
+    for s, x in X.items():
+        fac = {a[0]: a[4] / r[4] for a, r in zip(H[s], HR[s]) if r[4]}; f_of = lambda e: ([fac[k] for k in sorted(fac) if k <= e][-1:] or [fac[min(fac)]])[0]
+        facts[s] = F.chart(H[s], d, float(x["row"]["f"])) + (shares_now(s, d, ciks, f_of),)
+    w = [heat[x] for x in past[-5:] if x in heat]; y = heat.get(past[-1], (0, np.nan, 0)); return dict(day=d, X=X, daily=facts, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
+
+
+def early(d, now, **kw):
+    """Stocks that were up 30%+ on 500k+ shares before the open but not after it (see stage_early)."""
+    t = now[~F.mover_mask(now) & (now["rawpc"] >= 0.05) & (now["rawpc"] < 20) & (now["v"] >= 5e5) & (now["av14"] > 0)]; m = {str(r["s"]): r for r in t}; S = sorted(m); out = {}
+    for c in (S[i:i + 700] for i in range(0, len(S), 700)):
+        for s, b in F.bars(c, "30Min", F.utc(d, 4, 0), F.utc(d, 9, 0), **kw).items():
+            if max(x["h"] for x in b) >= max(1.0, 1.3 * m[s]["pc"]) and sum(x["v"] for x in b) >= 5e5: out[s] = m[s]
+    return out
+
+
+if __name__ == "__main__":
+    d = sys.argv[1]; x = build(d); p = os.path.join(os.path.expanduser(os.environ.get("PAPER_DIR", "~/momentum_paper")), "days"); os.makedirs(p, exist_ok=True); pickle.dump(x, open("%s/%s.pkl" % (p, d), "wb"))
+    print("%s: %d big gainers among %d stocks. Yesterday %s." % (d, len(x["X"]), x["listed"], x["heat"][0]))

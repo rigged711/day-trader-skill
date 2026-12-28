@@ -19,12 +19,12 @@ walk-forward 2019-2024             n=15576 net $   -15470 ( -61.9%, -14.9%/yr) w
   2023                             n= 1532 net $    -3154 ( -12.6%, -12.7%/yr) win 44% avg win $    40 avg loss $   -35 PF 0.90 maxDD -19.4% Sharpe -1.15 t -1.1
   2024                             n= 2033 net $    -2795 ( -11.2%, -11.2%/yr) win 46% avg win $    37 avg loss $   -35 PF 0.93 maxDD -24.0% Sharpe -0.85 t -0.9
 
-RANDOM ENTRIES (200 runs): real sum of returns -89.7%, random mean -100.8%, 95th percentile -72.1%, real beats 73.5%
+RANDOM ENTRIES (200 runs): real sum of returns -89.7%, random mean -98.8%, 95th percentile -68.3%, real beats 69.0%
 
 PASS RULES
   1. PF >= 1.10 and t >= 1.5         PF 0.92, t -2.4    FAIL
   2. profitable in 4+ of 6 years     1 of 6             FAIL
   3. 60%+ of versions profitable     0 of 8             FAIL
   4. profitable without best 5       $-16863            FAIL
-  5. beats 95% of random entries     73.5%              FAIL
+  5. beats 95% of random entries     69.0%              FAIL
   6. profitable at double costs      $-21606            FAIL

@@ -131,5 +131,8 @@ Grid (12): band 0.75, 1.0, 1.25 x sides both, long only x checks every 30, 60 mi
 
 **Pass rules:** the same six as round 1, except that the t-statistic must be at least **2.0**, because this is a second round of tries.
 
+**Changed before any C1 to C4 result was seen:** some tickers hold a flat placeholder price, with no volume, before an IPO. That made new stocks look like
+they were up 70%. A stock must now have really traded on the earlier days it is compared with.
+
 **Final test:** if anything passes, the version with the best Sharpe on 2016-2024 gets one run on 2025-2026 small-cap data. That is a weaker check than round 1's,
 because the old project looked at small caps in those years. The paper test would be the real one. If nothing passes, 2025-2026 stays closed.

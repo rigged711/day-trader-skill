@@ -89,15 +89,21 @@ def s2(picks, bars, version, flat, c=1.0, lenient=False):
 
 
 # ---- S3: the 10:00 gap-up short (bars start at 4:00)
-def s3(day, version, flat, c=1.0):
-    gap, minopen, exit_ = version; best = None
+def s3_pick(day, version):
+    """The one stock this version watches: chosen at 9:59, before knowing if it triggers."""
+    gap, minopen, _ = version; best = None
     for s, x in day.items():
         r, A = x["row"], x["ff"]
         if not (r["o"] >= gap * r["pc"] and r["o"] >= minopen) or np.isnan(A[O4, 0]): continue
         pre = A[:O4]; pmh = np.nanmax(pre[:, 1]) if (~np.isnan(pre[:, 1])).any() else A[O4, 0]; dv = np.nansum(np.nan_to_num(pre[:-2, 3]) * np.nan_to_num(pre[:-2, 4]))
-        if A[O4 + 29, 3] < pmh and (best is None or dv > best[0]): best = (dv, s, A)      # chosen at 9:59, before knowing if it triggers
+        if A[O4 + 29, 3] < pmh and (best is None or dv > best[2]): best = (s, A, dv)
+    return best
+
+
+def s3(day, version, flat, c=1.0):
+    exit_ = version[2]; best = s3_pick(day, version)
     if not best: return []
-    _, s, A = best; lo = np.nanmin(A[O4 + 25:O4 + 30, 2]); hit = np.nonzero(A[O4 + 30:O4 + 90, 2] < lo)[0]
+    s, A, _ = best; lo = np.nanmin(A[O4 + 25:O4 + 30, 2]); hit = np.nonzero(A[O4 + 30:O4 + 90, 2] < lo)[0]
     if not len(hit): return []
     k = O4 + 30 + int(hit[0]); e = min(A[k, 0], lo); stop = min(max(np.nanmax(A[O4:k, 1]), e * 1.03), e * 1.25); dist = stop / e - 1
     x, px, st = ride(A, k, -1, e, stop, O4 + flat, e * (1 - 2 * dist) if exit_ == "2R" else None, SMALL_STOP * c)

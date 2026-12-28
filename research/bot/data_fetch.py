@@ -239,14 +239,14 @@ def small_choices(years):
         T = np.load("%s/table/%d.npy" % (D, y)); N = T
         if last is not None: T = np.concatenate([last, T])
         last = N[N["d"] >= "%d-12-10" % y]; T = T[np.isin(T["d"], sess)]; T.sort(order=["s", "d"]); t = np.array([ix[d] for d in T["d"]]); adj = T["c"] * T["f"]
-        run = np.ones(len(T), bool); lo = np.full(len(T), np.inf)                    # run: the same stock with no missing session; lo: lowest of the 5 closes before yesterday
+        run = np.ones(len(T), bool); lo = np.full(len(T), np.inf)                    # run: the same stock, really traded every session (some tickers hold a flat placeholder price before an IPO); lo: lowest of the 5 closes before yesterday
         for k in range(1, 7):
-            p = np.roll(np.arange(len(T)), k); same = (T["s"][p] == T["s"]) & (t - t[p] == k); run &= same
+            p = np.roll(np.arange(len(T)), k); same = (T["s"][p] == T["s"]) & (t - t[p] == k) & (T["v"][p] > 0); run &= same
             if k == 1: y1, ok1 = p, same.copy()
             else: lo = np.minimum(lo, np.where(same, adj[p], np.inf))
         Y = T[y1]; sc = Y["f"] / T["f"]; small = (T["rawpc"] >= 1) & (T["rawpc"] <= 20) & (T["dv14"] < 1e8) & (T["n"] >= 10) & ~T["etf"] & ok1 & (T["d"] >= "%d" % y)
         rng = np.maximum(Y["h"] - Y["l"], 1e-9); up = Y["c"] / np.maximum(Y["pc"], 1e-9); ydv = Y["c"] * Y["v"]
-        c2 = small & (up >= 1.2) & ((Y["c"] - Y["l"]) / rng >= 0.75) & (Y["v"] >= 5 * Y["av14"]) & (Y["v"] >= 1e6)
+        c2 = small & (Y["av14"] > 0) & (up >= 1.2) & ((Y["c"] - Y["l"]) / rng >= 0.75) & (Y["v"] >= 5 * Y["av14"]) & (Y["v"] >= 1e6)
         c3 = small & (T["l"] <= 0.75 * T["pc"]) & (T["v"] >= 1e6)
         c4 = small & run & (adj[y1] >= 1.5 * lo) & (ydv >= 5e6)
         for name, m in (("c2", c2), ("c3", c3), ("c4", c4)):

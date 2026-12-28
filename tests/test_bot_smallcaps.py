@@ -71,8 +71,14 @@ class NoPeeking(unittest.TestCase):
                 for v in C.GRID[kind]:
                     for t in fn([x], v, FLAT):
                         B = A.copy(); k = t["k"]; f = rng.uniform(0.7, 1.4); B[k + 1:, :4] *= f; B[k, 3] *= f       # everything after the entry minute, and its close
-                        u, = fn([dict(x, A=B)], v, FLAT); seen[kind] += 1; self.assertEqual((u["k"], u["e"], u["stop"], u["w"], u["w0"]), (k, t["e"], t["stop"], t["w"], t["w0"]))
+                        u, = fn([dict(x, A=B)], v, FLAT); seen[kind] += 1; self.assertEqual((u["k"], u["e"], u["stop"], u["w"]), (k, t["e"], t["stop"], t["w"]))
         self.assertTrue(all(c > 100 for c in seen.values()), seen)
+
+    def test_random_entries_draw_from_every_stock_that_qualified(self):
+        x = stock({-300: 5, 0: 6, 60: 8, 100: 7.5, 389: 7.5}, 5.0); q = []                       # near its high at noon, never breaks it
+        self.assertEqual(C.c1([x], ("12:00", 0.90, "close"), FLAT, 1.0, q), []); self.assertEqual(q, [("AAA", O4 + 150, O4 + 330)])
+        t = dict(day="2020-01-02", s="BBB", e=10.0, stop=9.5, side=1, tg=None, w=0.1); D = run_small.draws([t], {"v": [("2020-01-02", "AAA", 480, 660), ("2020-02-03", "BBB", 480, 660)]}, {2020: "v"}, 400)
+        self.assertEqual(sorted(D), ["2020-01-02", "2020-02-03"]); self.assertEqual(sum(map(len, D.values())), 400); self.assertTrue(all(480 <= r[2] < 660 for v in D.values() for r in v))
 
     def test_the_final_years_are_locked(self):
         with self.assertRaises(lab.HoldoutLocked): run_small.load("c1", "2025-01-02")

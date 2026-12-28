@@ -91,15 +91,19 @@ traded with the version that had done best in the years before it. Costs, spread
 |---|---|---|---|---|
 | 1. Buy QQQ when it leaves its normal range | Big funds trade all day in one direction | +$5,225, profit factor 1.50 | 24 of 24 | Passed all 6 rules, then flat in the final test |
 | 2. Opening-range breakout in busy stocks | News takes hours to sink in | +$11,391, profit factor 1.03 | 5 of 18 | Fail: -$19,624 at double costs |
-| 3. Short stocks up 40%+ at 10:00 | Hype fades | +$5,387, profit factor 1.29 | 6 of 12 | Fail: random entries did better |
-| 4. Momentum's A+ long, bug fixed | Late buyers buy the dip | -$19,886, profit factor 0.48 | 0 of 8 | Fail: lost in all 6 years |
+| 3. Short stocks up 40%+ at 10:00 | Hype fades | +$4,646, profit factor 1.26 | 4 of 12 | Fail: no better than random entries |
+| 4. Momentum's A+ long, bug fixed | Late buyers buy the dip | -$19,583, profit factor 0.49 | 0 of 8 | Fail: lost in all 6 years |
 | 5. Buy big gap-downs, short gap-ups | Rushed selling overshoots | -$15,470, profit factor 0.92 | 0 of 8 | Fail |
 
 **About idea 2:** two of its versions made over 220% in nine years, and one (+245.0%) edged past SPY (+236.8%). That was on the tuning years. In the 2019-2024 test the idea made 45.6% against SPY's 157.6%, and won
 only $1.03 for every $1 it lost, so slightly worse fills wipe it out. It also only works with one kind of stop.
 
-**About idea 3:** shorting these stocks at random times made more than the rule did. That still isn't a strategy: many of them can't be borrowed
-to short, and the test assumes they always can.
+**About idea 3:** it beat 64% of random entries in the same stocks, short of the 95% bar, and only 4 of its 12 versions made money. The test also
+assumes you can always borrow the shares to short, and many of these can't be borrowed.
+
+**Corrected after the first version of this report (December 28):** it said random entries beat idea 3. That was wrong. The random check drew only from
+stocks that later triggered, which gave it a peek at the future. It now draws from every stock the idea was watching. A few trades in ideas 3 and 4 also came
+from new stocks with a fake earlier price, and those are gone. No verdict changed.
 
 ## 5. What could still go wrong
 
@@ -172,35 +176,35 @@ Costs included. $25,000 start, 0.5% risk a trade.
 | 20 candle both | 35,050 | +$1,806 | +0.8% | 43% | 1.00 | -37.2% |
 | 20 candle long | 17,676 | -$9,308 | -5.1% | 42% | 0.96 | -47.6% |
 
-**3. Gapper short** (gap, minimum price, exit): 12 versions, 6 made money
+**3. Gapper short** (gap, minimum price, exit): 12 versions, 4 made money
 
 | Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
 |---|---|---|---|---|---|---|
-| 1.4 3.0 2R | 938 | -$7,335 | -3.8% | 54% | 0.83 | -29.3% |
-| 1.4 3.0 close | 938 | -$6,893 | -3.5% | 54% | 0.84 | -28.5% |
-| 1.4 5.0 2R | 695 | -$7,448 | -3.9% | 52% | 0.78 | -31.0% |
-| 1.4 5.0 close | 695 | -$7,360 | -3.8% | 52% | 0.78 | -30.5% |
-| 1.6 3.0 2R | 666 | +$893 | +0.4% | 58% | 1.03 | -14.0% |
-| 1.6 3.0 close | 666 | +$1,557 | +0.7% | 58% | 1.05 | -12.1% |
-| 1.6 5.0 2R | 485 | -$257 | -0.1% | 58% | 0.99 | -12.3% |
-| 1.6 5.0 close | 485 | -$323 | -0.1% | 58% | 0.99 | -11.3% |
-| 2.0 3.0 2R | 339 | +$5,433 | +2.2% | 61% | 1.30 | -5.1% |
-| 2.0 3.0 close | 339 | +$5,863 | +2.4% | 61% | 1.32 | -5.1% |
-| 2.0 5.0 2R | 248 | +$4,217 | +1.8% | 62% | 1.32 | -4.7% |
-| 2.0 5.0 close | 248 | +$4,385 | +1.8% | 62% | 1.33 | -5.5% |
+| 1.4 3.0 2R | 918 | -$9,015 | -4.9% | 53% | 0.78 | -36.1% |
+| 1.4 3.0 close | 918 | -$9,211 | -5.0% | 53% | 0.78 | -36.8% |
+| 1.4 5.0 2R | 681 | -$8,671 | -4.6% | 51% | 0.74 | -35.8% |
+| 1.4 5.0 close | 681 | -$8,606 | -4.6% | 51% | 0.74 | -35.4% |
+| 1.6 3.0 2R | 645 | -$818 | -0.4% | 57% | 0.98 | -17.7% |
+| 1.6 3.0 close | 645 | -$896 | -0.4% | 57% | 0.97 | -16.0% |
+| 1.6 5.0 2R | 471 | -$1,627 | -0.7% | 57% | 0.94 | -15.6% |
+| 1.6 5.0 close | 471 | -$1,679 | -0.8% | 57% | 0.93 | -14.5% |
+| 2.0 3.0 2R | 328 | +$4,768 | +2.0% | 60% | 1.27 | -5.1% |
+| 2.0 3.0 close | 328 | +$5,167 | +2.1% | 60% | 1.29 | -5.1% |
+| 2.0 5.0 2R | 239 | +$3,428 | +1.4% | 61% | 1.27 | -4.3% |
+| 2.0 5.0 close | 239 | +$3,600 | +1.5% | 61% | 1.28 | -5.1% |
 
 **4. A+ long** (gap, VWAP rule, target): 8 versions, 0 made money
 
 | Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
 |---|---|---|---|---|---|---|
-| 1.3 1.1 1.5 | 926 | -$22,962 | -24.3% | 32% | 0.50 | -92.0% |
-| 1.3 1.1 2.0 | 926 | -$23,393 | -26.3% | 26% | 0.52 | -93.7% |
-| 1.3 0.0 1.5 | 4,346 | -$25,000 | -75.1% | 34% | 0.42 | -100.0% |
-| 1.3 0.0 2.0 | 4,323 | -$25,000 | -75.3% | 30% | 0.46 | -100.0% |
-| 1.6 1.1 1.5 | 676 | -$20,859 | -18.1% | 32% | 0.50 | -83.7% |
-| 1.6 1.1 2.0 | 676 | -$21,891 | -20.7% | 25% | 0.50 | -87.8% |
-| 1.6 0.0 1.5 | 1,584 | -$24,726 | -39.5% | 32% | 0.50 | -98.9% |
-| 1.6 0.0 2.0 | 1,583 | -$24,797 | -41.5% | 27% | 0.53 | -99.2% |
+| 1.3 1.1 1.5 | 894 | -$22,671 | -23.2% | 33% | 0.51 | -90.8% |
+| 1.3 1.1 2.0 | 894 | -$23,096 | -24.9% | 27% | 0.53 | -92.5% |
+| 1.3 0.0 1.5 | 4,209 | -$25,000 | -74.4% | 34% | 0.43 | -100.0% |
+| 1.3 0.0 2.0 | 4,188 | -$25,000 | -74.5% | 30% | 0.47 | -100.0% |
+| 1.6 1.1 1.5 | 651 | -$20,425 | -17.2% | 32% | 0.50 | -82.0% |
+| 1.6 1.1 2.0 | 651 | -$21,428 | -19.5% | 25% | 0.51 | -86.0% |
+| 1.6 0.0 1.5 | 1,529 | -$24,696 | -38.8% | 31% | 0.49 | -98.8% |
+| 1.6 0.0 2.0 | 1,528 | -$24,765 | -40.5% | 27% | 0.52 | -99.1% |
 
 **5. Gap reversal** (stocks a side, gap, sides): 8 versions, 0 made money
 

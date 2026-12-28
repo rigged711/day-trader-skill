@@ -6,7 +6,9 @@ LINE = re.compile(r"(.+?)\s+n=\s*(\d+) net \$\s*(-?\d+) \(\s*([+-][\d.]+)%,\s*([
 ROUNDS = (("Round 1: any stock or fund, 2016-2024", (("s1", "S1. Index breakout", "band, fund, sides, minutes"), ("s2", "S2. Opening-range breakout", "stocks a day, stop, sides"), ("s3", "S3. Gapper short", "gap, minimum price, exit"), ("s4", "S4. Momentum's A+ long", "gap, VWAP rule, target"), ("s5", "S5. Gap reversal", "stocks a side, gap, sides"))),
           ("Round 2: small caps, 2016-2024", (("c1", "C1. Afternoon breakout", "start, distance from the high, exit"), ("c2", "C2. Day two", "up yesterday, breakout of, exit"), ("c3", "C3. Panic bounce", "drop, time, exit"), ("c4", "C4. First red day (short)", "run, open, exit"), ("c5", "C5. Small-cap index breakout", "band, fund, sides, minutes"))),
           ("Round 3: Momentum's way, small caps, 2018-2024 (K1 from 2016)", (("k1", "K1. Flush candle", "support, stocks, exit"), ("k2", "K2. The model picks the flush candles", "which ones, exit"), ("k3", "K3. The model buys at any minute", "which ones, exit"), ("k4", "K4. The model shorts", "which ones, exit"), ("k5", "K5. Waiting bid", "ranges under the price, stocks, target"), ("k6", "K6. The model places the bids", "ranges under the price, target, which ones"))),
-          ("Round 4: the model's best shorts, small caps, 2018-2024", (("f1", "F1. Best shorts that can probably be borrowed", "scores, last entry, exit"),)))
+          ("Round 4: the model's best shorts, small caps, 2018-2024", (("f1", "F1. Best shorts that can probably be borrowed", "scores, last entry, exit"),)),
+          ("Round 5: a plan drawn the night before, small caps, 2016-2024", (("n1", "N1. The night plan", "up yesterday, stop, target"),)),
+          ("Round 6: Momentum's way from his own articles, small caps, 2016-2024", (("h1", "H1. His way after the bell", "setup, room, exit"),)))
 
 
 def rows(text):

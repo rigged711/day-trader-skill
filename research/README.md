@@ -11,7 +11,7 @@ Not financial advice. A strategy that passes here can still lose money live.
 
 ```
 research/backtest/   the data downloaders and every test (shared helpers in events.py)
-research/bot/        START HERE. The audited rebuild: clean data, 17 ideas tested in four rounds, the one
+research/bot/        START HERE. The audited rebuild: clean data, 19 ideas tested in six rounds, the one
                      that now trades on paper, its dashboard and its pass/fail rules
 research/momentum/   Momentum's method (@KevOfMomentum), kept as a record. Retired: the audit
                      in research/bot/REPORT.md found its long has no edge

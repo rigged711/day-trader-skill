@@ -2,14 +2,14 @@
 
 **Maybe a small one, and only by betting against small caps, not by buying them.** December 28, 2026.
 
-Seventeen ideas and 162 versions were tested, in four rounds. Two of them passed every test on 2016-2024, and each then got a single final run over 2025 and 2026, two years it had never seen.
+Nineteen ideas and 182 versions were tested, in six rounds. Two of them passed every test on 2016-2024, and each then got a single final run over 2025 and 2026, two years it had never seen.
 The first, buying QQQ on a breakout, made just 0.6%. The second, shorting small caps that have shot up, made **+10.4% after costs, +8.3% at the prices really paid.** Read these four things with it:
 
 - **It didn't beat holding SPY, which made 29.2%.** Its worst drop was smaller, 6% against 19%.
 - **All of the profit came in 2025** (+11.0%). 2026 was flat (-0.5%, and -1.8% at the prices really paid).
 - **It needs shares to borrow.** The test charges 3% a trade for that. From 8.3% on, it loses money. Past fees and availability aren't free data, so this part
   can't be checked here.
-- **Every way of buying these stocks lost money or failed the rules.** That includes the flush candle from the videos.
+- **Every way of buying these stocks lost money or failed the rules.** That includes the flush candle from the videos, the setups from Momentum's own articles, and a plan drawn the night before.
 
 It now trades on paper only, by the pass and fail marks in [RULES.md](RULES.md). Its first session was December 28, 2026. It made no trade: the best score was +5.6%, and it needs +11.0%.
 
@@ -235,7 +235,46 @@ big gainers, it's 23% under the day's high and a little under VWAP, and it's abo
 
 **Is the paper account the same as the test?** For 2024 it makes the same 76 trades, to the cent (`python3 same_trades.py 2024 "top 2%" "until 11:00" 2R`).
 
-## 8. Useful even if you never short: the warning signs
+## 8. Round 5: a plan drawn the night before
+
+The entry, stop and target have to be known in the evening, so they can be drawn on tomorrow's chart. The stocks: small caps that closed up 20% or 40%+, near their high, on 5 times their normal volume. Buy when the price passes yesterday's high, from 9:30 to 11:00 New York time.
+
+**All 8 versions lost money** ([output](results/n1.txt)). In the walk-forward test, 347 trades lost $2,391 (-9.6%, profit factor 0.88), no better than random entries. Without fees and spread it's about zero.
+None of ten signs known by the open told the better trades from the worse ones ([output](results/n1_signs.txt)).
+
+Commands: `python3 run_small.py n1`, `python3 night_signs.py`.
+
+## 9. Round 6: his way, from his own articles
+
+All 186 articles on trademomentum.org were downloaded. 38 were read in full, and in the other 148 the sentences where he states a rule or a trade. They say more clearly than the videos which setups come first, that he now trades mostly after the bell, and how he gets out.
+
+**A mistake caught before the test.** He calls the 90 EMA his key support line. His trades were laid over the real candles, and his line turned out to be on a 5-second chart. On a 1-minute chart it's almost the same as the **9 EMA**. A 90 EMA on a 1-minute chart was 8 to 25% too low on five of the six stocks checked.
+
+The three setups he ranks first were tested from 9:32 to 10:44 New York time, on the day's most traded runner only, over VWAP, with the 9 EMA over the 20 EMA. **All 12 versions lost money**, between 19% and 100% of the account ([output](results/h1.txt)).
+The walk-forward test lost $13,824 (-55.3%) in 232 trades, and random entries did better 99% of the time.
+
+Every signal as one trade, on every stock on the list, in % of the money put in:
+
+| Setup | Exit | Signals | Won | At perfect prices | After costs |
+|---|---|---|---|---|---|
+| Flush under the last lows, then back up | Twice the risk | 8,124 | 31% | -0.37% | -1.53% |
+| | His exits | 8,124 | 15% | -0.22% | -1.68% |
+| Pullback to the 9 EMA that holds | Twice the risk | 38,006 | 30% | -0.48% | -1.68% |
+| | His exits | 38,006 | 16% | -0.20% | -1.65% |
+| Pre-market high breaks, then holds | Twice the risk | 1,566 | 27% | -0.99% | -2.18% |
+| | His exits | 1,566 | 16% | -0.37% | -1.70% |
+
+- **Before costs it's close to a coin flip.** The spread and slippage then take 1.1 to 1.5% a trade.
+- **The kindest reading loses too.** Without the trades where a candle leaves doubt, and with the smaller slippage measured on real stops, it's still -0.6% to -1.3% a trade.
+- **Being pickier didn't save it.** Signals that meet 8 or more of 10 of his filters lost 1.6 to 1.7% on average (2,963 of them).
+- **Clean candles helped with both exits,** as with the flush candle in round 3. A hot market helped only when selling at twice the risk. Stocks at 5 times their normal volume did worse with both exits.
+- **His exits were better than a fixed target before costs,** in all three setups. After costs only the third setup shows a clear difference.
+- **What this can't test:** news, the order book, and his judgment. On 1-minute candles the rules come within 2 minutes and 3% of only 7 of the 27 trades he shows after the bell. So this says his rules lose money as written, not that he does.
+  His own site says that trades shown on stream or in chat "may be simulated, are not tracked or verified, and are not typical results."
+
+Command: `python3 his_way.py`.
+
+## 10. Useful even if you never short: the warning signs
 
 Of all small caps up 30%+ at 9:45 New York time, most end the day lower than they are right then ([2018-2024](results/warning_signs.txt), [2025-2026](results/warning_signs_final.txt)).
 
@@ -250,22 +289,22 @@ Of all small caps up 30%+ at 9:45 New York time, most end the day lower than the
 - The first two signs held up in both periods, at 9:45 and at 10:30. "Under the 9 EMA" and "15% under the day's high" did not hold up at 9:45 in 2025-2026.
 - About half of these stocks still went up another 10% first. That's what makes them so tempting to buy, and so dangerous to short.
 
-## 9. What could still go wrong
+## 11. What could still go wrong
 
 - **The edge may be gone.** 2026 was flat, and June to August lost 4%.
 - **You may not get the shares.** Hot small caps are often impossible to borrow, or cost more than the 3% charged here. The two free checks catch only part of that.
 - **A squeeze can jump over the stop.** In the final test, real stops filled 1.9% worse than assumed. A trading halt can make that much worse.
-- **162 versions were tried.** With that many, some look good by luck. The rules, the raised bar and the single final test guard against it, but they can't rule it out.
+- **182 versions were tried.** With that many, some look good by luck. The rules, the raised bar and the single final test guard against it, but they can't rule it out.
 - **The older project had already looked at small caps in 2025-2026**, so the final test isn't perfectly clean. The paper trades from now on are.
 - **The test data has small gaps.** It found the SEC filings of about 7 in 10 stocks, and lists a company twice for a while after a change of ticker. With every company counted once, the final test makes +10.0% instead of
   +10.4% ([final_f1_once.txt](results/final_f1_once.txt)). The gaps don't give away the future ([company_links.txt](results/company_links.txt)).
 - **It trades after the close, on paper.** The bot takes each finished day and walks through it minute by minute. Real orders can do worse.
 
-## 10. What to do
+## 12. What to do
 
 1. Don't put real money, or a funded account, behind this. Not before 100 paper trades pass, and not before a broker shows you real borrow fees.
 2. Let the paper account run by [RULES.md](RULES.md). At this pace 100 trades take about two years. That's slow, but a looser rule trades more and proves less.
-3. Don't buy these stocks by the old A+ rules, the flush candle, or any other rule tested here. Each of them lost money or failed its rules.
+3. Don't buy these stocks by the old A+ rules, the flush candle, the setups from his articles, or any other rule tested here. Each of them lost money or failed its rules.
 4. Leave 2025-2026 alone. It's used up as a test, for the index bot and for small caps.
 
 **Every version tested:** [VERSIONS.md](VERSIONS.md).

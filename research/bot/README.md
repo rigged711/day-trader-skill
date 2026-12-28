@@ -2,7 +2,7 @@
 
 Pretend money only. There is no order code and no broker login anywhere in this folder, so it can't place a real trade.
 
-**What it does:** it bets against small caps that have shot up. Of 17 ideas, two passed every test on 2016-2024. One of them, buying QQQ, then made only 0.6% on two years it had never seen. This one made **+10.4% in 2025-2026
+**What it does:** it bets against small caps that have shot up. Of 19 ideas, two passed every test on 2016-2024. One of them, buying QQQ, then made only 0.6% on two years it had never seen. This one made **+10.4% in 2025-2026
 after costs**, with a worst drop of 6%. SPY made 29.2%, all of the profit came in 2025, and it needs shares to borrow, so it runs **on paper only**.
 
 - [REPORT.md](REPORT.md): the results, what was broken, what was fixed, and what could still go wrong
@@ -99,6 +99,8 @@ for k in k1 k2 k3 k4 k5 k6; do python3 run_round3.py $k > results/$k.txt; done
 python3 check_k1.py > results/check_k1.txt && python3 his_rules.py > results/his_rules.txt                    # his flush candle: is the code right, and what does each of his rules do
 python3 run_round4.py f1 > results/f1.txt && python3 run_round4.py real > results/f1_real.txt
 python3 check_f1.py > results/check_f1.txt                                                                    # the short's trades, worked out a second time by separate, simpler code
+python3 run_small.py n1 > results/n1.txt && python3 night_signs.py > results/n1_signs.txt                      # round 5: a plan drawn the night before
+python3 his_way.py > results/h1.txt                                                                          # round 6: his way, from his own articles
 python3 versions.py                                                                                          # writes VERSIONS.md
 python3 -m pytest ../../tests
 ```

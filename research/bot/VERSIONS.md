@@ -1,6 +1,6 @@
 # Every version tested
 
-17 ideas, 162 versions, 52 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
+19 ideas, 182 versions, 52 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
 
 These are the tuning years, where every version was tried, so the best ones look better than they are. What counts is in [REPORT.md](REPORT.md).
 Made by `python3 versions.py` from the saved outputs.
@@ -259,3 +259,37 @@ Made by `python3 versions.py` from the saved outputs.
 | top 2% until 15:00 none | 610 | +$22,979 | +9.8% | 54% | 1.42 | -9.8% |
 | top 4% until 15:00 2R | 1,132 | +$24,960 | +10.4% | 59% | 1.28 | -7.2% |
 | top 4% until 15:00 none | 1,029 | +$15,048 | +7.0% | 51% | 1.15 | -11.9% |
+
+## Round 5: a plan drawn the night before, small caps, 2016-2024
+
+**N1. The night plan** (up yesterday, stop, target): 8 versions, 0 made money ([output](results/n1.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| 1.2 0.05 1.5 | 820 | -$9,657 | -5.3% | 44% | 0.81 | -41.6% |
+| 1.2 0.05 3.0 | 820 | -$11,931 | -7.0% | 36% | 0.78 | -48.3% |
+| 1.2 0.1 1.5 | 820 | -$4,262 | -2.1% | 44% | 0.88 | -26.0% |
+| 1.2 0.1 3.0 | 820 | -$6,667 | -3.4% | 41% | 0.82 | -29.4% |
+| 1.4 0.05 1.5 | 265 | -$8,341 | -4.4% | 37% | 0.60 | -34.4% |
+| 1.4 0.05 3.0 | 265 | -$8,542 | -4.5% | 28% | 0.64 | -34.7% |
+| 1.4 0.1 1.5 | 265 | -$1,509 | -0.7% | 44% | 0.90 | -15.2% |
+| 1.4 0.1 3.0 | 265 | -$3,508 | -1.7% | 37% | 0.80 | -18.8% |
+
+## Round 6: Momentum's way from his own articles, small caps, 2016-2024
+
+**H1. His way after the bell** (setup, room, exit): 12 versions, 0 made money ([output](results/h1.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| flush any room 2R | 2,297 | -$24,899 | -45.9% | 29% | 0.53 | -99.6% |
+| flush any room his | 2,476 | -$24,970 | -52.7% | 13% | 0.27 | -99.9% |
+| flush 2R of room 2R | 1,303 | -$24,244 | -32.3% | 29% | 0.51 | -97.0% |
+| flush 2R of room his | 1,374 | -$24,707 | -39.0% | 11% | 0.23 | -98.8% |
+| pullback any room 2R | 4,571 | -$25,000 | -75.0% | 27% | 0.50 | -100.0% |
+| pullback any room his | 4,974 | -$25,000 | -77.5% | 15% | 0.31 | -100.0% |
+| pullback 2R of room 2R | 2,657 | -$24,997 | -63.4% | 26% | 0.44 | -100.0% |
+| pullback 2R of room his | 2,911 | -$24,999 | -67.9% | 12% | 0.26 | -100.0% |
+| retest any room 2R | 431 | -$18,377 | -13.7% | 23% | 0.41 | -73.5% |
+| retest any room his | 476 | -$17,819 | -13.0% | 15% | 0.25 | -71.3% |
+| retest 2R of room 2R | 66 | -$4,818 | -2.4% | 26% | 0.43 | -19.6% |
+| retest 2R of room his | 67 | -$4,896 | -2.4% | 13% | 0.30 | -22.2% |

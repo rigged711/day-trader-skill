@@ -1,0 +1,92 @@
+H1, tuning data 2016-01-04 to 2024-12-31, 2264 sessions, 47696 signals
+
+EVERY VERSION, 2016-2024
+flush any room 2R                  n= 2297 net $   -24899 ( -99.6%, -45.9%/yr) win 29% avg win $    44 avg loss $   -33 PF 0.53 maxDD -99.6% Sharpe -4.93 t -14.8  average trade -1.79% of the money put in
+flush any room his                 n= 2476 net $   -24970 ( -99.9%, -52.7%/yr) win 13% avg win $    27 avg loss $   -16 PF 0.27 maxDD -99.9% Sharpe -7.19 t -21.6  average trade -1.89% of the money put in
+flush 2R of room 2R                n= 1303 net $   -24244 ( -97.0%, -32.3%/yr) win 29% avg win $    68 avg loss $   -54 PF 0.51 maxDD -97.0% Sharpe -3.93 t -11.8  average trade -1.66% of the money put in
+flush 2R of room his               n= 1374 net $   -24707 ( -98.8%, -39.0%/yr) win 11% avg win $    50 avg loss $   -26 PF 0.23 maxDD -98.8% Sharpe -5.84 t -17.5  average trade -1.96% of the money put in
+pullback any room 2R               n= 4571 net $   -25000 (-100.0%, -75.0%/yr) win 27% avg win $    20 avg loss $   -15 PF 0.50 maxDD -100.0% Sharpe -8.02 t -24.0  average trade -2.15% of the money put in
+pullback any room his              n= 4974 net $   -25000 (-100.0%, -77.5%/yr) win 15% avg win $    16 avg loss $    -9 PF 0.31 maxDD -100.0% Sharpe -10.31 t -30.9  average trade -1.90% of the money put in
+pullback 2R of room 2R             n= 2657 net $   -24997 (-100.0%, -63.4%/yr) win 26% avg win $    28 avg loss $   -22 PF 0.44 maxDD -100.0% Sharpe -6.95 t -20.8  average trade -2.02% of the money put in
+pullback 2R of room his            n= 2911 net $   -24999 (-100.0%, -67.9%/yr) win 12% avg win $    26 avg loss $   -13 PF 0.26 maxDD -100.0% Sharpe -8.18 t -24.5  average trade -1.96% of the money put in
+retest any room 2R                 n=  431 net $   -18377 ( -73.5%, -13.7%/yr) win 23% avg win $   128 avg loss $   -94 PF 0.41 maxDD -73.5% Sharpe -2.71 t -8.1  average trade -2.57% of the money put in
+retest any room his                n=  476 net $   -17819 ( -71.3%, -13.0%/yr) win 15% avg win $    81 avg loss $   -59 PF 0.25 maxDD -71.3% Sharpe -3.28 t -9.8  average trade -2.02% of the money put in
+retest 2R of room 2R               n=   66 net $    -4818 ( -19.3%,  -2.4%/yr) win 26% avg win $   213 avg loss $  -172 PF 0.43 maxDD -19.6% Sharpe -1.05 t -3.1  average trade -1.70% of the money put in
+retest 2R of room his              n=   67 net $    -4896 ( -19.6%,  -2.4%/yr) win 13% avg win $   234 avg loss $  -121 PF 0.30 maxDD -22.2% Sharpe -1.15 t -3.4  average trade -1.80% of the money put in
+
+WALK-FORWARD picks: {2019: 'retest any room 2R', 2020: 'retest any room 2R', 2021: 'retest any room 2R', 2022: 'retest any room 2R', 2023: 'retest 2R of room 2R', 2024: 'retest 2R of room 2R'}
+walk-forward 2019-2024             n=  232 net $   -13824 ( -55.3%, -12.6%/yr) win 21% avg win $   153 avg loss $  -115 PF 0.35 maxDD -55.4% Sharpe -2.71 t -6.6  average trade -2.95% of the money put in
+  2019                             n=   38 net $    -3883 ( -15.5%, -15.5%/yr) win 16% avg win $   223 avg loss $  -163 PF 0.26 maxDD -15.5% Sharpe -3.28 t -3.3
+  2020                             n=   58 net $    -4841 ( -19.4%, -19.3%/yr) win 19% avg win $   225 avg loss $  -156 PF 0.34 maxDD -20.7% Sharpe -3.44 t -3.4
+  2021                             n=   61 net $    -4394 ( -17.6%, -17.6%/yr) win 21% avg win $   215 avg loss $  -150 PF 0.39 maxDD -18.0% Sharpe -3.28 t -3.3
+  2022                             n=   62 net $    -4244 ( -17.0%, -17.0%/yr) win 24% avg win $   204 avg loss $  -155 PF 0.42 maxDD -17.1% Sharpe -3.08 t -3.1
+  2023                             n=    7 net $     -787 (  -3.1%,  -3.2%/yr) win 14% avg win $   233 avg loss $  -170 PF 0.23 maxDD  -3.1% Sharpe -1.41 t -1.4
+  2024                             n=    6 net $     -242 (  -1.0%,  -1.0%/yr) win 33% avg win $   236 avg loss $  -179 PF 0.66 maxDD  -2.1% Sharpe -0.48 t -0.5
+
+RANDOM ENTRIES (1000 runs): real sum of returns -79.8%, random mean -51.8%, 95th percentile -33.2%, real beats 0.7%
+
+TWO-WEEK STRETCHES: 24% of 927 runs of 10 sessions ended in profit, typical -0.76%, worst -5.4% (after an average edge of zero it would be about half)
+
+PASS RULES
+  1. PF >= 1.10 and t >= 3.0         PF 0.35, t -6.6    FAIL
+  2. profitable in 4+ of 6 years     0 of 6             FAIL
+  3. 60%+ of versions profitable     0 of 12            FAIL
+  4. profitable without best 5       $-14379            FAIL
+  5. beats 95% of random entries     0.7%               FAIL
+  6. profitable at double costs      $-17209            FAIL
+
+EVERY SIGNAL AS ONE TRADE, in % of the money put in (+/- is the 95% range)
+  flush     2R    8124 signals: at perfect prices -0.37% (+/- 0.17%), after costs -1.53% (+/- 0.18%), stop 4.2% away, 31% won. Last sale: stop 67%, target 29%, time 4%
+                 without the 11% that touched the stop in the minute of the buy (nobody can tell from a candle which came first): +0.03% (+/- 0.18%) at perfect prices, -1.08% after costs
+                 if stops cost only the 0.59% measured on K1's real stops: -1.08% after costs, and -0.65% without the unclear ones
+  flush     his   8124 signals: at perfect prices -0.22% (+/- 0.12%), after costs -1.68% (+/- 0.13%), stop 4.2% away, 15% won. Last sale: stop at entry 50%, stop 33%, trailing stop 9%, topping tail 7%, time 0%
+                 without the 11% that touched the stop in the minute of the buy (nobody can tell from a candle which came first): +0.21% (+/- 0.13%) at perfect prices, -1.25% after costs
+                 if stops cost only the 0.59% measured on K1's real stops: -1.06% after costs, and -0.63% without the unclear ones
+  pullback  2R   38006 signals: at perfect prices -0.48% (+/- 0.10%), after costs -1.68% (+/- 0.11%), stop 3.9% away, 30% won. Last sale: stop 68%, target 28%, time 4%
+                 without the 13% that touched the stop in the minute of the buy (nobody can tell from a candle which came first): -0.06% (+/- 0.11%) at perfect prices, -1.21% after costs
+                 if stops cost only the 0.59% measured on K1's real stops: -1.20% after costs, and -0.76% without the unclear ones
+  pullback  his  38006 signals: at perfect prices -0.20% (+/- 0.07%), after costs -1.65% (+/- 0.07%), stop 3.9% away, 16% won. Last sale: stop at entry 46%, stop 33%, topping tail 12%, trailing stop 9%, time 1%
+                 without the 13% that touched the stop in the minute of the buy (nobody can tell from a candle which came first): +0.26% (+/- 0.07%) at perfect prices, -1.18% after costs
+                 if stops cost only the 0.59% measured on K1's real stops: -1.04% after costs, and -0.58% without the unclear ones
+  retest    2R    1566 signals: at perfect prices -0.99% (+/- 0.43%), after costs -2.18% (+/- 0.47%), stop 4.7% away, 27% won. Last sale: stop 71%, target 26%, time 3%
+                 without the 12% that touched the stop in the minute of the buy (nobody can tell from a candle which came first): -0.58% (+/- 0.48%) at perfect prices, -1.72% after costs
+                 if stops cost only the 0.59% measured on K1's real stops: -1.70% after costs, and -1.27% without the unclear ones
+  retest    his   1566 signals: at perfect prices -0.37% (+/- 0.28%), after costs -1.70% (+/- 0.29%), stop 4.7% away, 16% won. Last sale: stop at entry 42%, stop 30%, topping tail 20%, trailing stop 8%, time 0%
+                 without the 12% that touched the stop in the minute of the buy (nobody can tell from a candle which came first): +0.13% (+/- 0.31%) at perfect prices, -1.18% after costs
+                 if stops cost only the 0.59% measured on K1's real stops: -1.17% after costs, and -0.66% without the unclear ones
+
+HIS FILTERS ONE AT A TIME, all three setups, exit 2R, after costs. A gap under 3 standard errors can be luck
+                                                     met               not met           gap in standard errors
+  the day's leader (most dollars traded)             -1.87% (18302)   -1.54% (29394)   -3.2  worse
+  before 10:00                                       -1.89% (16334)   -1.55% (31362)   -3.2  worse
+  under 20 million shares                            -1.83% (16753)   -1.60% (17913)   -1.9  can't tell
+  5 times a normal day's volume already              -1.82% (27874)   -1.46% (19822)   -3.7  worse
+  at most 10% over VWAP                              -1.60% (36237)   -1.90% (11459)   +2.6  can't tell
+  $2 to $10                                          -1.67% (31013)   -1.67% (16683)   +0.1  can't tell
+  5%+ to the next old high on the daily chart        -1.68% (44060)   -1.50% ( 3636)   -1.2  can't tell
+  less volume on the pullback than on the way up     -1.57% (13821)   -1.71% (27561)   +1.5  can't tell
+  clean candles (small upper wicks)                  -1.36% (23848)   -1.98% (23848)   +7.4  better
+  yesterday's gainers held up well (hot cycle)       -1.50% (23819)   -1.83% (23841)   +3.2  better
+  meets  6 or more of the 10 filters: -1.69% (+/- 0.13%) after costs, -0.51% at perfect prices, 20825 signals
+  meets  7 or more of the 10 filters: -1.69% (+/- 0.19%) after costs, -0.50% at perfect prices, 9441 signals
+  meets  8 or more of the 10 filters: -1.62% (+/- 0.31%) after costs, -0.42% at perfect prices, 2963 signals
+  meets  9 or more of the 10 filters: -1.93% (+/- 0.68%) after costs, -0.68% at perfect prices, 532 signals
+  meets 10 or more of the 10 filters: -3.08% (+/- 2.05%) after costs, -1.69% at perfect prices, 38 signals
+
+HIS FILTERS ONE AT A TIME, all three setups, exit his, after costs. A gap under 3 standard errors can be luck
+                                                     met               not met           gap in standard errors
+  the day's leader (most dollars traded)             -1.77% (18302)   -1.59% (29394)   -2.8  can't tell
+  before 10:00                                       -1.70% (16334)   -1.64% (31362)   -0.9  can't tell
+  under 20 million shares                            -1.75% (16753)   -1.64% (17913)   -1.7  can't tell
+  5 times a normal day's volume already              -1.76% (27874)   -1.51% (19822)   -4.2  worse
+  at most 10% over VWAP                              -1.67% (36237)   -1.62% (11459)   -0.7  can't tell
+  $2 to $10                                          -1.63% (31013)   -1.71% (16683)   +1.3  can't tell
+  5%+ to the next old high on the daily chart        -1.66% (44060)   -1.64% ( 3636)   -0.2  can't tell
+  less volume on the pullback than on the way up     -1.66% (13821)   -1.71% (27561)   +0.7  can't tell
+  clean candles (small upper wicks)                  -1.49% (23848)   -1.82% (23848)   +5.9  better
+  yesterday's gainers held up well (hot cycle)       -1.57% (23819)   -1.75% (23841)   +2.8  can't tell
+  meets  6 or more of the 10 filters: -1.69% (+/- 0.08%) after costs, -0.25% at perfect prices, 20825 signals
+  meets  7 or more of the 10 filters: -1.74% (+/- 0.12%) after costs, -0.28% at perfect prices, 9441 signals
+  meets  8 or more of the 10 filters: -1.67% (+/- 0.20%) after costs, -0.20% at perfect prices, 2963 signals
+  meets  9 or more of the 10 filters: -1.76% (+/- 0.42%) after costs, -0.27% at perfect prices, 532 signals
+  meets 10 or more of the 10 filters: -2.51% (+/- 1.03%) after costs, -0.98% at perfect prices, 38 signals

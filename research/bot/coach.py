@@ -83,7 +83,7 @@ def half(px, usd5, minute, b=None):
 def risk(day, i, t, side):
     """Stop distance as a share of the entry price. Long: the low of the last 5 candles, 2% to 10%. Short: the high of the day so far, 5% to 25%."""
     e = day.o[i, t]
-    return float(np.clip((e - day.l[i, t - 5:t].min()) / e, 0.02, 0.10)) if side > 0 else float(np.clip(np.nanmax(day.h[i, :t]) / e - 1, 0.05, 0.25))
+    return float(np.clip((e - np.nanmin(day.l[i, t - 5:t])) / e, 0.02, 0.10)) if side > 0 else float(np.clip(np.nanmax(day.h[i, :t]) / e - 1, 0.05, 0.25))
 
 
 def outcome(A, t, side, dist, exit_, flat, c=1.0):

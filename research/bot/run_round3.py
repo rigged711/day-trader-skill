@@ -32,7 +32,7 @@ def init():
 
 def half(day, i, t):
     """Half the usual spread of stock i at minute t, from what was known a minute earlier."""
-    i, t = np.asarray(i), np.asarray(t); return C.half(day.c[i, t - 1], np.array([(day.v[a, b - 5:b] * day.c[a, b - 5:b]).sum() for a, b in zip(i, t)]), t, W["b"])
+    i, t = np.asarray(i), np.asarray(t); return C.half(day.c[i, t - 1], np.array([np.nansum(day.v[a, b - 5:b] * day.c[a, b - 5:b]) for a, b in zip(i, t)]), t, W["b"])
 
 
 # ---- K3 and K4: every moment, and what a trade from there would have made

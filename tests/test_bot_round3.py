@@ -34,6 +34,13 @@ def test_a_moments_result_is_the_trade_from_its_open_minus_costs(world, kind, si
             assert m["r2 " + x][n] == pytest.approx(C.outcome(world.A[i], t, side, m["dist"][n], x, flat[x], 2.0)[0] - 4 * hf - (0.03 if side < 0 else 0))
 
 
+@pytest.mark.parametrize("kind", ["k3", "k4"])
+def test_a_stock_that_only_just_started_trading_still_gets_a_stop_and_a_cost(monkeypatch, kind):
+    X = market(); X["S3"]["bars"][:333] = np.nan; X["S3"]["bars"][333:, 4] = 6e5; monkeypatch.setattr(R.F, "movers", lambda d: X); monkeypatch.setattr(R, "W", dict(b=[np.log(0.01), 0, 0, 0], daily={}, heat={"2020-01-02": (5, 0.7, 0.7)}))
+    m = R.moments((kind, "2020-01-02")); late = (m["s"] == "S3") & (m["t"] < 340); assert late.any()
+    for k in ("dist", "hf", "e", "r 2R", "r none", "r2 2R", "r2 none"): assert np.isfinite(m[k]).all(), k
+
+
 def test_flush_trades_keep_to_three_tries_and_half_a_percent_risk():
     G = [dict(day="2020-01-02", s="A", i=0, t=250.0 + n, e=4.0, stop=3.9, dist=0.025, support=n % 2 == 0, out={"2R": dict(r=-0.03, r2=-0.05, x=250.5 + n, sold=[(1.0, 3.88, "stop", 3.9)])}) for n in range(9)]
     T = R.flush_trades(G, "2R", lambda g: True); assert [t["k"] for t in T] == [250, 251, 252] and T[0]["w"] == pytest.approx(0.2) and T[0]["r"] == pytest.approx(-0.006)

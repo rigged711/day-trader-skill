@@ -1,0 +1,105 @@
+2026-06-24: built in 34 s, SAME as the test
+  PLSM short 12.1000 at 10:40, out 6.3900 at 15:55, +0.8761% of the account
+  stocks: 26 now, 26 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 26 stocks in both: none
+  written down for the next days: 19 big gainers that closed at 0.7781 of their high. In the test: 19 and 0.7781
+2026-06-29: built in 35 s, SAME as the test
+  UPC short 15.2700 at 09:40, out 12.7200 at 15:55, +0.2859% of the account
+  stocks: 32 now, 32 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 32 stocks in both: none
+  written down for the next days: 26 big gainers that closed at 0.7989 of their high. In the test: 26 and 0.7989
+2026-08-27: built in 34 s, SAME as the test
+  PPCB short 3.3100 at 09:50, out 2.2700 at 15:55, +0.5569% of the account
+  stocks: 19 now, 20 in the test (only now: AZIO; only in the test: BNRG EVTV). Facts that differ, and for how many of the 18 stocks in both: none
+  written down for the next days: 12 big gainers that closed at 0.7671 of their high. In the test: 13 and 0.7367
+2026-06-15: built in 38 s, SAME as the test
+  CAST short 4.8400 at 09:30, out 3.4300 at 15:55, +0.5107% of the account
+  stocks: 40 now, 40 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 40 stocks in both: none
+  written down for the next days: 33 big gainers that closed at 0.7866 of their high. In the test: 33 and 0.7866
+2026-06-16: built in 34 s, SAME as the test
+  SUGP short 2.2400 at 09:35, out 1.1200 at 14:17, +0.9279% of the account
+  stocks: 32 now, 32 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 32 stocks in both: none
+  written down for the next days: 21 big gainers that closed at 0.7640 of their high. In the test: 21 and 0.7640
+2026-06-17: built in 37 s, SAME as the test
+  EHGO short 4.8100 at 09:30, out 6.0726 at 09:32, -0.5968% of the account
+  EHGO short 6.1100 at 09:35, out 3.0550 at 12:41, +0.9323% of the account
+  ICCM short 6.1100 at 09:40, out 7.7139 at 10:07, -0.5928% of the account
+  ICCM short 7.6500 at 10:30, out 6.3800 at 15:55, +0.2671% of the account
+  stocks: 41 now, 41 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 41 stocks in both: none
+  written down for the next days: 28 big gainers that closed at 0.8094 of their high. In the test: 28 and 0.8094
+2026-06-22: built in 34 s, SAME as the test
+  NXTS short 16.7800 at 10:00, out 19.7657 at 10:10, -0.6351% of the account
+  NXTS short 19.9700 at 10:40, out 12.9500 at 15:55, +0.8296% of the account
+  stocks: 27 now, 27 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 27 stocks in both: none
+  written down for the next days: 20 big gainers that closed at 0.7647 of their high. In the test: 20 and 0.7647
+2026-08-07: built in 36 s, SAME as the test
+  MB short 11.8301 at 10:40, out 14.9355 at 10:46, -0.5938% of the account
+  stocks: 48 now, 48 in the test (only now: STLN; only in the test: TOI). Facts that differ, and for how many of the 47 stocks in both: none
+  written down for the next days: 36 big gainers that closed at 0.7469 of their high. In the test: 36 and 0.7469
+2026-08-10: built in 35 s, SAME as the test
+  JWEL short 3.7301 at 09:35, out 4.7093 at 09:42, -0.5956% of the account
+  JWEL short 3.9150 at 09:55, out 3.5900 at 15:55, +0.0934% of the account
+  stocks: 39 now, 39 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 39 stocks in both: {'vs_high250': 2, 'listed': 2, 'merged': 2, 'vs_high60': 1}
+  written down for the next days: 33 big gainers that closed at 0.7717 of their high. In the test: 33 and 0.7717
+2026-08-17: built in 36 s, SAME as the test
+  IPST short 7.4900 at 09:45, out 9.0092 at 10:59, -0.6210% of the account
+  stocks: 29 now, 30 in the test (only now: none; only in the test: BNRG). Facts that differ, and for how many of the 29 stocks in both: none
+  written down for the next days: 22 big gainers that closed at 0.7641 of their high. In the test: 22 and 0.7641
+2026-08-18: built in 34 s, SAME as the test
+  PFSA short 12.1400 at 10:15, out 15.3268 at 10:26, -0.5937% of the account
+  PFSA short 13.6300 at 10:40, out 16.0893 at 14:06, -0.6349% of the account
+  PFSA short 9.9635 at 09:35, out 12.5789 at 09:51, -0.5933% of the account
+  stocks: 25 now, 25 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 25 stocks in both: none
+  written down for the next days: 19 big gainers that closed at 0.7971 of their high. In the test: 19 and 0.7971
+2026-08-19: built in 35 s, SAME as the test
+  RDAC short 16.0500 at 10:45, out 9.3300 at 15:55, +0.7690% of the account
+  stocks: 34 now, 35 in the test (only now: none; only in the test: BNRG). Facts that differ, and for how many of the 34 stocks in both: none
+  written down for the next days: 28 big gainers that closed at 0.7439 of their high. In the test: 29 and 0.7445
+2026-08-26: built in 35 s, SAME as the test
+  CRE short 6.9500 at 09:35, out 8.3325 at 10:26, -0.6230% of the account
+  CRE short 7.2600 at 10:30, out 6.2900 at 15:55, +0.2695% of the account
+  stocks: 22 now, 23 in the test (only now: none; only in the test: BNRG). Facts that differ, and for how many of the 22 stocks in both: {'movers': 22, 'rank': 19, 'dollar_share': 5}
+  written down for the next days: 17 big gainers that closed at 0.8035 of their high. In the test: 18 and 0.8057
+2026-09-18: built in 34 s, SAME as the test
+  IMCC short 7.0280 at 10:15, out 3.7840 at 14:40, +0.9260% of the account
+  stocks: 26 now, 26 in the test (only now: MEDS PAAI QNME; only in the test: AREN LSH WGRX). Facts that differ, and for how many of the 23 stocks in both: none
+  written down for the next days: 19 big gainers that closed at 0.7452 of their high. In the test: 19 and 0.7452
+2026-09-24: built in 37 s, SAME as the test
+  APUS short 7.3700 at 09:40, out 4.6300 at 15:43, +0.9080% of the account
+  stocks: 33 now, 33 in the test (only now: PARA; only in the test: BNZI). Facts that differ, and for how many of the 32 stocks in both: none
+  written down for the next days: 27 big gainers that closed at 0.8026 of their high. In the test: 27 and 0.8026
+2026-09-29: built in 36 s, SAME as the test
+  BKYI short 3.4950 at 10:15, out 3.1350 at 15:55, +0.1356% of the account
+  stocks: 23 now, 23 in the test (only now: ONEN; only in the test: HVII). Facts that differ, and for how many of the 22 stocks in both: {'vs_high250': 1, 'listed': 1, 'merged': 1}
+  written down for the next days: 21 big gainers that closed at 0.8092 of their high. In the test: 21 and 0.8092
+2026-10-01: built in 33 s, SAME as the test
+  NXL short 8.1200 at 10:55, out 7.4000 at 15:55, +0.1090% of the account
+  stocks: 20 now, 21 in the test (only now: MEDS; only in the test: VRME WGRX). Facts that differ, and for how many of the 19 stocks in both: none
+  written down for the next days: 20 big gainers that closed at 0.8323 of their high. In the test: 20 and 0.8323
+2026-10-08: built in 33 s, SAME as the test
+  FLYE short 2.6400 at 09:35, out 2.1900 at 15:55, +0.2701% of the account
+  stocks: 22 now, 22 in the test (only now: MEDS SAIQ; only in the test: COLA WGRX). Facts that differ, and for how many of the 20 stocks in both: none
+  written down for the next days: 16 big gainers that closed at 0.7320 of their high. In the test: 16 and 0.7320
+2026-12-17: built in 37 s, SAME as the test
+  no trade: 10 stocks up 30%+, 94 moments looked at, best score +3.14% (WIMI at 10:40), needs +11.00%
+  stocks: 34 now, 34 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 34 stocks in both: none
+  written down for the next days: 29 big gainers that closed at 0.8749 of their high. In the test: 29 and 0.8749
+2026-12-18: built in 36 s, SAME as the test
+  no trade: 6 stocks up 30%+, 97 moments looked at, best score +2.96% (JUNS at 09:40), needs +11.00%
+  stocks: 22 now, 23 in the test (only now: NWCL PARA; only in the test: BNZI NHIC OMH). Facts that differ, and for how many of the 20 stocks in both: {'movers': 20, 'rank': 20, 'dollar_share': 7}
+  written down for the next days: 21 big gainers that closed at 0.8640 of their high. In the test: 22 and 0.8464
+2026-12-21: built in 37 s, SAME as the test
+  no trade: 12 stocks up 30%+, 116 moments looked at, best score +1.22% (TVGN at 10:15), needs +11.00%
+  stocks: 27 now, 27 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 27 stocks in both: none
+  written down for the next days: 24 big gainers that closed at 0.7842 of their high. In the test: 24 and 0.7842
+2026-12-22: built in 31 s, SAME as the test
+  no trade: 8 stocks up 30%+, 83 moments looked at, best score +4.27% (PMAX at 10:20), needs +11.00%
+  stocks: 16 now, 16 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 16 stocks in both: none
+  written down for the next days: 15 big gainers that closed at 0.7795 of their high. In the test: 15 and 0.7795
+2026-12-23: built in 35 s, SAME as the test
+  no trade: 11 stocks up 30%+, 92 moments looked at, best score +3.56% (HIHO at 10:35), needs +11.00%
+  stocks: 17 now, 17 in the test (only now: none; only in the test: none). Facts that differ, and for how many of the 17 stocks in both: none
+  written down for the next days: 15 big gainers that closed at 0.7718 of their high. In the test: 15 and 0.7718
+2026-12-24: built in 34 s, SAME as the test
+  no trade: 11 stocks up 30%+, 116 moments looked at, best score +1.86% (SGLY at 10:40), needs +11.00%
+  stocks: 16 now, 16 in the test (only now: AXNX; only in the test: MIMI). Facts that differ, and for how many of the 15 stocks in both: none
+  written down for the next days: 16 big gainers that closed at 0.8514 of their high. In the test: 16 and 0.8514
+24 of 24 days are identical

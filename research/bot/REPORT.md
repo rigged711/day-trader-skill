@@ -1,36 +1,49 @@
 # Report: does this bot have an edge?
 
-**No. Nothing here has a proven edge after costs, and in the tests on unseen years nothing beat simply holding SPY.** December 28, 2026.
+**Maybe a small one, and only by betting against small caps, not by buying them.** December 28, 2026.
 
-Ten ideas and 114 versions were tested, in two rounds. The second round was small caps only, and all of it failed. In round 1, one idea passed every test on 2016-2024. On its single final run, over two years it had never seen, it
-made **0.6% in total. SPY made 29.2%.** It runs on paper only, for practice.
+Seventeen ideas and 162 versions were tested, in four rounds. Two of them passed every test on 2016-2024, and each then got a single final run over 2025 and 2026, two years it had never seen.
+The first, buying QQQ on a breakout, made just 0.6%. The second, shorting small caps that have shot up, made **+10.4% after costs, +8.3% at the prices really paid.** Read these four things with it:
+
+- **It didn't beat holding SPY, which made 29.2%.** Its worst drop was smaller, 6% against 19%.
+- **All of the profit came in 2025** (+11.0%). 2026 was flat (-0.5%, and -1.8% at the prices really paid).
+- **It needs shares to borrow.** The test charges 3% a trade for that. From 8.3% on, it loses money. Past fees and availability aren't free data, so this part
+  can't be checked here.
+- **Every way of buying these stocks lost money or failed the rules.** That includes the flush candle from the videos.
+
+It now trades on paper only, by the pass and fail marks in [RULES.md](RULES.md). Its first session was December 28, 2026. It made no trade: the best score was +5.6%, and it needs +11.0%.
 
 ## Before and after
 
-| | Old bot, its own paper record | New bot, 2019-2024 | New bot, final test 2025-2026 |
-|---|---|---|---|
-| Net profit on $25,000 | -$6,045 | +$5,225 | **+$159** |
-| Trades | 16 in 7 weeks | 429 | 164 |
-| Win rate | 25% | 50% | 45% |
-| Average win | +$831 | +$73 | +$62 |
-| Average loss | -$781 | -$49 | -$49 |
-| Profit factor | 0.35 | 1.50 | 1.04 |
-| Worst drop | -25.3% | -2.2% | -3.0% |
-| At double costs | | +$3,548 | -$373 |
-| Without the 5 best trades | | +$3,679 | -$1,227 |
-| Better than random entries | | 100% of 1,000 runs | 79% of 1,000 runs |
-| SPY, bought and held | | +157.6% | +29.2% |
+| | Old bot, its own paper record | New small-cap bot, 2019-2024 | Final test, 2025-2026 | Final test at the prices really paid |
+|---|---|---|---|---|
+| Net profit on $25,000 | -$6,045 | +$18,285 | **+$2,590** | **+$2,069** |
+| Trades | 16 in 7 weeks | 548 | 85 | 85 |
+| Win rate | 25% | 62% | 62% | 61% |
+| Average win | +$831 | +$160 | +$144 | +$146 |
+| Average loss | -$781 | -$178 | -$158 | -$167 |
+| Profit factor | 0.35 | 1.50 | 1.51 | 1.38 |
+| Worst drop | -25.3% | -5.3% | -6.0% | -6.8% |
+| At double costs | | +$12,412 | +$666 | |
+| Borrow fee 5% a trade | | | +$1,568 | |
+| Borrow fee 10% a trade | | | -$828 | |
+| Without the 5 best trades | | +$15,979 | +$1,340 | |
+| Better than random entries | | 100% of 1,000 runs | 100% of 1,000 runs | |
+| SPY, bought and held | | +157.6% | +29.2% | +29.2% |
 
 - The two bots trade different things, so the columns show what each did, not a fair race.
-- What clearly improved is the risk: average losses went from $781 to $49, and the worst drop from 25% to 3%.
-- The final test's likely range is -7% to +10%, so it can't tell a small edge from none. When the trades are redrawn at random, 46% of the
-  totals come out at zero or below.
+- The final test's likely range is -0.9% to +20.7%. When its trades are redrawn at random, 4% of the totals come out at zero or below.
+- It trades rarely: 85 times in two years. Cut into 50 blocks of two weeks, 18 made money, 7 lost and 25 had no trade. The best made 2.9%, the worst lost 2.8%
+  (`python3 run_round4.py two_weeks`, [output](results/final_f1_two_weeks.txt)).
+- Its last trade in the test was on October 8, 2026.
 
 | Number | Command | Output |
 |---|---|---|
 | Old bot's record | `python3 audit/record.py momentum_bot.json` | [audit_record.txt](results/audit_record.txt) |
-| 2019-2024 | `python3 run_s1.py` | [s1.txt](results/s1.txt) |
-| 2025-2026 | `python3 final_s1.py --final "1.0 QQQ long 60"` | [holdout.txt](results/holdout.txt) |
+| 2019-2024 | `python3 run_round4.py f1`, then `real` | [f1.txt](results/f1.txt), [f1_real.txt](results/f1_real.txt) |
+| Final test | `python3 replay.py --final` | [final_f1.txt](results/final_f1.txt) |
+| Its 85 trades, each with its reason | `python3 replay.py --books FOLDER` | [final_f1_trades.csv](results/final_f1_trades.csv) (whole shares, so $1 less) |
+| Its real prices, costs and fees | `python3 run_round4.py final` | [final_f1_checks.txt](results/final_f1_checks.txt) |
 | SPY | `python3 benchmark.py` | [spy.txt](results/spy.txt) |
 
 ## 1. What was broken
@@ -59,7 +72,7 @@ same trades as the full market 90 to 96% of the time ([iex_check.txt](results/ie
 
 ## 2. How each fix was tested
 
-Before the changes, 2 of the repo's 315 tests failed. Now all 402 pass: `python3 -m pytest tests`.
+Before the changes, 2 of the repo's 315 tests failed. Now all 563 pass: `python3 -m pytest tests`.
 
 | Tests | What they prove |
 |---|---|
@@ -67,23 +80,31 @@ Before the changes, 2 of the repo's 315 tests failed. Now all 402 pass: `python3
 | `test_bot_paper.py` | Every safety rule. Nine rules were broken on purpose, and the tests caught all nine. |
 | `test_bot_smallcaps.py` | The small-cap ideas give known answers on made-up prices, and changing the future never changes an entry |
 | `test_bot_judge.py` | Each pass/fail rule can really fail |
+| `test_bot_coach.py`, `test_bot_flush.py`, `test_bot_resting.py` | Rounds 3 and 4: every fact the model sees was known at that minute, fills and stops follow the rules, worked out by hand on made-up prices |
+| `test_bot_late.py`, `test_bot_round4.py` | Late trade reports never count as fills, and stocks that can't be borrowed are left out |
+| `test_bot_paper_small.py`, `test_bot_replay.py`, `test_bot_freeze.py` | The paper account makes the backtest's trades, keeps the limits, and the final test opens once |
 | `test_bot_dashboard.py` | The dashboard's sums add up, and no other website can press its buttons |
 
-The live bot and the backtest are the same rules in separate code, so they were compared: 5,137 trades, 0 mismatches ([parity.txt](results/parity.txt)).
+**Are the live bots the same as the tests?** The paper account builds its own data every evening. 24 days of 2026 were rebuilt that way from fresh downloads, 18 with trades and 6 without, and **all 24 gave the test's trades** (`python3 same_trades.py live DAY ...`, [output](results/live_check.txt)). On 4 of them a few of the model's facts were slightly off, because some companies changed their ticker during the year. That changed no trade.
+It caught two bugs, both fixed before the first paper trade. The live bot knew the company behind every stock, while the test had found about 7 in 10. And it forgot stocks that vanished from the market overnight, like ORIS after June 23. Each one changed a few trades.
+The index bot was compared on 5,137 trades, with 0 mismatches ([parity.txt](results/parity.txt)).
+
+**Are the trades worked out right?** The rules for the short and for his flush candle were written a second time, separately and more simply, straight from the protocol. Entry, stop, exit and result were the same on all 6,834 trades of the short's 12 versions, on the 85 of the final test, and on 1,000 random flush candles
+sold both ways. None of the shorted stocks was on the no-borrow list ([check_f1.txt](results/check_f1.txt), [check_k1.txt](results/check_k1.txt)).
 
 ## 3. Risk controls
 
 | Rule | How it works |
 |---|---|
-| 0.5% risk a trade | The size is set from the stop. No margin. |
-| 2% daily loss | Closes everything and stops until the next session |
+| 0.5% risk a trade | The size is set from the distance to the stop, then rounded down so the risk is never above 0.5% of what the account has at that moment. No margin. Slippage and the borrow fee come on top, so stopped trades in the final test cost 0.6% on average, 0.7% at worst. |
+| 2% daily loss | Closes everything and stops until the next session. The worst day of the final test was -2.1%, because a stop can fill past the line. |
 | Stop on every trade | An entry without one is refused |
 | Flat before the close | 3:55 PM, or 12:55 PM on half days |
-| Kill switch | A command or the dashboard. It closes trades within seconds. |
-| Late prices | Over 3 minutes: no new trades. Over 6 with a trade open: close and stop. |
-| Errors | Three in a row: close and stop |
+| Kill switch | A command or the dashboard. The index bot closes its trades within seconds. The small-cap account never has one open between runs. |
+| Late prices | Index bot: over 3 minutes, no new trades, and over 6 with a trade open, close and stop. Small-cap account: a day without complete data isn't traded. |
+| Errors | Three in a row: stop. Nothing is booked for that day until a clean run. |
 
-## 4. The five ideas
+## 4. Round 1: five ideas, any stock or fund
 
 The reasons and the pass rules were written down first ([PROTOCOL.md](PROTOCOL.md)). Tuning used 2016-2024 only. Each year from 2019 to 2024 was
 traded with the version that had done best in the years before it. Costs, spread and slippage are in every number.
@@ -137,185 +158,114 @@ $1 to $20 a share and under $100 million traded a day, delisted stocks included.
 
 Commands: `python3 data_fetch.py small`, then `python3 run_small.py c1` to `c5` and `python3 why_small.py`.
 
-## 6. What could still go wrong
+## 6. Round 3: Momentum's way, as he says it
 
-- **It may simply have no edge.** That is the most likely reading of the final test.
-- **The idea was published in 2024**, using years that overlap the 2019-2024 test. Edges often shrink once they're public.
-- **100 paper trades can't settle it.** A bot with no edge would pass the profit marks about 48% of the time ([limits.txt](results/limits.txt)).
-- **Paper fills are kind.** The bot buys at the quoted ask and sells at the bid. Real orders can do worse in fast markets.
-- **It hasn't run on a live day yet.** It was tested with past days and a fake clock.
-- **It needs your computer on.** If that dies with a trade open, nothing closes the trade until it restarts.
+All 29 videos were transcribed, and what he does that rounds 1 and 2 hadn't tested was written down first: buying inside the flush candle, trading from 8:00, picking from the day's top
+gainers, wanting an old high or VWAP underneath, and selling in pieces. The data has the small caps that were up 30%+ on 500,000+ shares on any day since 2016, delisted ones included.
 
-## 7. What to do
+| Idea | Why it might work | 2019-2024 | Versions that made money | Verdict |
+|---|---|---|---|---|
+| K1. Buy his flush candle | Everyone who had to sell has just sold | -$24,988, profit factor 0.44 | 0 of 8 | Fail: every rule |
+| K2. A model picks which flush candles to buy | He says skipping the bad ones is the skill | -$11,815, profit factor 0.40 | 0 of 4 | Fail: every rule |
+| K3. A model buys at any minute | If the chart says anything about the next move, a model should find it | -$14,414, profit factor 0.85 | 0 of 4 | Fail |
+| K4. The same model shorts | Hype fades | +$10,868, profit factor 1.12 | 2 of 4 | Fail: lost 35% in 2019, and -$3,471 at double costs |
+| K5. A bid waits under the price for a flush | Paid for the panic instead of paying the spread | -$25,000, profit factor 0.47 | 0 of 8 | Fail |
+| K6. A model decides which bids wait | Skipping is the skill, he says | +$1,537, profit factor 1.79 | 4 of 8 | Fail: 79 trades in six years, 3 good years of 6 |
 
-1. Don't put real money, or a funded account, behind this bot or the old A+ rules.
-2. If you want to watch it work, run it on paper by [RULES.md](RULES.md).
-3. Leave 2025-2026 alone. It's used up as a test, so any new idea needs new data: the paper trades from here on.
+**The model** is a set of decision trees that sees 76 facts a trader could see at that minute: trend, distance to VWAP, the EMAs and old highs, volume, wicks, the daily chart, shares outstanding, and SEC filings. It only
+ever learns from the years before the one it trades.
 
-## Every version tested, 2016-2024
+**K6 first looked brilliant, and it was fake.** Its first run made +573%. So the real trades behind it were checked, and 55 of 60 early fills had never happened. Until March 2026, trades made overnight could be
+reported between 8:00 and 8:15 at old prices, and those reports pollute the 1-minute candles. Nothing trades before 8:16 now, and the three runs that did were thrown out
+([the first run](results/void_k6_first_run.txt)). **If you ever see a candle spike to a strange price at 8:00 to 8:15 in older charts, that's why.**
 
-Costs included. $25,000 start, 0.5% risk a trade.
+**K2's model can spot the worst ones, but it can't find good ones** ([output](results/k2.txt)). In years it hadn't seen, the half it liked least lost 1.73% on average and the better half about 1.0%. The best 2%, where it expected a gain,
+still lost 1.2% to 1.7%.
 
-**1. Index breakout** (band, fund, sides, minutes): 24 versions, 24 made money
+**His rules, one at a time** (`python3 his_rules.py`, [output](results/his_rules.txt)). The rule found 13,258 flush candles from 2016 to 2024. Here each one counts as one trade, sold at twice the risk, after costs.
+A rule helped only if the gap is at least 3 standard errors, because with this many rules some always look good by luck.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 0.75 SPY both 30 | 2,759 | +$1,257 | +0.5% | 33% | 1.02 | -18.1% |
-| 0.75 SPY both 60 | 1,996 | +$3,881 | +1.6% | 39% | 1.07 | -12.6% |
-| 0.75 SPY long 30 | 1,408 | +$3,648 | +1.5% | 37% | 1.12 | -6.8% |
-| 0.75 SPY long 60 | 1,047 | +$5,620 | +2.3% | 43% | 1.21 | -4.1% |
-| 0.75 QQQ both 30 | 2,703 | +$10,137 | +3.9% | 36% | 1.14 | -12.9% |
-| 0.75 QQQ both 60 | 1,999 | +$11,932 | +4.4% | 42% | 1.18 | -9.2% |
-| 0.75 QQQ long 30 | 1,358 | +$7,090 | +2.8% | 39% | 1.21 | -4.7% |
-| 0.75 QQQ long 60 | 1,025 | +$7,802 | +3.1% | 46% | 1.25 | -3.5% |
-| 1.0 SPY both 30 | 2,172 | +$4,208 | +1.7% | 36% | 1.08 | -15.3% |
-| 1.0 SPY both 60 | 1,589 | +$4,619 | +1.9% | 41% | 1.10 | -12.8% |
-| 1.0 SPY long 30 | 1,104 | +$4,020 | +1.7% | 40% | 1.18 | -5.0% |
-| 1.0 SPY long 60 | 826 | +$4,753 | +2.0% | 46% | 1.24 | -5.2% |
-| 1.0 QQQ both 30 | 2,134 | +$11,746 | +4.4% | 38% | 1.20 | -8.6% |
-| 1.0 QQQ both 60 | 1,567 | +$13,163 | +4.8% | 43% | 1.25 | -5.6% |
-| 1.0 QQQ long 30 | 1,077 | +$7,113 | +2.8% | 42% | 1.29 | -4.0% |
-| 1.0 QQQ long 60 | 805 | +$9,445 | +3.6% | 47% | 1.43 | -2.9% |
-| 1.25 SPY both 30 | 1,669 | +$5,953 | +2.4% | 37% | 1.14 | -7.3% |
-| 1.25 SPY both 60 | 1,225 | +$6,631 | +2.7% | 43% | 1.18 | -6.1% |
-| 1.25 SPY long 30 | 819 | +$3,884 | +1.6% | 41% | 1.23 | -3.2% |
-| 1.25 SPY long 60 | 614 | +$5,334 | +2.2% | 49% | 1.36 | -3.7% |
-| 1.25 QQQ both 30 | 1,699 | +$9,056 | +3.5% | 39% | 1.20 | -7.0% |
-| 1.25 QQQ both 60 | 1,239 | +$10,706 | +4.0% | 44% | 1.26 | -5.3% |
-| 1.25 QQQ long 30 | 863 | +$5,012 | +2.1% | 42% | 1.27 | -3.2% |
-| 1.25 QQQ long 60 | 625 | +$6,945 | +2.8% | 49% | 1.45 | -2.2% |
+| His rule | Candles that follow it | The rest | Did it help? |
+|---|---|---|---|
+| Clean candles, small upper wicks | -1.12% (6,629) | -1.65% | Yes |
+| Before the open (8:16 to 9:29 New York time) | -1.13% (7,162) | -1.69% | Yes |
+| Less volume on the pullback than on the way up | -1.16% (4,334) | -1.42% | Yes |
+| No new shares sold in a year | -1.25% (4,845) | -1.48% | Can't tell |
+| Not more than 10% over VWAP | -1.28% (10,327) | -1.74% | Yes |
+| Yesterday's gainers held up well | -1.31% (6,612) | -1.46% | Can't tell |
+| No reverse split in a year | -1.31% (9,736) | -1.59% | Yes |
+| Green prints: more buying off the low than usual | -1.31% (6,617) | -1.46% | Can't tell |
+| The day's leader, the most traded runner | -1.34% (7,086) | -1.43% | Can't tell |
+| Priced $2 to $10 | -1.34% (8,894) | -1.47% | Can't tell |
+| VWAP or a broken old high right under it | -1.37% (9,700) | -1.42% | Can't tell |
+| Room to run: 5% or more to the next old high | -1.43% (8,522) | -1.29% | Can't tell |
+| The tape speeds up off the low | -1.47% (6,325) | -1.34% | Can't tell |
+| The stock's first flush of the day | -1.51% (4,411) | -1.32% | Can't tell |
+| Under 20 million shares exist | -1.56% (5,775) | -1.10% | No, it hurt |
+| New high of the day in the last 10 minutes | -1.58% (6,002) | -1.23% | No, it hurt |
+| Up 100% or more on the day | -1.60% (3,244) | -1.32% | Can't tell |
 
-**2. Opening-range breakout** (stocks a day, stop, sides): 18 versions, 5 made money
+- **At perfect prices** the average is -0.69% (+/- 0.07%). Nobody gets those. The stop is only 2.6% away, so the spread and slippage eat 27% of the money at risk.
+- Candles that follow 8 or more of these 16 rules, time of day aside, make -1.33% on average (8,857 of them).
+- Candles that follow 10 or more of these 16 rules, time of day aside, make -1.31% on average (3,040 of them).
+- Candles that follow 12 or more of these 16 rules, time of day aside, make -1.00% on average (337 of them).
+- On the three days whose trades he shows on video (December 9 to 11, 2026), the same rule finds 28 of these candles, and 2 of them reached twice the risk (`python3 his_rules.py days`, [output](results/his_days.txt)).
+- **What this can't test:** the order book (level 2), which isn't in the data, and his judgment. He uses both. So this says his rules lose money as written, not that he does.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 5 10% ATR both | 8,682 | -$24,964 | -51.8% | 7% | 0.46 | -99.9% |
-| 5 10% ATR long | 4,244 | -$24,109 | -31.0% | 7% | 0.40 | -96.4% |
-| 5 25% ATR both | 8,680 | -$23,339 | -26.0% | 23% | 0.85 | -93.6% |
-| 5 25% ATR long | 4,243 | -$21,662 | -20.1% | 23% | 0.75 | -86.8% |
-| 5 candle both | 8,680 | +$55,147 | +13.8% | 44% | 1.07 | -24.0% |
-| 5 candle long | 4,244 | +$115 | +0.1% | 43% | 1.00 | -33.0% |
-| 10 10% ATR both | 17,433 | -$24,900 | -45.9% | 9% | 0.51 | -99.6% |
-| 10 10% ATR long | 8,661 | -$23,378 | -26.2% | 9% | 0.47 | -93.5% |
-| 10 25% ATR both | 17,428 | -$22,999 | -24.5% | 24% | 0.86 | -92.3% |
-| 10 25% ATR long | 8,660 | -$20,471 | -17.3% | 24% | 0.79 | -82.3% |
-| 10 candle both | 17,413 | +$61,256 | +14.8% | 44% | 1.05 | -26.9% |
-| 10 candle long | 8,661 | +$992 | +0.4% | 43% | 1.00 | -31.7% |
-| 20 10% ATR both | 35,066 | -$24,847 | -43.3% | 10% | 0.51 | -99.4% |
-| 20 10% ATR long | 17,676 | -$22,921 | -24.2% | 10% | 0.51 | -91.7% |
-| 20 25% ATR both | 35,062 | -$23,317 | -25.9% | 26% | 0.85 | -93.5% |
-| 20 25% ATR long | 17,675 | -$19,539 | -15.6% | 26% | 0.81 | -78.7% |
-| 20 candle both | 35,050 | +$1,806 | +0.8% | 43% | 1.00 | -37.2% |
-| 20 candle long | 17,676 | -$9,308 | -5.1% | 42% | 0.96 | -47.6% |
+## 7. Round 4: the best shorts, made as real as free data allows
 
-**3. Gapper short** (gap, minimum price, exit): 12 versions, 4 made money
+K4's model was right about its best 2% of moments and wrong about the rest. So round 4 keeps only the best 1%, 2% or 4%, and leaves out stocks that probably can't be borrowed: those on Nasdaq's
+threshold list, and those under the short-sale restriction. Picking this after seeing K4 is hindsight, so the bar was raised (a t-statistic of 3 instead of 2.5), a seventh rule was added, and only the final test counts as proof.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 1.4 3.0 2R | 918 | -$9,015 | -4.9% | 53% | 0.78 | -36.1% |
-| 1.4 3.0 close | 918 | -$9,211 | -5.0% | 53% | 0.78 | -36.8% |
-| 1.4 5.0 2R | 681 | -$8,671 | -4.6% | 51% | 0.74 | -35.8% |
-| 1.4 5.0 close | 681 | -$8,606 | -4.6% | 51% | 0.74 | -35.4% |
-| 1.6 3.0 2R | 645 | -$818 | -0.4% | 57% | 0.98 | -17.7% |
-| 1.6 3.0 close | 645 | -$896 | -0.4% | 57% | 0.97 | -16.0% |
-| 1.6 5.0 2R | 471 | -$1,627 | -0.7% | 57% | 0.94 | -15.6% |
-| 1.6 5.0 close | 471 | -$1,679 | -0.8% | 57% | 0.93 | -14.5% |
-| 2.0 3.0 2R | 328 | +$4,768 | +2.0% | 60% | 1.27 | -5.1% |
-| 2.0 3.0 close | 328 | +$5,167 | +2.1% | 60% | 1.29 | -5.1% |
-| 2.0 5.0 2R | 239 | +$3,428 | +1.4% | 61% | 1.27 | -4.3% |
-| 2.0 5.0 close | 239 | +$3,600 | +1.5% | 61% | 1.28 | -5.1% |
+| Rule | Result on 2019-2024 | |
+|---|---|---|
+| 1. Profit factor 1.10+ and t-statistic 3.0+ | 1.50 and 4.3 | Pass |
+| 2. Profitable in 4 of 6 years | 5 of 6 | Pass |
+| 3. 60% of versions make money | 12 of 12 | Pass |
+| 4. Still profitable without the 5 best trades | +$15,979 | Pass |
+| 5. Better than 95% of random entries | 100% | Pass |
+| 6. Profitable at double costs | +$12,412 | Pass |
+| 7. Profit factor 1.10+ at the prices really paid (best version, 2018-2024) | 1.71 | Pass |
 
-**4. A+ long** (gap, VWAP rule, target): 8 versions, 0 made money
+**What it does now:** small caps up 30% or more on the day, $1 to $20, on 500,000+ shares. Every five minutes from 9:30 to 10:55 New York time the model scores each one. Over the bar, it shorts, with the stop at the day's
+high, and buys back at twice the risk or at 3:55 PM. About 2% of the account goes into a trade, because the stop is about 25% away.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 1.3 1.1 1.5 | 894 | -$22,671 | -23.2% | 33% | 0.51 | -90.8% |
-| 1.3 1.1 2.0 | 894 | -$23,096 | -24.9% | 27% | 0.53 | -92.5% |
-| 1.3 0.0 1.5 | 4,209 | -$25,000 | -74.4% | 34% | 0.43 | -100.0% |
-| 1.3 0.0 2.0 | 4,188 | -$25,000 | -74.5% | 30% | 0.47 | -100.0% |
-| 1.6 1.1 1.5 | 651 | -$20,425 | -17.2% | 32% | 0.50 | -82.0% |
-| 1.6 1.1 2.0 | 651 | -$21,428 | -19.5% | 25% | 0.51 | -86.0% |
-| 1.6 0.0 1.5 | 1,529 | -$24,696 | -38.8% | 31% | 0.49 | -98.8% |
-| 1.6 0.0 2.0 | 1,528 | -$24,765 | -40.5% | 27% | 0.52 | -99.1% |
+**What its trades have in common** ([output](results/f1_facts.txt)): the stock is up about 116%, only about 6 million shares exist, it usually trades about $300,000 a day but is now the most traded of all the
+big gainers, it's 23% under the day's high and a little under VWAP, and it's about 20 minutes after the open.
 
-**5. Gap reversal** (stocks a side, gap, sides): 8 versions, 0 made money
+**Is the paper account the same as the test?** For 2024 it makes the same 76 trades, to the cent (`python3 same_trades.py 2024 "top 2%" "until 11:00" 2R`).
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 5 0.02 both | 20,334 | -$23,679 | -27.9% | 46% | 0.85 | -94.9% |
-| 5 0.02 long | 10,130 | -$24,291 | -32.7% | 44% | 0.72 | -97.3% |
-| 5 0.04 both | 12,257 | -$22,217 | -21.7% | 45% | 0.83 | -89.3% |
-| 5 0.04 long | 5,995 | -$23,249 | -25.6% | 42% | 0.68 | -93.1% |
-| 10 0.02 both | 33,362 | -$21,991 | -21.0% | 47% | 0.89 | -89.2% |
-| 10 0.02 long | 16,567 | -$23,895 | -29.3% | 45% | 0.81 | -95.9% |
-| 10 0.04 both | 15,296 | -$18,395 | -13.8% | 46% | 0.88 | -75.6% |
-| 10 0.04 long | 7,404 | -$21,269 | -19.1% | 43% | 0.77 | -85.4% |
+## 8. Useful even if you never short: the warning signs
 
-**C1. Afternoon breakout** (start, distance from the high, exit): 8 versions, 0 made money
+Of all small caps up 30%+ at 9:45 New York time, most end the day lower than they are right then ([2018-2024](results/warning_signs.txt), [2025-2026](results/warning_signs_final.txt)).
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 12:00 0.8 2R | 1,270 | -$6,031 | -3.0% | 41% | 0.91 | -31.4% |
-| 12:00 0.8 close | 1,270 | -$8,629 | -4.6% | 38% | 0.88 | -41.2% |
-| 12:00 0.9 2R | 1,001 | -$7,177 | -3.7% | 41% | 0.87 | -32.1% |
-| 12:00 0.9 close | 1,001 | -$9,350 | -5.1% | 38% | 0.83 | -41.8% |
-| 1:00 0.8 2R | 1,154 | -$6,418 | -3.2% | 41% | 0.90 | -36.1% |
-| 1:00 0.8 close | 1,154 | -$9,789 | -5.4% | 38% | 0.85 | -46.1% |
-| 1:00 0.9 2R | 973 | -$7,676 | -4.0% | 40% | 0.86 | -36.6% |
-| 1:00 0.9 close | 973 | -$11,093 | -6.3% | 37% | 0.79 | -48.3% |
+| At 9:45 | 2018-2024: ended lower | Average change to the close | 2025-2026: ended lower | Average change to the close |
+|---|---|---|---|---|
+| All of them | 69% of 3,828 | -4.0% | 64% of 2,085 | -2.2% |
+| Up 80%+ on the day | | -10.9% | | -6.1% |
+| Under 10 million shares exist | | -7.4% | | -4.3% |
+| Usually trades under $1 million a day | | -4.7% | | -3.3% |
+| All five signs | 85% of 93 | -17.7% | 78% of 37 | -6.6% |
 
-**C2. Day two** (up yesterday, breakout of, exit): 8 versions, 0 made money
+- The first two signs held up in both periods, at 9:45 and at 10:30. "Under the 9 EMA" and "15% under the day's high" did not hold up at 9:45 in 2025-2026.
+- About half of these stocks still went up another 10% first. That's what makes them so tempting to buy, and so dangerous to short.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 1.2 first 5 2R | 1,632 | -$18,247 | -13.6% | 38% | 0.75 | -74.5% |
-| 1.2 first 5 close | 1,632 | -$20,526 | -17.4% | 31% | 0.69 | -87.0% |
-| 1.2 yesterday 2R | 1,008 | -$12,684 | -7.6% | 38% | 0.78 | -52.9% |
-| 1.2 yesterday close | 1,008 | -$13,890 | -8.6% | 32% | 0.75 | -69.3% |
-| 1.4 first 5 2R | 685 | -$10,543 | -5.9% | 37% | 0.75 | -47.2% |
-| 1.4 first 5 close | 685 | -$10,529 | -5.9% | 28% | 0.74 | -61.5% |
-| 1.4 yesterday 2R | 372 | -$3,221 | -1.5% | 40% | 0.88 | -21.7% |
-| 1.4 yesterday close | 372 | -$939 | -0.4% | 30% | 0.97 | -38.9% |
+## 9. What could still go wrong
 
-**C3. Panic bounce** (drop, time, exit): 8 versions, 0 made money
+- **The edge may be gone.** 2026 was flat, and June to August lost 4%.
+- **You may not get the shares.** Hot small caps are often impossible to borrow, or cost more than the 3% charged here. The two free checks catch only part of that.
+- **A squeeze can jump over the stop.** In the final test, real stops filled 1.9% worse than assumed. A trading halt can make that much worse.
+- **162 versions were tried.** With that many, some look good by luck. The rules, the raised bar and the single final test guard against it, but they can't rule it out.
+- **The older project had already looked at small caps in 2025-2026**, so the final test isn't perfectly clean. The paper trades from now on are.
+- **The test data has small gaps.** It found the SEC filings of about 7 in 10 stocks, and lists a company twice for a while after a change of ticker. With every company counted once, the final test makes +10.0% instead of
+  +10.4% ([final_f1_once.txt](results/final_f1_once.txt)). The gaps don't give away the future ([company_links.txt](results/company_links.txt)).
+- **It trades after the close, on paper.** The bot takes each finished day and walks through it minute by minute. Real orders can do worse.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 0.25 early 2R | 1,220 | -$19,622 | -15.7% | 35% | 0.62 | -78.5% |
-| 0.25 early close | 1,220 | -$21,405 | -19.4% | 31% | 0.56 | -85.6% |
-| 0.25 midday 2R | 2,090 | -$22,812 | -23.7% | 36% | 0.60 | -91.9% |
-| 0.25 midday close | 2,090 | -$23,466 | -26.7% | 33% | 0.55 | -94.4% |
-| 0.4 early 2R | 375 | -$9,325 | -5.1% | 33% | 0.64 | -37.3% |
-| 0.4 early close | 375 | -$11,457 | -6.6% | 29% | 0.57 | -45.8% |
-| 0.4 midday 2R | 617 | -$15,922 | -10.7% | 31% | 0.52 | -64.9% |
-| 0.4 midday close | 617 | -$15,712 | -10.4% | 28% | 0.56 | -63.8% |
+## 10. What to do
 
-**C4. First red day** (run, open, exit): 8 versions, 0 made money
+1. Don't put real money, or a funded account, behind this. Not before 100 paper trades pass, and not before a broker shows you real borrow fees.
+2. Let the paper account run by [RULES.md](RULES.md). At this pace 100 trades take about two years. That's slow, but a looser rule trades more and proves less.
+3. Don't buy these stocks by the old A+ rules, the flush candle, or any other rule tested here. Each of them lost money or failed its rules.
+4. Leave 2025-2026 alone. It's used up as a test, for the index bot and for small caps.
 
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 1.5 any 2R | 4,348 | -$24,999 | -68.6% | 33% | 0.36 | -100.0% |
-| 1.5 any close | 4,348 | -$25,000 | -70.2% | 31% | 0.36 | -100.0% |
-| 1.5 gap up 2R | 1,437 | -$23,287 | -25.8% | 36% | 0.42 | -93.2% |
-| 1.5 gap up close | 1,437 | -$23,554 | -27.2% | 34% | 0.40 | -94.3% |
-| 2.0 any 2R | 2,126 | -$24,373 | -33.7% | 40% | 0.52 | -97.5% |
-| 2.0 any close | 2,125 | -$24,538 | -35.9% | 37% | 0.53 | -98.2% |
-| 2.0 gap up 2R | 641 | -$13,023 | -7.9% | 43% | 0.61 | -52.6% |
-| 2.0 gap up close | 641 | -$14,173 | -8.9% | 41% | 0.58 | -57.2% |
-
-**C5. Small-cap index breakout** (band, fund, sides, minutes): 12 versions, 1 made money
-
-| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
-|---|---|---|---|---|---|---|
-| 0.75 IWM both 30 | 3,157 | -$6,989 | -3.6% | 35% | 0.90 | -33.0% |
-| 0.75 IWM both 60 | 2,262 | -$4,333 | -2.1% | 38% | 0.93 | -23.5% |
-| 0.75 IWM long 30 | 1,558 | -$5,455 | -2.7% | 35% | 0.84 | -24.8% |
-| 0.75 IWM long 60 | 1,128 | -$3,671 | -1.8% | 38% | 0.88 | -18.7% |
-| 1.0 IWM both 30 | 2,436 | -$4,635 | -2.3% | 35% | 0.92 | -24.9% |
-| 1.0 IWM both 60 | 1,734 | -$1,744 | -0.8% | 40% | 0.97 | -14.2% |
-| 1.0 IWM long 30 | 1,171 | -$2,641 | -1.2% | 36% | 0.91 | -13.4% |
-| 1.0 IWM long 60 | 848 | -$463 | -0.2% | 41% | 0.98 | -10.1% |
-| 1.25 IWM both 30 | 1,841 | -$5,962 | -3.0% | 35% | 0.87 | -25.2% |
-| 1.25 IWM both 60 | 1,345 | -$3,258 | -1.5% | 41% | 0.92 | -14.3% |
-| 1.25 IWM long 30 | 866 | -$2,384 | -1.1% | 38% | 0.89 | -11.9% |
-| 1.25 IWM long 60 | 636 | +$77 | +0.0% | 44% | 1.00 | -6.2% |
+**Every version tested:** [VERSIONS.md](VERSIONS.md).

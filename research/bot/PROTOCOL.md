@@ -246,11 +246,28 @@ are the real one. If nothing passes, those years stay closed, and the best versi
 - The first run of K6 made +573% in the walk-forward test with a profit factor of 3.90. That is too good, so before believing it the real trades behind its fills were downloaded (`late_reports.py`).
 - 835 of the 1,069 trades of its best version were between 8:00 and 8:15. In 55 of 60 of those picked at random, nothing traded under the bid on any exchange. The low of the candle came from off-exchange trades that were made
   earlier, at another price, and reported late: until March 2026 those systems were closed overnight, and FINRA let firms report the trades of the night until 8:15. From 8:16 on the fills were real (13 of 13 before the open, 58 of 60 after).
-- Measured on 70 stock-days: up to half of the off-exchange reports from 8:00 to 8:14 are more than 1% away from every exchange price of that minute. From 8:15 on it is about 0%.
+- Measured on 70 stock-days (`results/late_minutes.txt`): 66% of the off-exchange reports at 8:00, and up to 45% in the minutes to 8:14, are more than 1% away from every exchange price of the minute before. From 8:15 on it is about 0%.
 - So the model had learned to spot reporting errors, not trades. **The first runs of K3, K5 and K6 are void.** K4, and everything in rounds 1 and 2, only trades after 9:30 and isn't affected.
 - **Fix, for K1, K2, K3, K5 and K6: nothing is bought, stopped out or sold before 8:16.** Facts and candles before that stay as they are, because a live chart shows the same thing. Nothing else changes. K1 and K2 have not been run yet.
 - The versions stay the same 36. Because this kind of mistake can hide in candles, **a K idea that passes now also has to pass rule 7** (real fills): every trade is replayed on the trades made on exchanges only. A bid counts as hit when one of them is at
   least 1 cent under it, a target when one is at least 1 cent over it, a stop sells at the lowest price of the second after it's hit, a time exit at the lowest price of the first second. The sell order counts from 1 second after the buy. The profit factor must still be at least 1.10.
+
+## Round 3 result
+
+| Idea | 2019-2024, after costs | Versions that made money | Verdict |
+|---|---|---|---|
+| K1. The flush candle (long) | -$24,988 on 2,838 trades, profit factor 0.44, worst drop -100% | 0 of 8 | Fail: every rule |
+| K2. The coach picks flush candles (long) | -$11,815 on 245 trades, profit factor 0.40, worst drop -48% | 0 of 4 | Fail: every rule |
+| K3. The coach, any minute (long) | -$14,414, profit factor 0.85, worst drop -66% | 0 of 4 | Fail: only the random-entry rule passes |
+| K4. The coach, short | +$10,868, profit factor 1.12, worst drop -37% | 2 of 4 | Fail: rules 1, 3 and 6 |
+| K5. The waiting bid (long) | -$25,000, profit factor 0.47 | 0 of 8 | Fail: only the random-entry rule passes |
+| K6. The coach places the bids (long) | +$1,537 on 79 trades, profit factor 1.79 | 4 of 8 | Fail: rules 1 (t 2.3, 2.5 needed), 2 and 3 |
+
+- A dry run of K1 on the data up to November 2022, only meant to catch crashes, showed part of its result before the full run. The rules were committed before it, and nothing in the test was changed after it.
+- `his_rules.py` then shows what each of his rules did to the flush candle, one at a time (`results/his_rules.txt`). It describes the past and picks nothing. The two rules about the tape were added after that dry run, but were fixed before their own results were seen.
+- K3 to K6 are the runs after the fix for late reports. The first runs of K3, K5 and K6 are void, and K6's is kept in `results/void_k6_first_run.txt`.
+- **What it says about buying:** K3's model does tell better moments from worse ones (it beats 99% of random entries), but even its best moments lose money after costs. Buying at a random minute loses far more. K2's model is the same: it can spot the worst flush candles, but its best 2% still lose.
+- **What it says about shorting:** K4's scores are right about the extremes and wrong about the middle. Round 4 follows from that, and it was written down as hindsight.
 
 # Round 4: the model's best shorts, made as real as free data allows
 
@@ -283,9 +300,9 @@ reported and nothing is changed after it. The old project looked at small caps i
 
 **Before the final test was opened** (December 28, 2026)
 - All seven rules passed. The version with the best Sharpe is the top 2% of scores, last entry before 11:00, cover at 2R. Its walk-forward profit factor is 1.50, with real prices it is 1.71 over all seven years.
-- An extra check that wasn't a rule: 53 of its 54 profit targets really traded at least a cent past the target on an exchange.
+- An extra check that wasn't a rule: 53 of its 54 profit targets really traded at least a cent past the target on an exchange (in the final test 12 of 13, `results/f1_targets.txt`).
 - The first run used borrow lists with 572 days missing, because the website sometimes answers with a page instead of the file. It was thrown away unread. All 2,258 days are there now, and round 4 refuses to run without them.
-- The rule and the model were frozen and committed first (`paper_small.json`). For 2024 the paper account's own code makes the same 76 trades as the test, to the cent (`same_trades.py`).
+- The rule and the model were frozen and committed first (`paper_small.json`). For 2024 the paper account's own code makes the same 76 trades as the test, to the cent (`same_trades.py`, `results/same_2024.txt`).
 - K1 and K2 are still waiting for their data. Their rules were fixed before any of this and won't change. If one of them passes on 2016-2024, its best version also runs once on 2025-2026.
 - Also reported for the final test: real fills (rule 7), double costs, and borrow fees of 5% and 10%.
 
@@ -294,4 +311,25 @@ reported and nothing is changed after it. The old project looked at small caps i
 - At the prices really paid: +$2,069 (+8.3%), profit factor 1.38. At double costs: +$666. With a borrow fee of 5% a trade: +$1,568, with 10%: -$828. Output: `results/final_f1_checks.txt`.
 - 2025 made 11.0%, 2026 lost 0.5%. The likely range for the true total is -0.9% to +20.7%, so this is encouraging, not proof.
 - Nothing was changed after it. The rule, the model and the pass marks for paper trading are the ones frozen before.
-- The live version was checked against it, on days rebuilt from scratch the way the paper account does it: `results/live_check.txt`.
+
+**Checking the live version against it, before the first paper trade** (December 28, 2026)
+- Whole days of 2026 were rebuilt from scratch the way the paper account does it, and compared with the test trade by trade and fact by fact. August 18 came out different, with two trades instead of three. Two causes:
+- **The live bot knew more than the tested one.** It looked each ticker up in the SEC's list and found nearly every company. The test had gone by company names and found about 7 in 10 (64% in 2026), so its model never saw any filings for the rest.
+  Fixed on the live side: the paper account now uses the test's own company list (`paper_small_companies.csv`) and takes share counts from the same SEC tables. The rule, the model and the test weren't touched.
+- **Did those gaps hide a peek at the future?** No (`results/company_links.txt`). Companies that still exist and companies that are gone were found about equally often (75% and 74% in 2020, 73% and 75% in 2024), and in 2018-2024 the rule made the same on found
+  ones (+0.14% of the account a trade) as on missing ones (+0.15%).
+- **After a change of ticker, a company is in the test's list twice for a while**, about 2% of the big gainers. No trade was booked twice, but it nudges two facts, how many stocks are running and how well the last gainers held up. A live run sees every company once.
+  Counted that way, the final test makes **+10.0% on 83 trades** instead of +10.4% on 85, and 75 of the 85 trades are the same (`replay.py --once`, `results/final_f1_once.txt`). This was a second look at 2025-2026, but nothing was chosen with it.
+- **A stock that vanishes overnight.** ORIS was one of June 23's big gainers and was gone from the market the next day. The test counts it among "yesterday's gainers". The live bot asked only for tickers that still exist, missed it, and that
+  changed a trade on June 24 and on June 29. Each evening the paper account now writes down that day's gainers, and on the days after, the longer of the two lists counts. It starts from the test's own last ten sessions (`paper_small_evenings.json`).
+- **The 0.5% risk limit is now a hard cap.** In the final test's books 13 of the 85 trades risked a hair more than 0.5% of what the account had at that moment (0.506% at most): the stop is rounded up to a whole cent after the size is
+  worked out, and a trade after a loss was still sized on the morning's account. The paper account now rounds the shares down until it fits. That can only make a trade smaller. The final test keeps its 85 trades and ends 43 cents higher.
+  The pass/fail report measured this rule with the wrong account value and would have failed a healthy bot. It's fixed, and the limit itself didn't move.
+- **The trades were worked out a second time** by separate, simpler code written straight from these rules (`check_f1.py`, `results/check_f1.txt`): 6,834 trades of all 12 versions and the 85 of the final test. Entry, stop, exit and result are
+  the same every time, none of the stocks was on the no-borrow list, and with any one rule broken on purpose the check reports differences. `check_k1.py` does the same for the flush candle (`results/check_k1.txt`).
+- The paper account builds its own data every evening. 24 days of 2026 were rebuilt that way from fresh downloads, 18 with trades and 6 without, and **all 24 gave the test's trades** (`python3 same_trades.py live DAY ...`, [output](results/live_check.txt)). On 4 of them a few of the model's facts were slightly off, because some companies changed their ticker during the year. That changed no trade.
+
+**The first paper session** (December 28, 2026)
+- The first try, at 4:20 PM New York time, was refused. A request for "today" reaches into the last 15 minutes, and the free data plan doesn't sell those. Nothing was booked. Requests on the day itself now end 16 minutes earlier, and the second try went through.
+- 23 big gainers, 8 of them inside the rule's limits before 11:00. The best score was +5.56% (COOT at 9:40), and a trade needs +11.00%, so there was no trade. The refused try counts as a day with data errors in the pass/fail rules.
+- Six minutes later the day's open, high, low and close were the same for all 23 stocks. Only the volume grows with trades after the close, and no entry or exit uses that.

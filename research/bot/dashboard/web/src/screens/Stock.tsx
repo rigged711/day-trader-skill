@@ -6,17 +6,20 @@ import { CandleChart, FAST, SLOW, VWAP } from "../ui/CandleChart";
 import { Back, Down, Up } from "../ui/icons";
 
 const TFS = ["1m", "5m", "15m", "1D"] as const;
+const REACH_SMALL = "8:00 to 16:00 on ";
 const REACH: Record<Tf, string> = { "1m": "2 sessions", "5m": "5 sessions", "15m": "10 sessions", "1D": "6 months" };
 
 export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; tf: string | null; mark: string | null }) {
   const [tf, setTf] = useState<Tf>(TFS.find((x) => x === asked) ?? "5m");
   const [picked, setPicked] = useState<string | null>(mark);
   useEffect(() => { if (asked) setTf(TFS.find((x) => x === asked) ?? "5m"); setPicked(mark); }, [asked, mark, sym]);
-  const known = s.symbols.includes(sym);
-  const q = usePoll<Quote>(known ? `/api/stock/${sym}` : null, 5000);
-  const c = usePoll<Chart>(!known ? null : `/api/chart/${sym}?tf=${tf}&book=${encodeURIComponent(s.book)}`, s.source === "demo" ? 4000 : 20000);
+  const small = s.kind === "small", trade = small && mark ? `&trade=${encodeURIComponent(mark)}` : "";      // a small cap opens on the day of the trade that was tapped
+  const known = small ? s.closed.some((t) => t.symbol === sym) : s.symbols.includes(sym);
+  const q = usePoll<Quote>(known ? `/api/stock/${sym}?book=${encodeURIComponent(s.book)}${trade}` : null, small ? 60000 : 5000);
+  const c = usePoll<Chart>(!known ? null : `/api/chart/${sym}?tf=${tf}&book=${encodeURIComponent(s.book)}${trade}`, s.source === "demo" ? 4000 : small ? 60000 : 20000);
   const d = q.data, marks = c.data ? [...c.data.marks].reverse() : [], held = s.positions.find((p) => p.symbol === sym);
-  if (!known) return <Empty title={`${sym} isn't one of the bot's stocks`}>It only trades {s.symbols.join(" and ")}.</Empty>;
+  if (small && !s.closed.length) return <Empty title="No charts yet">After the first trade, the stock's chart shows up here with the buy and the sell marked.</Empty>;
+  if (!known) return <Empty title={`${sym} isn't one of the bot's stocks`}>{small ? "It hasn't traded that one." : `It only trades ${s.symbols.join(" and ")}.`}</Empty>;
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-10">
       <section aria-label="Quote" className="lg:col-start-1">
@@ -44,7 +47,7 @@ export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; t
       </section>
 
       <section aria-label="Chart" className="mt-5 lg:col-start-1">
-        <Segments items={TFS} value={tf} onChange={(x) => { setTf(x); setPicked(null); }} label="Bar size" />
+        <Segments items={small ? TFS.slice(0, 3) : TFS} value={tf} onChange={(x) => { setTf(x); setPicked(null); }} label="Bar size" />
         <div className="mt-3 h-[400px] lg:h-[520px]">
           {c.data ? (c.data.bars.length ? <CandleChart data={c.data} picked={picked} onPick={setPicked} /> : <Empty title="No bars">There were no trades in the sessions shown.</Empty>) : c.error ? <Failed error={c.error} retry={c.reload} /> : <Bone className="h-full" />}
         </div>
@@ -64,7 +67,7 @@ export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; t
             <p className="num mt-0.5 text-sm text-soft">Stop at {price(held.stop)}, which would lose about {money(held.risk)}.</p></div>
         )}
         <h2 id="trades" className="text-base font-bold">Bot trades on this chart{s.books.length > 1 && <span className="font-normal text-soft"> ({s.book})</span>}</h2>
-        <p className="text-sm text-soft">Last {REACH[tf]}. Tap one to find it on the chart.</p>
+        <p className="text-sm text-soft">{small ? REACH_SMALL + (c.data?.day ? shortDay(c.data.day) : "the day it traded") : `Last ${REACH[tf]}`}. Tap one to find it on the chart.</p>
         {c.data ? (marks.length ? (
           <ol className="mt-2 max-h-[560px] overflow-y-auto">
             {marks.map((m) => (

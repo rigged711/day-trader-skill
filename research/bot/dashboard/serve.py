@@ -1,6 +1,7 @@
 """Breakwater: a dashboard for the paper bot. Pretend money only; there is no order code here and no broker login.
 
-  python3 serve.py                open http://127.0.0.1:8750 on this computer
+  python3 serve.py                open http://127.0.0.1:8750 on this computer: the small-cap account, or the index account if only that one has run
+  python3 serve.py --index        the index account (paper.py)
   python3 serve.py --demo         made-up sample data, always labeled DEMO DATA
   python3 serve.py --lan          also show the page (read only) to phones on your Wi-Fi
 
@@ -21,11 +22,13 @@ CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; 
 
 
 class Source:
-    """The bot's folder when it has data, otherwise the demo. Checked on every request, so the demo gives way the moment the bot has run."""
-    def __init__(self, state_dir, cfg, force_demo=False): self.dir, self.cfg, self.force, self.market, self._demo, self.lock = os.path.abspath(os.path.expanduser(state_dir)), cfg, force_demo, D.Market(), None, threading.Lock()
+    """The bot's folder when it has data, otherwise the demo. Checked on every request, so the demo gives way the moment the bot has run. small: (folder, config) of the small-cap account, shown first when it has data."""
+    def __init__(self, state_dir, cfg, force_demo=False, small=None):
+        self.small = (os.path.abspath(os.path.expanduser(small[0])), small[1]) if small else None; self.saved = D.SavedDays(self.small[0]) if small else None; self.dir, self.cfg, self.force, self.market, self._demo, self.lock = os.path.abspath(os.path.expanduser(state_dir)), cfg, force_demo, D.Market(), None, threading.Lock()
 
     def now(self):
         """(name, folder, config, prices)"""
+        if not self.force and self.small and D.has_data(self.small[0]): return "bot", self.small[0], self.small[1], self.saved
         if not self.force and D.has_data(self.dir): return "bot", self.dir, self.cfg, self.market
         with self.lock:
             if self._demo is None: self._demo = M.Demo(self.cfg).start()
@@ -79,6 +82,7 @@ class Read(Base):
         m = re.fullmatch(r"(stock|chart)/([A-Z][A-Z0-9.]{0,9})", path)
         if m:
             sym = m.group(2)
+            if D.is_small(cfg): return D.small_stock(d, mkt, sym, q.get("trade")) if m.group(1) == "stock" else D.small_chart(d, mkt, sym, q.get("tf", "5m"), q.get("trade"))
             if sym not in {b["symbol"] for b in cfg["books"]}: raise LookupError("The bot doesn't trade %s." % sym)
             if m.group(1) == "stock": return D.stock(mkt, sym)
             if q.get("tf", "5m") not in (*D.TF, "1D"): raise LookupError("no such timeframe")
@@ -137,9 +141,16 @@ def lan_address():
     finally: s.close()
 
 
+def pick(state=None, index=False, demo=False):
+    """Which books to show: the folder asked for, else the small-cap account, else the index account, else the demo."""
+    import paper_small as PS
+    small = PS.load_config() if os.path.exists(PS.CONFIG) else None; its_small = state and "small" in (D.read_json(os.path.join(os.path.expanduser(state), "state.json")) or {}).get("books", {})
+    return Source(state or "~/momentum_paper", D.paper.load_config(), demo, (state or "~/momentum_small", small) if small and not index and (its_small or not state) else None)
+
+
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("--state", default="~/momentum_paper", help="the bot's folder"); ap.add_argument("--demo", action="store_true"); ap.add_argument("--lan", action="store_true"); ap.add_argument("--port", type=int, default=PORT)
-    ap.add_argument("--dev", action="store_true", help="also accept the page from the Vite dev server"); a = ap.parse_args(); src = Source(a.state, D.paper.load_config(), a.demo)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("--state", help="another bot folder"); ap.add_argument("--index", action="store_true", help="the index account instead of the small-cap one"); ap.add_argument("--demo", action="store_true"); ap.add_argument("--lan", action="store_true"); ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--dev", action="store_true", help="also accept the page from the Vite dev server"); a = ap.parse_args(); src = pick(a.state, a.index, a.demo)
     r, c = servers(src, a.port, a.port + 1, a.lan, ("http://127.0.0.1:5173", "http://localhost:5173") if a.dev else ()); threading.Thread(target=c.serve_forever, daemon=True).start()
     print("Breakwater, paper trading only: http://127.0.0.1:%d" % r.server_port); print("Showing %s" % ("made-up DEMO DATA" + ("" if a.demo else ", because the bot has no data in %s yet" % src.dir) if src.now()[0] == "demo" else "the bot's books in " + src.dir))
     if a.lan: print("On your phone (same Wi-Fi, read only): http://%s:%d" % (lan_address(), r.server_port))

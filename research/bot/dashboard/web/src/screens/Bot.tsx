@@ -25,10 +25,11 @@ export function Bot({ s, reload, offline }: { s: BotState; reload: () => void; o
         <h1 id="status" className="flex items-center gap-3 text-[34px] font-bold leading-tight tracking-[-0.01em]"><StatusDot code={st.code} live={!offline} />{st.label}</h1>
         <p className="mt-1 text-[15px] leading-relaxed text-soft">{st.reason}</p>
         <dl className="mt-4 divide-y divide-line border-y border-line">
-          <Row label="Last report from the bot">{s.beat === null ? "None yet" : <>{age !== null && age < 86400 ? nyClock(s.beat * 1000) : ""} <span className="text-soft">{ago(age ?? 0)}</span></>}</Row>
+          <Row label={s.kind === "small" ? "Last run" : "Last report from the bot"}>{s.beat === null ? "None yet" : <>{age !== null && age < 86400 ? nyClock(s.beat * 1000) : ""} <span className="text-soft">{ago(age ?? 0)}</span></>}</Row>
           <Row label="Prices up to">{s.data_day && s.data_time ? `${shortDay(s.data_day)}, ${s.data_time} ET` : "None yet"}</Row>
-          <Row label="Trades">{s.rule.symbol}, {s.rule.sides === "long" ? "buys only" : "buys and shorts"}, every {every(s.rule.every)}</Row>
+          {s.rule.text === undefined && <Row label="Trades">{s.rule.symbol}, {s.rule.sides === "long" ? "buys only" : "buys and shorts"}, every {every(s.rule.every)}</Row>}
         </dl>
+        {s.rule.text && <><h2 className="mt-8 text-base font-bold">What it trades</h2><p className="mt-1 text-sm leading-relaxed text-soft">{s.rule.text}</p></>}
 
         <h2 className="mt-8 text-base font-bold">Daily loss limit</h2>
         <p className="num mt-1 text-sm text-soft">{L.lost > 0 ? <><span className="font-semibold text-ink">{money(L.lost)}</span> of {money(L.limit)} used</> : <>Nothing lost today. The limit is {money(L.limit)}.</>}</p>
@@ -41,7 +42,7 @@ export function Bot({ s, reload, offline }: { s: BotState; reload: () => void; o
       <section aria-labelledby="controls" className="mt-9 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-1">
         <h2 id="controls" className="text-base font-bold">Controls</h2>
         {!s.controls.allowed && <div className="mt-3"><Notice kind="info">Controls only work on the computer running the bot. This page is read-only here.</Notice></div>}
-        {s.controls.allowed && !st.alive && <div className="mt-3"><Notice kind="info">The bot isn't running. Whatever you set here applies when it starts.</Notice></div>}
+        {s.controls.allowed && !st.alive && s.kind !== "small" && <div className="mt-3"><Notice kind="info">The bot isn't running. Whatever you set here applies when it starts.</Notice></div>}
         <button disabled={locked} onClick={() => act(st.paused ? "resume" : "pause")} className="mt-4 flex min-h-15 w-full items-center justify-center gap-2.5 rounded-2xl bg-foam px-4 font-display text-base font-bold text-navy transition-colors hover:bg-ink disabled:opacity-45 disabled:hover:bg-foam">
           {st.paused ? <Play /> : <Pause />}{st.paused ? "Resume trading" : "Pause new trades"}
         </button>

@@ -18,7 +18,7 @@ export function App() {
   const r = useRoute();
   const [book, setBook] = useState<string | null>(null);
   const { data: s, error, at, reload } = usePoll<BotState>("/api/state" + (book ? `?book=${encodeURIComponent(book)}` : ""), 4000);
-  const main = s?.waiting?.symbol ?? s?.rule.symbol ?? "QQQ", label = s && sourceLabel(s);
+  const main = s?.kind === "small" ? s.symbols[0] ?? "" : s?.waiting?.symbol ?? s?.rule.symbol ?? "QQQ", label = s && sourceLabel(s);
   const nav = [["home", "#home", "Home", <HomeIcon key="h" />], ["stock", `#stock-${main}`, "Chart", <ChartIcon key="c" />], ["bot", "#bot", "Bot", <BotIcon key="b" />]] as const;
   let screen: ReactNode;
   if (s) screen = r.screen === "bot" ? <Bot s={s} reload={reload} offline={!!error} /> : r.screen === "stock" ? <Stock key={(r.sym || main) + s.source} s={s} sym={r.sym || main} tf={r.tf} mark={r.mark} /> : <Home key={s.book + s.source} s={s} live={!error && !s.status.stale} />;

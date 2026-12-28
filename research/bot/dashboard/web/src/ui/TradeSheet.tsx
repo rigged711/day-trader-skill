@@ -9,7 +9,7 @@ export type Detail = { kind: "closed"; t: Closed } | { kind: "open"; p: Position
 /** The bars to open the chart on so that this trade is in view: 5-minute bars reach back 5 sessions, 15-minute ones 10. */
 const frame = (day: string, newest: string) => { const d = (Date.parse(newest) - Date.parse(day)) / 864e5; return d <= 4 ? "5m" : d <= 11 ? "15m" : "1D"; };
 
-export function TradeSheet({ detail, newest, onClose }: { detail: Detail | null; newest: string; onClose: () => void }) {
+export function TradeSheet({ detail, newest, small, onClose }: { detail: Detail | null; newest: string; small: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current!; if (detail && !d.open) d.showModal(); if (!detail && d.open) d.close(); }, [detail]);
   let body: ReactNode = null;
@@ -29,7 +29,7 @@ export function TradeSheet({ detail, newest, onClose }: { detail: Detail | null;
           {detail.kind === "closed" ? <><Row label={`Out, ${detail.t.exit_time} ET`}>{price(detail.t.exit)}</Row><Row label="Stop">{price(x.stop)}</Row><Row label="Fees and slippage">{money(detail.t.costs)}</Row></>
             : <><Row label="Price now">{detail.p.price === null ? "Not known" : price(detail.p.price)}</Row><Row label="Stop">{price(x.stop)}</Row><Row label="Loss if stopped">{money(detail.p.risk)}</Row></>}
         </dl>
-        <a href={`#stock-${x.symbol}-${frame(x.day, newest)}-${encodeURIComponent(id)}`} onClick={onClose} className="mt-5 grid min-h-13 place-items-center rounded-2xl bg-foam font-display font-bold text-navy transition-colors hover:bg-ink">See it on the chart</a>
+        <a href={`#stock-${x.symbol}-${small ? "1m" : frame(x.day, newest)}-${encodeURIComponent(id)}`} onClick={onClose} className="mt-5 grid min-h-13 place-items-center rounded-2xl bg-foam font-display font-bold text-navy transition-colors hover:bg-ink">See it on the chart</a>
       </>
     );
   }

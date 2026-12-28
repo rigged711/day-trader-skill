@@ -8,7 +8,7 @@
 Why after the close: full-market prices are free 15 minutes late, not live. So the bot takes the finished day, walks through it minute by minute, lets the rule see only what was public at that minute,
 and books each trade at the price it would have got, spread and slippage included. Same code as the backtest, on days nobody has seen when the rule was frozen (paper_small.json).
 Books and logs live in --state (default ~/momentum_small): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json."""
-import argparse, csv, datetime, hashlib, json, os, pickle, sys
+import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
 import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, run_round3 as R
 
@@ -71,10 +71,12 @@ def book_day(tr, d, day, log, T):
                          exit_time=hm(t["x"]), exit="%.4f" % t["px"], why_out=why, costs="%.2f" % max(gross - pnl, 0), pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / start), equity_after="%.2f" % b.s["equity"], config=tr.cfg["id"]))
         tr.note(b, None, "trade", "%s %s %d %s at %.2f, out at %s at %.2f (%s), P&L $%.2f" % (hm(t["k"]), "BUY" if t["side"] > 0 else "SHORT", n, t["s"], t["e"], hm(t["x"]), t["px"], why, pnl))
     for r in rows: tr.trade(r)
+    first = min((r["entry_time"] for r in rows), default="09:30")
     p = os.path.join(tr.dir, "equity.csv"); new = not os.path.exists(p); eq = start
     with open(p, "a", newline="") as f:
         w = csv.writer(f)
         if new: w.writerow(["day", "time", "book", "value"])
+        w.writerow([d, min(first, "09:30"), BOOK, "%.2f" % start])
         for r in sorted(rows, key=lambda r: r["exit_time"]): eq += float(r["pnl"]); w.writerow([d, r["exit_time"], BOOK, "%.2f" % eq])
         w.writerow([d, hm(330 + cal.close_minute(d)), BOOK, "%.2f" % eq])
     tr.st["last_day"] = d; tr.st["started"] = tr.st["started"] or d; tr.save(); tr.note(b, None, "day done", "%d trades, equity $%.2f (%+.2f%% on the day)" % (len(rows), b.s["equity"], 100 * (b.s["equity"] / start - 1)))
@@ -98,6 +100,7 @@ def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=pri
     if any(os.path.exists(os.path.join(tr.dir, f)) for f in ("KILL", "PAUSE")): out("Paused: nothing is traded until paper_small.py resume."); return tr
     todo = due(tr.st["last_day"], clock())
     if not todo: out("Nothing to do: no finished session since %s. Today's can run from 16:20 New York time." % (tr.st["last_day"] or "the start"))
+    tr.st["ran"] = time.time(); tr.save()
     for d in todo:
         for a in range(MAX_ERRORS):
             try: x = build(d); break

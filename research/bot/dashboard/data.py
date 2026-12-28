@@ -4,7 +4,9 @@
   trades.csv      every closed trade, its costs and both reasons
   decisions.jsonl every check the bot made
   equity.csv      account value every 5 minutes
-  heartbeat.json  what the bot saw on its last pass"""
+  heartbeat.json  what the bot saw on its last pass
+
+The small-cap account (paper_small.py) writes the same files plus days/, the candles of each day it booked. It runs once a day after the close, so it never shows an open trade."""
 import calendar, csv, datetime, json, os, sys, threading, time
 import numpy as np
 
@@ -86,8 +88,8 @@ def state(d, cfg, book=None, now=None, source="bot"):
     band = view.get("bands", {}).get(book); wait = None
     if band and view.get("price"):
         wait = dict(symbol=sym, low=band[0], high=band[1], price=view["price"], vwap=view["vwap"], sides=conf["sides"], every=conf["every"], next=(hb or {}).get("next_check", {}).get(book), day=view["day"], time=view["time"], holding=p and ("long" if p["side"] > 0 else "short"))
-    return dict(source="replay" if replay else source, now=now, book=book, books=[dict(name=b["name"], symbol=b["symbol"]) for b in cfg["books"] if b["name"] in names], symbols=sorted({b["symbol"] for b in cfg["books"]} | {t["symbol"] for t in T}),
-                rule=dict(symbol=sym, sides=conf["sides"], every=conf["every"]), started=S["started"], day=day, data_time=(hb or {}).get("time"), data_day=(hb or {}).get("day"), beat=(hb or {}).get("beat"),
+    out = dict(source="replay" if replay else source, now=now, book=book, books=[dict(name=b["name"], symbol=b["symbol"]) for b in cfg["books"] if b["name"] in names], symbols=sorted({b["symbol"] for b in cfg["books"]} | {t["symbol"] for t in T}),
+                rule=dict(symbol=sym, sides=conf.get("sides", "long"), every=conf.get("every", 0)), started=S["started"], day=day, data_time=(hb or {}).get("time"), data_day=(hb or {}).get("day"), beat=(hb or {}).get("beat"),
                 status=dict(code=code, label=label, reason=reason, stale=stale, paused=os.path.exists(os.path.join(d, "PAUSE")), killed=os.path.exists(os.path.join(d, "KILL")), alive=source == "demo" or alive(d)),
                 account=dict(value=acct, start=cfg["account"], day_open=start, change=acct - start, change_pct=100 * (acct / start - 1), cash=cash, buying_power=max(0.0, s["equity"] - (p["shares"] * p["entry"] if p else 0)), exposure=value, exposure_pct=100 * value / acct),
                 pnl=dict(open=opn, realized_today=sum(t["pnl"] for t in today), realized_all=sum(t["pnl"] for t in T), fees_today=sum(t["costs"] for t in today), fees_all=sum(t["costs"] for t in T)),
@@ -95,6 +97,76 @@ def state(d, cfg, book=None, now=None, source="bot"):
                            avg_win=m["avg_win"] if m and m["avg_win"] == m["avg_win"] else None, avg_loss=m["avg_loss"] if m and m["avg_loss"] == m["avg_loss"] else None),
                 limit=dict(lost=lost, limit=limit, used=min(100.0, 100 * lost / limit) if limit else 0.0, pct=100 * DAY_STOP), positions=pos, orders=orders, closed=[trade_out(t) for t in reversed(T)][:200],
                 history=[dict(day=x["day"], time=x["time"], what=x["what"], msg=x["msg"], mode=x["mode"]) for x in reversed(L)][:300], waiting=wait)
+    return small_state(d, cfg, out, S, T, now) if is_small(cfg) else out
+
+
+# ---------------------------------------------------------------- the small-cap account
+def is_small(cfg): return "idea" in cfg
+
+
+def small_status(d, S, now):
+    """Up to date, or how many finished sessions still have to be booked."""
+    import paper_small as PS
+    left = PS.due(S["last_day"], datetime.datetime.fromtimestamp(now, F.ET)); n = len(left)
+    if os.path.exists(os.path.join(d, "KILL")): return "halted", "Halted", "The kill switch is on. No session is traded until it's off.", None
+    if os.path.exists(os.path.join(d, "PAUSE")): return "paused", "Paused", "No session is traded until you resume.", None
+    if not n: return "done", "Up to date", "It books each day once, from 16:20 New York time on.", None
+    return "waiting", "%d day%s to book" % (n, "" if n == 1 else "s"), "Run python3 paper_small.py run to trade the finished sessions.", "These numbers don't include the last %d sessions yet." % n if n > 1 else None
+
+
+def small_state(d, cfg, s, S, T, now):
+    """The parts of state() that differ for an account booked once a day in many stocks."""
+    code, label, reason, stale = small_status(d, S, now); recent = list(dict.fromkeys(t["symbol"] for t in reversed(T)))[:6]
+    s.update(kind="small", symbols=recent, rule=dict(symbol="", sides=cfg.get("sides", "long"), every=0, text=cfg.get("text", "")), beat=S.get("ran"), data_day=S["last_day"], data_time=paper.hm(cal.close_minute(S["last_day"])) if S["last_day"] else None, waiting=None)
+    s["status"].update(code=code, label=label, reason=reason, stale=stale, alive=True); return s
+
+
+class SavedDays:
+    """The candles of every stock on the bot's list, from its own folder. Nothing is downloaded, so the chart needs no keys."""
+    def __init__(self, d): self.dir, self.done = d, {}
+
+    def get(self, day):
+        import pickle
+        if day not in self.done:
+            p = os.path.join(self.dir, "days", day + ".pkl")
+            if not os.path.exists(p): return {}
+            with open(p, "rb") as f: self.done[day] = pickle.load(f)["X"]
+        return self.done[day]
+
+
+def small_day(d, sym, trade=None):
+    """(that stock's trades on the day asked for, the day): the day of one trade, or the last day it was traded."""
+    T = [t for t in judge.read(d)[0] if t["symbol"] == sym]
+    if not T: raise LookupError("The bot hasn't traded %s." % sym)
+    day = next((t["day"] for t in T if trade and trade.startswith(t["id"])), T[-1]["day"]); return [t for t in T if t["day"] == day], day
+
+
+def small_bars(mkt, day, sym, size=1, first=240):
+    """[(time, open, high, low, close, volume, vwap)] from 8:00 New York time on; VWAP counts from 4:00."""
+    x = mkt.get(day).get(sym)
+    if x is None: raise LookupError("The candles of %s on %s aren't saved." % (sym, day))
+    A = np.array(x["bars"], float); v = np.nan_to_num(A[:, 4]); cv, cp = np.cumsum(v), np.cumsum(np.nan_to_num(A[:, 1:4].mean(1)) * v); out = []
+    for i in range(first, len(A), size):
+        b = A[i:i + size]; b = b[~np.isnan(b[:, 3])]; j = min(i + size, len(A)) - 1
+        if len(b): out.append((chart_time(day, "%02d:%02d" % (4 + i // 60, i % 60)), float(b[0, 0]), float(b[:, 1].max()), float(b[:, 2].min()), float(b[-1, 3]), float(np.nansum(b[:, 4])), float(cp[j] / max(cv[j], 1))))
+    return out
+
+
+def small_chart(d, mkt, sym, tf, trade=None):
+    if tf not in TF: raise LookupError("no such timeframe")
+    size = TF[tf][0]; T, day = small_day(d, sym, trade); B = small_bars(mkt, day, sym, size); c = [b[4] for b in B]; times = [b[0] for b in B]; out = []
+    def at(hhmm): x = chart_time(day, hhmm); x -= x % (60 * size); return x if x in times else max([y for y in times if y <= x], default=times[0])
+    for t in T:
+        buy = t["side"] == "long"
+        for end, opens, side, px, clock, why in (("-in", True, buy, t["entry"], t["entry_time"], t["why_in"]), ("-out", False, not buy, t["exit"], t["exit_time"], t["why_out"])):
+            out.append(dict(id=t["id"] + end, time=at(clock), side="buy" if side else "sell", opens=opens, price=px, shares=t["shares"], day=day, clock=clock, why=why, pnl=None if opens else t["pnl"]))
+    return dict(symbol=sym, tf=tf, day=day, bars=[dict(zip(("time", "open", "high", "low", "close", "volume"), b)) for b in B], vwap=[dict(time=b[0], value=b[6]) for b in B], averages=[dict(label="EMA %d" % n, points=[dict(time=x, value=v) for x, v in zip(times, ema(c, n))]) for n in (9, 20)],
+                marks=sorted(out, key=lambda x: (x["time"], x["clock"], not x["opens"])), feed="All US exchanges, pre-market included, saved after the close.")
+
+
+def small_stock(d, mkt, sym, trade=None):
+    _, day = small_day(d, sym, trade); B = small_bars(mkt, day, sym, first=0); pc = float(mkt.get(day)[sym]["row"]["pc"]); c = B[-1][4]
+    return dict(symbol=sym, price=c, prev_close=pc, change=c - pc, change_pct=100 * (c / pc - 1), bid=None, ask=None, quote_age=None, high=max(b[2] for b in B), low=min(b[3] for b in B), volume=sum(b[5] for b in B), day=day, time="%02d:%02d" % (B[-1][0] % 86400 // 3600, B[-1][0] % 3600 // 60), live=False, stale=None, partial=False)
 
 
 RANGES = {"1D": (1, 1), "1W": (5, 3), "1M": (21, 12), "All": (10 ** 6, 0)}            # sessions, keep every nth 5-minute sample (0: one a day)

@@ -28,5 +28,5 @@ export const ago = (s: number) => (s < 5 ? "just now" : s < 90 ? `${Math.round(s
 export const every = (m: number) => (m === 60 ? "hour" : `${m} minutes`);
 /** The log's short reasons, spelled out. */
 export const reason = (w: string) => (w === "stop" ? "The price hit its stop" : w === "end of day" ? "Closed before the bell" : w[0].toUpperCase() + w.slice(1));
-export const LOG: Record<string, string> = { enter: "Opened", exit: "Closed", hold: "Held", "no trade": "Waited", "day done": "Day done", error: "Error", stale: "Late prices" };
+export const LOG: Record<string, string> = { enter: "Opened", exit: "Closed", hold: "Held", "no trade": "Waited", trade: "Trade", day: "The day", "day done": "Day done", error: "Error", stale: "Late prices" };
 export const NAMES: Record<string, string> = { QQQ: "Nasdaq-100 fund", SPY: "S&P 500 fund" };

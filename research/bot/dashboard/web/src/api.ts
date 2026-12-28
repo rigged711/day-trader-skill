@@ -11,8 +11,8 @@ export interface LogLine { day: string; time: string; what: string; msg: string;
 export interface Waiting { symbol: string; low: number; high: number; price: number; vwap: number; sides: "long" | "both"; every: number; next: string | null; day: string; time: string; holding: Side | null }
 
 export interface BotState {
-  source: Source; now: number; book: string; books: { name: string; symbol: string }[]; symbols: string[];
-  rule: { symbol: string; sides: "long" | "both"; every: number };
+  kind?: "small"; source: Source; now: number; book: string; books: { name: string; symbol: string }[]; symbols: string[];
+  rule: { symbol: string; sides: "long" | "short" | "both"; every: number; text?: string };
   started: string | null; day: string | null; data_time: string | null; data_day: string | null; beat: number | null;
   status: { code: StatusCode; label: string; reason: string; stale: string | null; paused: boolean; killed: boolean; alive: boolean };
   account: { value: number; start: number; day_open: number; change: number; change_pct: number; cash: number; buying_power: number; exposure: number; exposure_pct: number };
@@ -28,7 +28,7 @@ export interface Equity { range: Range; base: number; points: Point[]; change: n
 export type Tf = "1m" | "5m" | "15m" | "1D";
 export interface Bar { time: number; open: number; high: number; low: number; close: number; volume: number }
 export interface Mark { id: string; time: number; side: "buy" | "sell"; opens: boolean; price: number; shares: number; day: string; clock: string; why: string; pnl: number | null }
-export interface Chart { symbol: string; tf: Tf; bars: Bar[]; vwap: Point[]; averages: { label: string; points: Point[] }[]; marks: Mark[]; feed: string }
+export interface Chart { symbol: string; tf: Tf; day?: string; bars: Bar[]; vwap: Point[]; averages: { label: string; points: Point[] }[]; marks: Mark[]; feed: string }
 export interface Quote { symbol: string; price: number; prev_close: number | null; change: number | null; change_pct: number | null; bid: number | null; ask: number | null; quote_age: number | null; high: number; low: number; volume: number; day: string; time: string; live: boolean; stale: string | null; partial: boolean }
 
 export interface Failure { offline: boolean; message: string }

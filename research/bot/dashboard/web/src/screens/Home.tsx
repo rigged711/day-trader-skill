@@ -58,7 +58,7 @@ export function Home({ s, live }: { s: BotState; live: boolean }) {
       </aside>
 
       <Lists s={s} open={setDetail} />
-      <TradeSheet detail={detail} newest={s.data_day ?? s.day ?? ""} onClose={close} />
+      <TradeSheet detail={detail} newest={s.data_day ?? s.day ?? ""} small={s.kind === "small"} onClose={close} />
     </div>
   );
 }
@@ -95,7 +95,7 @@ function Lists({ s, open }: { s: BotState; open: (d: Detail) => void }) {
         {tab === "Positions" && (s.positions.length ? s.positions.map((p) => (
           <Item key={p.id} onClick={() => open({ kind: "open", p })} left={p.symbol} sub={`${p.side === "long" ? "Bought" : "Shorted"} ${p.shares} at ${price(p.entry)}, stop ${price(p.stop)}`}
             right={<span className={tone(p.pnl)}>{p.pnl === null ? "No price yet" : signedMoney(p.pnl)}</span>} below={p.price === null ? "" : `now ${price(p.price)}`} />
-        )) : <Empty title="No open trades">{s.waiting ? "The bot opens one when a check finds the price outside its normal range." : "Trades show up here while the bot holds them. It never holds overnight."}</Empty>)}
+        )) : <Empty title="No open trades">{s.kind === "small" ? "This account trades each day after it ends and never holds overnight, so nothing stays open here." : s.waiting ? "The bot opens one when a check finds the price outside its normal range." : "Trades show up here while the bot holds them. It never holds overnight."}</Empty>)}
         {tab === "Orders" && (s.orders.length ? s.orders.map((o) => (
           <Item key={o.id} left={`${o.kind} ${o.side}`} sub={o.note} right={`${o.shares} at ${price(o.price)}`} below={o.state === "working" ? <span className="text-warn">Working</span> : `Filled ${shortDay(o.day)}, ${o.time}`} />
         )) : <Empty title="No orders today">Pretend orders fill at once, so the only one that waits is the stop on an open trade.</Empty>)}

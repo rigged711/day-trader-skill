@@ -63,3 +63,17 @@ def test_which_days_are_due():
 
 def test_there_is_no_way_to_place_an_order():
     src = "".join(open(os.path.join(ROOT, "research", "bot", f)).read() for f in ("paper_small.py", "newday.py", "filings.py", "coach.py", "flush.py")); assert not any(w in src for w in ("paper-api", "/v2/orders", "api.alpaca", "submit_order"))
+
+
+def test_the_dashboard_shows_the_small_cap_account(cfg, tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "research", "bot", "dashboard")); import data as DD, serve  # noqa: E401
+    x = built(prints=tape(market())); d = str(tmp_path / "s"); PS.run(d, lambda _: x, at(D), quiet); c = dict(PS.load_config(), text="Buys something."); now = at(D, 18)().timestamp(); s = DD.state(d, c, now=now); T = judge.read(d)[0]
+    assert s["kind"] == "small" and s["status"]["code"] == "done" and s["rule"]["text"] == "Buys something." and not s["positions"] and s["waiting"] is None and len(s["closed"]) == len(T) and s["account"]["value"] == pytest.approx(25000 + sum(t["pnl"] for t in T), abs=0.02)
+    assert DD.state(d, c, now=at("2026-12-31", 18)().timestamp())["status"]["label"] == "2 days to book" and set(s["symbols"]) <= {t["symbol"] for t in T}; json.dumps(s, allow_nan=False)
+    e = DD.equity(d, c, "small", "1D"); assert len(e["points"]) >= 2 and e["points"][-1]["value"] == pytest.approx(s["account"]["value"], abs=0.02) and [p["time"] for p in e["points"]] == sorted(p["time"] for p in e["points"])
+    src = serve.Source(str(tmp_path / "none"), dict(books=[], account=25000), small=(d, c)); name, folder, conf, mkt = src.now(); assert name == "bot" and folder == d
+    for tf in ("1m", "5m", "15m"):
+        h = DD.small_chart(d, mkt, T[0]["symbol"], tf, T[0]["id"] + "-in"); b = {q["time"] for q in h["bars"]}; assert h["day"] == D and {T[0]["id"] + "-in", T[0]["id"] + "-out"} <= {m["id"] for m in h["marks"]} and all(m["time"] in b for m in h["marks"]) and [q["time"] for q in h["bars"]] == sorted(b); json.dumps(h, allow_nan=False)
+    q = DD.small_stock(d, mkt, T[0]["symbol"]); json.dumps(q, allow_nan=False); assert q["low"] <= q["price"] <= q["high"] and q["day"] == D and not q["live"]
+    with pytest.raises(LookupError): DD.small_chart(d, mkt, "ZZZ", "5m")
+    (tmp_path / "s" / "PAUSE").write_text("on"); assert DD.state(d, c, now=now)["status"]["code"] == "paused"

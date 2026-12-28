@@ -136,3 +136,10 @@ they were up 70%. A stock must now have really traded on the earlier days it is 
 
 **Final test:** if anything passes, the version with the best Sharpe on 2016-2024 gets one run on 2025-2026 small-cap data. That is a weaker check than round 1's,
 because the old project looked at small caps in those years. The paper test would be the real one. If nothing passes, 2025-2026 stays closed.
+
+## Round 2 result
+
+**C1 to C5 all fail.** 1 of the 44 versions made money (a $77 gain in nine years). No final test was run, so 2025-2026 small-cap data stays closed for these rules.
+Outputs: `results/c1.txt` to `results/c5.txt`, and `results/why_small.txt`.
+
+The random-entry check was fixed in this round, for both rounds: it now draws from every stock an idea was watching, not only from those that later triggered.

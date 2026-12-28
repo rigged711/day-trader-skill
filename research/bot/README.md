@@ -3,7 +3,8 @@
 Pretend money only. There is no order code and no broker login anywhere in this folder, so it can't place a real trade.
 
 **It has no proven edge.** It did well on 2016-2024 and then made only 0.6% on 2025-2026, the two years it had never seen. SPY made 29.2%.
-Run it to practice and to watch a careful bot work, not to make money.
+Run it to practice and to watch a careful bot work, not to make money. It trades an index fund because all seven small-cap ideas that were tested failed
+([REPORT.md](REPORT.md), part 5).
 
 - [REPORT.md](REPORT.md): what was broken, what was fixed, every version tested, and what could still go wrong
 - [RULES.md](RULES.md): how the paper test passes or fails
@@ -73,6 +74,8 @@ export ALPACA_HDR=file_with_the_two_key_lines BOT_DATA=folder_to_fill
 for s in ftd index daily table gappers first5 picks; do python3 data_fetch.py $s; done     # several hours, about 7 GB
 python3 run_s1.py > results/s1.txt
 for s in s2 s3 s4 s5; do python3 run_stocks.py $s > results/$s.txt; done
+python3 data_fetch.py small                                      # round 2: small caps
+for c in c1 c2 c3 c4 c5; do python3 run_small.py $c > results/$c.txt; done
 python3 limits.py > results/limits.txt
 python3 -m pytest ../../tests
 ```

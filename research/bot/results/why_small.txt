@@ -1,0 +1,8 @@
+average trade, 2019-2024 walk-forward, as a % of the money put in
+                             trades    before     costs     after  t before
+A+ long                         523    -0.73%    -1.30%    -2.02%      -2.6
+C1 afternoon breakout           997    +0.19%    -0.95%    -0.76%      +0.4
+C2 day two                      300    +0.23%    -1.11%    -0.88%      +0.4
+C3 panic bounce                 315    -1.10%    -1.14%    -2.24%      -2.2
+gapper short                    326    +7.90%    -3.91%    +3.99%      +6.5
+C4 first red day short          487    +2.18%    -3.98%    -1.79%      +4.1

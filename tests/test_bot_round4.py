@@ -50,6 +50,16 @@ def test_a_target_counts_only_when_an_exchange_traded_past_it():
     assert Q.reached([dict(px=2.0, n=i) for i in range(4)], lambda t: got[t["n"]]) == (1, 1, 2)
 
 
+def test_the_second_version_of_the_short_by_hand():
+    """Yesterday's close $2.00. From 8:00 it trades at $3.00, 10,000 shares a minute, with one spike to $3.30. Short at 9:30 for $3.00: stop $3.30 (10% away), so 5% of the account, target $2.40."""
+    import check_f1 as K, math
+    nan = float("nan"); base = [[nan] * 5] * 240 + [[3.0, 3.0, 3.0, 3.0, 10000.0]] * 480; base[300] = [3.0, 3.3, 3.0, 3.0, 10000.0]; day = lambda **c: [c.get("m%d" % i, b) for i, b in enumerate(base)]; b = K.B; cost = 2 * math.exp(b[0] + b[1] * math.log(3) + b[2] * math.log(150000)) + 0.03
+    t = K.short(day(m331=[3.1, 3.35, 3.1, 3.2, 1.0]), 2.0, 330, 715, True); assert (t["entry"], t["x"]) == (3.0, 331) and [t[k] for k in ("stop", "px", "size", "cost")] == pytest.approx([3.3, 3.333, 0.05, cost])
+    assert K.one_day([dict(t)])[0]["r"] == pytest.approx(0.05 * (1 - 3.333 / 3 - cost)); w = K.short(day(m340=[2.5, 2.5, 2.39, 2.4, 1.0]), 2.0, 330, 715, True); assert (w["x"], w["px"]) == (340, pytest.approx(2.4)) and K.short(day(m340=[2.5, 2.5, 2.395, 2.4, 1.0]), 2.0, 330, 715, True)["x"] == 715
+    assert K.short(base, 2.5, 330, 715, True) == "not up 30%" and K.short(base[:280] + base[:49] + base[329:], 2.0, 330, 715, True) == "under 500,000 shares"
+    L = K.one_day([dict(K.short(day(m350=[3.0, 3.29, 3.0, 3.1, 1.0], m351=[3.2, 3.2, 3.2, 3.2, 1.0]), 2.0, 330, 715, True), size=0.2)]); assert (L[0]["x"], L[0]["px"]) == (351, 3.2)          # 20% of the account, up 9.7%: down 2.6% with costs, so out at the next open
+
+
 def test_two_week_blocks_count_every_trade_once():
     days = ["2025-01-%02d" % d for d in range(1, 13)]; T = [dict(day=days[0], pnl=100.0), dict(day=days[9], pnl=-350.0), dict(day=days[10], pnl=495.0)]
     assert Q.blocks(T, days) == [(days[0], days[9], 2, -250.0, -1.0), (days[10], days[11], 1, 495.0, pytest.approx(2.0))] and Q.blocks([], days[:3]) == [(days[0], days[2], 0, 0.0, 0.0)]

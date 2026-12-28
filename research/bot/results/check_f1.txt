@@ -1,0 +1,2 @@
+all 12 versions, 2018-2024: 6834 trades, 0 differences, largest gap 0.0000000
+the final test, 2025-2026: 85 trades, 0 differences, largest gap 0.0000000

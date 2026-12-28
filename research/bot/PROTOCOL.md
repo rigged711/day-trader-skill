@@ -280,3 +280,11 @@ goes higher than it should. That last part is also the danger: if we can't borro
 
 **Final test:** only if all seven pass, that one version runs once on small caps from January 2025 to December 24, 2026, without December 9 to 11, through the paper account's own code (`replay.py --final`). Whatever comes out is
 reported and nothing is changed after it. The old project looked at small caps in those years, so live paper trades stay the real test.
+
+**Before the final test was opened** (December 28, 2026)
+- All seven rules passed. The version with the best Sharpe is the top 2% of scores, last entry before 11:00, cover at 2R. Its walk-forward profit factor is 1.50, with real prices it is 1.71 over all seven years.
+- An extra check that wasn't a rule: 53 of its 54 profit targets really traded at least a cent past the target on an exchange.
+- The first run used borrow lists with 572 days missing, because the website sometimes answers with a page instead of the file. It was thrown away unread. All 2,258 days are there now, and round 4 refuses to run without them.
+- The rule and the model were frozen and committed first (`paper_small.json`). For 2024 the paper account's own code makes the same 76 trades as the test, to the cent (`same_trades.py`).
+- K1 and K2 are still waiting for their data. Their rules were fixed before any of this and won't change. If one of them passes on 2016-2024, its best version also runs once on 2025-2026.
+- Also reported for the final test: real fills (rule 7), double costs, and borrow fees of 5% and 10%.

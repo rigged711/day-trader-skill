@@ -46,3 +46,24 @@ def test_real_fills_by_hand():
 
 def test_the_best_version_is_picked_by_sharpe():
     days = ["2020-01-%02d" % d for d in range(2, 12)]; flat = [dict(day=d, r=0.001 + 0.0001 * (i % 2)) for i, d in enumerate(days)]; wild = [dict(day=d, r=0.01 * (-1) ** i + 0.004) for i, d in enumerate(days)]; assert Q.best({"a": wild, "b": flat}, days) == "b"
+
+
+def test_a_stray_web_page_is_asked_again_and_never_counts_as_an_empty_list(monkeypatch):
+    import io, urllib.error
+    page, L = "<!DOCTYPE html><html>busy</html>", iter(()); monkeypatch.setattr(regsho, "PAUSE", 0.0)
+    def fake(answers):
+        A = iter(answers)
+        def urlopen(req, timeout):
+            a = next(A)
+            if a == 404: raise urllib.error.HTTPError(req.full_url, 404, "no", {}, None)
+            return io.BytesIO(a.encode())
+        monkeypatch.setattr(regsho.urllib.request, "urlopen", urlopen)
+    fake([page, page, LIST]); assert regsho.evening("2021-01-04") == {"ABCD"}
+    fake([404]); assert regsho.evening("2021-01-04") is None
+    fake([page] * 9); pytest.raises(RuntimeError, regsho.evening, "2021-01-04")
+
+
+def test_round_4_refuses_to_run_with_missing_lists(monkeypatch, tmp_path):
+    import pickle
+    monkeypatch.setattr(lab, "DATA", str(tmp_path)); monkeypatch.setattr(regsho, "PATH", str(tmp_path / "t.pkl")); monkeypatch.setattr(R, "init", lambda *a: None); monkeypatch.setattr(R, "W", {}); days = ["2020-01-%02d" % d for d in (2, 3, 6, 7, 8, 9, 10, 13)]; monkeypatch.setattr(R, "sessions", lambda: days)
+    pickle.dump(dict(D=dict(d=np.array(days), s=np.array(["A"] * 8), t=np.arange(8)), S={}), open(tmp_path / "k4_scores.pkl", "wb")); pickle.dump({}, open(tmp_path / "t.pkl", "wb")); pytest.raises(RuntimeError, Q.moments)

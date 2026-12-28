@@ -171,6 +171,13 @@ def test_his_rules_table_finds_a_rule_that_works_and_reads_the_right_facts():
     every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:16 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1
 
 
+def test_where_the_money_goes_by_hand():
+    """Signal at $5.00, paid $5.05, stop $4.90. One is stopped at $4.85 (asked $4.90): -2.0% at perfect prices, -3.96% for real. One sells at its target of $5.35: +7.0% and +5.94%."""
+    import his_rules as H
+    g = lambda day, asked, got: dict(day=day, trig=5.0, e=5.05, stop=4.90, dist=0.15 / 5.05, out={"2R": dict(sold=[(1.0, got, "", asked)], r=got / 5.05 - 1)}); perfect, err, after, stop = H.costs([g("2020-01-02", 4.90, 4.85), g("2020-01-03", 5.35, 5.35)])
+    assert perfect == pytest.approx(2.5) and after == pytest.approx(50 * (4.85 / 5.05 - 1 + 5.35 / 5.05 - 1)) and stop == pytest.approx(15 / 5.05) and err == pytest.approx(1.96 * (2 * 4.5 ** 2) ** 0.5 / 2)
+
+
 def test_a_new_ticker_keeps_the_companys_past(monkeypatch, tmp_path):
     """The stored daily facts equal the live ones (newday.py), also for a company that changed its ticker and merged its shares last year."""
     import datetime, pickle

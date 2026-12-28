@@ -2,7 +2,7 @@
 Every candle counts as one trade with K1's costs, so this describes the past. It picks nothing: 16 comparisons will always show a few that look good by luck."""
 import os, pickle
 import numpy as np
-import coach as C, lab, run_round3 as R
+import coach as C, flush as FL, lab, run_round3 as R
 
 N = {x: i for i, x in enumerate(C.NAMES + R.EXTRA)}
 
@@ -29,8 +29,18 @@ def table(G, x="2R"):
     best = np.sum([m for _, m in M[2:]], 0); out += [row("follows %d+ of the %d rules (time aside)" % (k, len(M) - 2), best >= k) for k in (8, 10, 12)]; return out
 
 
+def costs(G, x="2R"):
+    """Where the money goes: (average at perfect prices, its 95% range, average after costs, how far the stop is) in %. Perfect means bought exactly at the signal and sold exactly at the stop or target, which nobody gets."""
+    a = 100 * np.array([FL.result(g, g["out"][x]["sold"], 0) for g in G]); b = 100 * np.array([g["out"][x]["r"] for g in G]); d = {}
+    for g, v in zip(G, a): d.setdefault(g["day"], []).append(v - a.mean())
+    return a.mean(), 1.96 * float(np.sqrt(sum(sum(v) ** 2 for v in d.values()))) / len(a), b.mean(), 100 * np.mean([g["dist"] for g in G])
+
+
 def main():
     G = pickle.load(open(os.path.join(lab.DATA, "k1_signals.pkl"), "rb"))["G"]
+    for x, name in (("2R", "sell at 2R"), ("pieces", "sell in pieces")):
+        for who, L in (("every flush candle", G), ("only the leader, with support", [g for g in G if g["leader"] and g["support"]])):
+            p, e, a, s = costs(L, x); print("%-15s %-30s %6d trades: at perfect prices %+.2f%% (+/- %.2f%%), costs %.2f%%, after costs %+.2f%%. The stop is %.2f%% away, so costs eat %.0f%% of the risk" % (name, who, len(L), p, e, p - a, a, s, 100 * (p - a) / s))
     for x in ("2R", "pieces"):
         print("\n%s: %d flush candles bought back, %s to %s. Result = %% of the money put in, after costs, +/- = 95%% range\n%-52s %7s %6s %9s %7s %8s" % (dict(zip(("2R", "pieces"), ("SELL AT 2R", "SELL IN PIECES")))[x], len(G), G[0]["day"], G[-1]["day"], "", "trades", "win %", "average", "+/-", "middle"))
         for n, k, w, a, e, m in table(G, x): print("%-52s %7d %6.0f %+8.2f%% %6.2f%% %+7.2f%%" % (n, k, w, a, e, m))

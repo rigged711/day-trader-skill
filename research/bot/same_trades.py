@@ -1,21 +1,40 @@
 """Does the paper account's own code make the trades of the backtest? Runs round 4's version for one tuning year the way the paper account will (same model as the backtest had for that year) and compares trade by trade.
 
   python3 same_trades.py 2024 "top 2%" "until 11:00" 2R          needs run_round3.py k4 and run_round4.py f1 first
-  python3 same_trades.py live 2026-06-09 2026-10-01         after the final test: those days built from scratch, exactly like a new paper day, against the final test's trades (downloads, needs the data keys)"""
+  python3 same_trades.py live 2026-06-09 2026-10-01         after replay.py --once: those days built from scratch, exactly like a new paper day, against the final test's with every company counted once (downloads, needs the data keys).
+                                                            It asks for the tickers that were in use on that day, as a run on that evening would have."""
 import json, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
-import coach as C, freeze as Z, lab, paper_small as PS, replay as RP, run_round3 as R, run_round4 as R4
+import coach as C, data_fetch as F, freeze as Z, lab, paper_small as PS, replay as RP, run_round3 as R, run_round4 as R4
 warnings.simplefilter("ignore")
+
+
+def differ(a, b):
+    """{fact: how many stocks have another value for it} between two dicts {ticker: facts by minute}, for the minutes the rule trades."""
+    out = {}
+    for s in set(a) & set(b):
+        for j in np.where(~np.isclose(a[s][330:421], b[s][330:421], rtol=1e-3, atol=1e-5, equal_nan=True).all(0))[0]: out[C.NAMES[j]] = out.get(C.NAMES[j], 0) + 1
+    return dict(sorted(out.items(), key=lambda q: -q[1]))
+
+
+def then(d, now):
+    """What a run on the evening of day d would have had: {ticker in use that day: is it a fund}, and the company behind each ticker. Tickers that are gone by now get the test's company, the rest go through the paper account's own list."""
+    import newday
+    y = d[:4]; T = np.load("%s/table/%s.npy" % (F.D, y)); T = T[T["d"] == d]; U = {str(s): bool(e) for s, e in zip(T["s"], T["etf"])}; L = sorted(U); used = {s for i in range(0, len(L), 900) for s in F.bars(L[i:i + 900], "1Day", d, d, asof=d)}; U = {s: e for s, e in U.items() if s in used}; who = pickle.load(open(lab.DATA + "/sec/cik.pkl", "rb")); C = newday.companies()
+    for s in U:
+        if s not in now: C[s] = who.get((s, y)) or who.get((s, str(int(y) - 1)))
+    return U, {s: c for s, c in C.items() if c}
 
 
 def live(days):
     import newday
     if not lab.holdout_open("small caps"): raise lab.HoldoutLocked("the final test hasn't run yet")
-    cfg = PS.load_config(); P = PS.coach(cfg); final = pickle.load(open(lab.DATA + "/replay_final.pkl", "rb")); show = lambda t: "%s short %.4f at %s, out %.4f at %s, %+.4f%% of the account" % (t["s"], t["e"], PS.hm(t["k"]), t["px"], PS.hm(t["x"]), 100 * t["r"]); same = 0
+    cfg = PS.load_config(); P = PS.coach(cfg); final = pickle.load(open(lab.DATA + "/replay_once.pkl", "rb")); RP.start(2026, True, True); show = lambda t: "%s short %.4f at %s, out %.4f at %s, %+.4f%% of the account" % (t["s"], t["e"], PS.hm(t["k"]), t["px"], PS.hm(t["x"]), 100 * t["r"]); same = 0; now = newday.tickers(); facts = lambda d, day: {s: x for s, x in zip(day.names, R.facts(d, day))}
     for d in days:
-        t = time.time(); x = newday.build(d, shorts=True); day = PS.prepare(d, x); log, got = PS.signals(cfg, d, day, P); by = lambda L: sorted(show(t) for t in L); a, b = by(got), by([t for t in final if t["day"] == d]); same += a == b
-        print("%s: built in %.0f s, %s\n  %s" % (d, time.time() - t, "SAME as the final test" if a == b else "DIFFERENT, the final test had %s" % (b or "no trade"), "\n  ".join(a) or "no trade: " + log[0][2]), flush=True)
+        t = time.time(); U, C_ = then(d, now); x = newday.build(d, U, C_, shorts=True, asof=d); day = PS.prepare(d, x); log, got = PS.signals(cfg, d, day, P); A = facts(d, day); RP.one_day(d); B = facts(d, R.W["new"][d]); by = lambda L: sorted(show(t) for t in L); a, b = by(got), by([t for t in final if t["day"] == d]); same += a == b
+        print("%s: built in %.0f s, %s\n  %s" % (d, time.time() - t, "SAME as the test" if a == b else "DIFFERENT, the test had %s" % (b or "no trade"), "\n  ".join(a) or "no trade: " + log[0][2]))
+        print("  stocks: %d now, %d in the test (only now: %s; only in the test: %s). Facts that differ, and for how many of the %d stocks in both: %s" % (len(A), len(B), " ".join(sorted(set(A) - set(B))) or "none", " ".join(sorted(set(B) - set(A))) or "none", len(set(A) & set(B)), differ(A, B) or "none"), flush=True)
     print("%d of %d days are identical" % (same, len(days)))
 
 

@@ -14,7 +14,7 @@ version would get to 100 sooner, but it would need three to six times as many tr
 
 | Rule | Limit |
 |---|---|
-| Risk on one trade | Never above 0.5% of the account |
+| Risk on one trade | Never above 0.5% of the account, measured to the stop. Slippage and the borrow fee come on top: stopped trades in the final test cost 0.6% on average, 0.7% at worst. |
 | Loss in one day | Never worse than 2.2% (the 2% stop plus slippage) |
 | Trades left open | None past 15:56 New York time, or 12:56 on half days |
 | Total loss, adding up each trade's % result | Never past -11.9% |

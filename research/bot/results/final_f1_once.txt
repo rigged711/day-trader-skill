@@ -1,0 +1,7 @@
+final test                         n=   85 net $     2590 ( +10.4%,  +5.2%/yr) win 62% avg win $   144 avg loss $  -158 PF 1.51 maxDD  -6.0% Sharpe +1.19 t +1.7
+every company once                 n=   83 net $     2509 ( +10.0%,  +5.0%/yr) win 61% avg win $   147 avg loss $  -156 PF 1.50 maxDD  -5.5% Sharpe +1.18 t +1.6
+  2025                             n=   36 net $     2541 ( +10.2%, +10.2%/yr) win 75% avg win $   147 avg loss $  -159 PF 2.77 maxDD  -0.8% Sharpe +2.83 t +2.8
+  2026                             n=   47 net $      -28 (  -0.1%,  -0.1%/yr) win 51% avg win $   134 avg loss $  -141 PF 0.99 maxDD  -5.5% Sharpe +0.00 t +0.0
+the same trades: 75 of 85
+only in the final test: 2025-02-06 09:30 LIPO +0.87%, 2025-02-06 10:15 LIPO +0.04%, 2025-05-13 09:35 CNSP +0.92%, 2025-07-09 10:50 EVOK +0.06%, 2025-09-11 09:30 MOGU +0.60%, 2025-09-22 09:30 AGRI +0.37%, 2025-12-02 10:15 PLRZ -0.59%, 2026-01-20 09:30 TWG +0.59%, 2026-08-17 10:40 WETO -0.67%, 2026-09-18 09:35 TNMG +0.26%
+only with every company once: 2025-02-06 09:35 LIPO +0.39%, 2025-05-13 09:30 CNSP +0.74%, 2025-07-09 10:00 EVOK -0.59%, 2025-09-10 09:50 RBNE +0.73%, 2025-09-22 09:35 AGRI +0.55%, 2025-10-15 10:35 COOT +0.33%, 2025-12-02 10:20 PLRZ -0.59%, 2026-06-02 09:55 BJDX +0.60%

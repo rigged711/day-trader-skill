@@ -1,0 +1,21 @@
+BIG GAINERS WHOSE COMPANY THE TEST FOUND
+         gainers   found     still listed today         gone since right one, where it can be checked
+2016        1341     80%           75% of   385       82% of   956                 87% of   304
+2017        1495     82%           80% of   405       82% of  1090                 92% of   356
+2018        1584     79%           83% of   590       77% of   994                 93% of   523
+2019        1709     85%           87% of   634       84% of  1075                 91% of   569
+2020        5792     75%           75% of  2688       74% of  3104                 94% of  2140
+2021        4545     69%           70% of  1833       68% of  2712                 95% of  1398
+2022        3386     73%           70% of  1627       76% of  1759                 97% of  1246
+2023        3906     75%           72% of  1962       79% of  1944                 96% of  1545
+2024        5357     73%           73% of  3364       75% of  1993                 97% of  2606
+2025        6651     70%           70% of  4634       69% of  2017                 98% of  3418
+2026        6176     64%           63% of  5441       72% of   735                 98% of  3560
+
+ROUND 4'S BEST VERSION, 2018-2024
+  company found     341 trades, won  65%, average +0.143% of the account, sum +48.6%
+  company missing    84 trades, won  64%, average +0.146% of the account, sum +12.2%
+
+FINAL TEST, 2025-2026
+  company found      67 trades, won  58%, average +0.059% of the account, sum +4.0%
+  company missing    18 trades, won  78%, average +0.336% of the account, sum +6.1%

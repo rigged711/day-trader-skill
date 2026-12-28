@@ -28,6 +28,10 @@ def test_random_entries_come_from_the_minutes_the_rule_watched(stored):
     stored["cfg"] = dict(idea="k6", rule=[1.5, 1.0, "profit"], exit="", slip=0.0, need=0.0); assert RP.watched(D) == R.waiting((D, (1.5, "any", 1.0)))
 
 
+def test_a_company_with_two_tickers_counts_once():
+    row = lambda s, n, c=2.0: dict(s=s, o=1.0, h=3.0, l=0.9, c=c, v=5e6, n=n); assert F.twice([row("OLD", 14), row("NEW", 6), row("OTHER", 14, 2.5)]) == {"NEW"} and F.twice([row("A", 14), row("B", 14, 2.1)]) == set()
+
+
 def test_the_final_tests_books_wait_for_the_final_test(monkeypatch, tmp_path):
     monkeypatch.setattr(lab, "HOLDOUT_LOG", str(tmp_path / "none.jsonl")); pytest.raises(lab.HoldoutLocked, RP.books, str(tmp_path / "b")); assert not os.path.exists(tmp_path / "b")
 

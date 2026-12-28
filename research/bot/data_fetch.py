@@ -213,6 +213,14 @@ def stage_early(years):
 LISTS = ("gap", "gap_low", "gap_early")
 
 
+def twice(rows):
+    """Tickers that are a company's second name on this day: same open, high, low, close and volume, but a shorter history. After a change of ticker the test data has a company under both names."""
+    g = {}; out = set()
+    for r in rows: g.setdefault(tuple(round(float(r[k]), 4) for k in "ohlcv"), []).append(r)
+    for v in g.values(): out |= {str(r["s"]) for r in sorted(v, key=lambda r: -int(r["n"]))[1:]}
+    return out
+
+
 def movers(d):
     """All the day's big gainers, those that closed under $1 the day before and those that faded before the open included."""
     out = {}

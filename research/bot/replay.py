@@ -2,25 +2,38 @@
 
   python3 replay.py 2022-2024      tuning years. K1 and K5 have no model, so this must give the backtest's trades. A frozen coach has already seen these years, so its profit here means nothing.
   python3 replay.py --final        the one look at small caps from January 2025 to December 24, 2026, without December 9 to 11, 2026 (the videos' trades)
+  python3 replay.py --once         after --final: the same days with every company counted once. The test data has a company under its old and its new ticker after a change of name; a live run sees it once.
+                                   Nothing is chosen with this, it only shows how much the double names matter
   python3 replay.py --books FOLDER   after --final: the same days once more, written as books, so that dashboard/share_page.py can show every trade on its chart"""
 import os, pickle, sys, warnings
 from multiprocessing import Pool
 import numpy as np
-import data_fetch as F, lab, market_calendar as cal, paper_small as PS, regsho, run_round3 as R, run_round4 as R4
+import coach as C, data_fetch as F, lab, market_calendar as cal, paper_small as PS, regsho, run_round3 as R, run_round4 as R4
 from final_s1 import spy
 warnings.simplefilter("ignore")
 SKIP = ("2026-12-09", "2026-12-10", "2026-12-11"); LAST = "2026-12-24"; B = {}
 
 
-def start(last, final):
-    """Each worker loads the stored facts and filings, and the frozen rule."""
-    R.W.clear(); R.init(last); R.W["final"] = final; B.update({k: R.W[k] for k in ("daily", "heat", "prev", "who", "filed")}); B["cfg"] = PS.load_config(); B["P"] = PS.coach(B["cfg"])
+def start(last, final, once=False):
+    """Each worker loads the stored facts and filings, and the frozen rule. once: no company twice, in the day's list and in how the last days' gainers held up."""
+    R.W.clear(); R.init(last); R.W["final"] = final; B.update({k: R.W[k] for k in ("daily", "heat", "prev", "who", "filed")}); B["cfg"] = PS.load_config(); B["P"] = PS.coach(B["cfg"]); B["once"] = once
+    if once:
+        H = {}
+        for y in range(last - 2, last + 1):
+            H.update(pickle.load(open("%s/facts/%d.pkl" % (lab.DATA, y), "rb"))[1])
+            for d, r in F.by_day(F.all_movers(y)[1]).items():
+                if (bad := F.twice(r)): H[d] = F.held(r[[str(s) not in bad for s in r["s"]]])
+        B["heat"] = C.heat_before(H, [d for d in R.sessions(final) if d >= str(last - 2)])
     if B["cfg"].get("borrow_check"): B["lists"], B["yesterday"] = pickle.load(open(regsho.PATH, "rb")), R4.yesterday(range(2016, last + 1))
+
+
+def gainers(d):
+    X = F.movers(d); bad = F.twice([x["row"] for x in X.values()]) if B.get("once") else (); return {s: x for s, x in X.items() if s not in bad}
 
 
 def one_day(d, log=False):
     """Hand a stored day to the paper account the way newday.build does after a close, and get its trades (or the log and the trades)."""
-    M = F.movers(d); y = int(d[:4]); p = "%s/prints/%s.pkl" % (lab.DATA, d); company = lambda s: B["who"].get((s, str(y))) or B["who"].get((s, str(y - 1)))
+    M = gainers(d); y = int(d[:4]); p = "%s/prints/%s.pkl" % (lab.DATA, d); company = lambda s: B["who"].get((s, str(y))) or B["who"].get((s, str(y - 1)))
     day = PS.prepare(d, dict(day=d, X=M, daily=B["daily"].get(d, {}), heat=B["heat"][d], filed={s: B["filed"].get(company(s)) for s in M}, prints=pickle.load(open(p, "rb")) if os.path.exists(p) else None,
                              threshold=regsho.listed(B["lists"], d) if "lists" in B else None, yesterday={s: B["yesterday"][(d, s)] for s in M if (d, s) in B["yesterday"]} if "yesterday" in B else None)); out = PS.signals(B["cfg"], d, day, B["P"]); return out if log else out[1]
 
@@ -66,8 +79,19 @@ def books(folder):
     assert sorted(got) == sorted(map(key, want)), "not the final test's trades"; print("%d trades in %s, the same as in the final test. Whole shares, so the account ends at $%.2f" % (len(got), folder, tr.books[0].s["equity"]))
 
 
+def once():
+    if not lab.holdout_open("small caps"): raise lab.HoldoutLocked("the final test hasn't run yet")
+    days = [d for d in R.sessions(True) if "2025" <= d <= LAST and d not in SKIP]; F0 = pickle.load(open(lab.DATA + "/replay_final.pkl", "rb")); k = lambda t: (t["day"], t["s"], int(t["k"]))
+    with Pool(R.CPUS, start, (2026, True, True)) as P: T = [t for L in P.imap(one_day, days, chunksize=4) for t in L]
+    pickle.dump(T, open(lab.DATA + "/replay_once.pkl", "wb")); print(lab.line("final test", lab.metrics(lab.compound(F0), days))); print(lab.line("every company once", lab.metrics(lab.compound(T), days)))
+    for y in ("2025", "2026"): print(lab.line("  " + y, lab.metrics(lab.compound([t for t in T if t["day"][:4] == y]), [d for d in days if d[:4] == y])))
+    A, B_ = {k(t): t for t in T}, {k(t): t for t in F0}; print("the same trades: %d of %d" % (len(set(A) & set(B_)), len(B_)))
+    for name, x, O in (("only in the final test", set(B_) - set(A), B_), ("only with every company once", set(A) - set(B_), A)): print("%s: %s" % (name, ", ".join("%s %s %s %+.2f%%" % (d, PS.hm(m), s, 100 * O[(d, s, m)]["r"]) for d, s, m in sorted(x)) or "none"))
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--books": return books(sys.argv[2])
+    if sys.argv[1:] == ["--once"]: return once()
     if len(sys.argv) != 2: sys.exit(__doc__)
     cfg = PS.load_config(); final = sys.argv[1] == "--final"
     if final: lab.open_holdout("%s, config %s" % (cfg["idea"], cfg["id"]), "small caps, flush candle" if cfg["idea"] in ("k1", "k2") else "small caps"); y0, y1 = 2025, 2026          # one look each, as PROTOCOL.md says

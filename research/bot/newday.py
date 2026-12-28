@@ -28,14 +28,28 @@ def daily(syms, d0, d1, adj, **kw):
     return out
 
 
-def shares_now(s, d, ciks, f_of):
-    """Shares outstanding on the last cover page filed at least 10 days before d, adjusted for splits since. NaN when unknown."""
-    if s not in ciks: return np.nan
-    b = SH.web("https://data.sec.gov/api/xbrl/companyconcept/CIK%010d/dei/EntityCommonStockSharesOutstanding.json" % ciks[s])
-    if not b: return np.nan
-    day = datetime.date.fromisoformat(d); rep = {x["end"]: x["val"] for x in json.loads(b)["units"].get("shares", [])}; past = [e for e in rep if e <= (day - datetime.timedelta(days=10)).isoformat()]
+def covers(d):
+    """{company: {date on the cover page: shares outstanding}} from the SEC's quarterly tables, the source the test used. They hold one report a quarter for each company, so a few newer reports are missing, as in the test."""
+    out = {}; n = int(d[:4]) * 4 + (int(d[5:7]) - 1) // 3
+    for k in range(n - 5, n + 1):
+        b = SH.web("https://data.sec.gov/api/xbrl/frames/dei/EntityCommonStockSharesOutstanding/shares/CY%dQ%dI.json" % (k // 4, k % 4 + 1))
+        for r in json.loads(b)["data"] if b else []: out.setdefault(r["cik"], {})[r["end"]] = r["val"]
+    if len(out) < 1000: raise RuntimeError("the SEC's tables of shares outstanding look wrong: only %d companies" % len(out))
+    return out
+
+
+def shares_now(rep, d, f_of):
+    """Shares outstanding on the last cover page dated at least 10 days before d, adjusted for splits since. NaN when unknown."""
+    day = datetime.date.fromisoformat(d); past = [e for e in rep or () if e <= (day - datetime.timedelta(days=10)).isoformat()]
     if not past or (day - datetime.date.fromisoformat(max(past))).days > 400: return np.nan
     q = f_of(max(past)); return rep[max(past)] * f_of(d) / q if q else np.nan
+
+
+def companies(now=None, table=None):
+    """{ticker: the SEC's company number}, as in the test. The test went by company names and found about 7 in 10, so a stock it couldn't place stays unknown here too (paper_small_companies.csv).
+    Only tickers that are newer than that list are looked up in the SEC's own."""
+    now = now or {x["ticker"]: x["cik_str"] for x in json.loads(SH.web("https://www.sec.gov/files/company_tickers.json")).values()}; test = dict(ln.split(",") for ln in open(table or SH.COMPANIES).read().split()[1:])
+    return {**{s: c for s, c in now.items() if s not in test}, **{s: int(c) for s, c in test.items() if c}}
 
 
 def build(d, universe=None, ciks=None, tape=False, shorts=False, **kw):
@@ -51,10 +65,10 @@ def build(d, universe=None, ciks=None, tape=False, shorts=False, **kw):
     M = {str(r["s"]): r for r in now[F.mover_mask(now)]}; M.update(early(d, now, **kw)); X = {}
     if M: X = {s: dict(row=M[s], bars=F.grid(b, 4, 720)) for s, b in F.bars(sorted(M), "1Min", F.utc(d, 4, 0), F.utc(d, 15, 59), **kw).items()}
     H = daily(list(X), (day - datetime.timedelta(days=400)).isoformat(), d, "split", **kw) if X else {}; HR = daily(list(X), (day - datetime.timedelta(days=400)).isoformat(), d, "raw", **kw) if X else {}
-    ciks = ciks if ciks is not None else {x["ticker"]: x["cik_str"] for x in json.loads(SH.web("https://www.sec.gov/files/company_tickers.json")).values()}; facts = {}
+    ciks = companies() if ciks is None else ciks; reports = covers(d) if X else {}; facts = {}
     for s, x in X.items():
         fac = {a[0]: a[4] / r[4] for a, r in zip(H[s], HR[s]) if r[4]}; f_of = lambda e: ([fac[k] for k in sorted(fac) if k <= e][-1:] or [fac[min(fac)]])[0]
-        f = float(x["row"]["f"]); facts[s] = F.chart(H[s], d, f) + (shares_now(s, d, ciks, f_of), F.merged(sorted(fac.items()), d, f))
+        f = float(x["row"]["f"]); facts[s] = F.chart(H[s], d, f) + (shares_now(reports.get(ciks.get(s)), d, f_of), F.merged(sorted(fac.items()), d, f))
     P = None
     if tape:
         day = FL.Day(d, X); P = {}

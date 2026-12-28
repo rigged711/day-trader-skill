@@ -1,6 +1,6 @@
 # Every version tested
 
-15 ideas, 150 versions, 52 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
+17 ideas, 162 versions, 52 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
 
 These are the tuning years, where every version was tried, so the best ones look better than they are. What counts is in [REPORT.md](REPORT.md).
 Made by `python3 versions.py` from the saved outputs.
@@ -175,9 +175,27 @@ Made by `python3 versions.py` from the saved outputs.
 
 ## Round 3: Momentum's way, small caps, 2018-2024 (K1 from 2016)
 
-**K1. Flush candle**: not run yet
+**K1. Flush candle** (support, stocks, exit): 8 versions, 0 made money ([output](results/k1.txt))
 
-**K2. The model picks the flush candles**: not run yet
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| any all 2R | 6,943 | -$25,000 | -87.5% | 22% | 0.37 | -100.0% |
+| any all pieces | 7,086 | -$25,000 | -90.8% | 31% | 0.22 | -100.0% |
+| any leader 2R | 4,119 | -$25,000 | -71.5% | 22% | 0.37 | -100.0% |
+| any leader pieces | 4,191 | -$25,000 | -75.6% | 31% | 0.21 | -100.0% |
+| support all 2R | 5,862 | -$25,000 | -83.6% | 21% | 0.38 | -100.0% |
+| support all pieces | 6,015 | -$25,000 | -87.0% | 31% | 0.24 | -100.0% |
+| support leader 2R | 3,375 | -$24,998 | -64.8% | 21% | 0.38 | -100.0% |
+| support leader pieces | 3,438 | -$24,999 | -68.3% | 31% | 0.23 | -100.0% |
+
+**K2. The model picks the flush candles** (which ones, exit): 4 versions, 0 made money ([output](results/k2.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| profit 2R | 742 | -$19,613 | -19.7% | 26% | 0.53 | -78.6% |
+| top 2% 2R | 143 | -$7,607 | -5.1% | 21% | 0.45 | -32.1% |
+| profit pieces | 266 | -$12,744 | -9.7% | 34% | 0.32 | -51.1% |
+| top 2% pieces | 147 | -$9,003 | -6.2% | 33% | 0.28 | -36.3% |
 
 **K3. The model buys at any minute** (which ones, exit): 4 versions, 0 made money ([output](results/k3.txt))
 

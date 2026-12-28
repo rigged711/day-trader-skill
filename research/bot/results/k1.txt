@@ -1,0 +1,33 @@
+K1, tuning data 2016-01-04 to 2024-12-31, 2264 sessions, 13258 signals
+real prints: buys filled 0.25% over the signal price on average, stops sold 0.59% under the stop (3697 stops)
+
+EVERY VERSION, 2016-2024
+any all 2R                         n= 6943 net $   -25000 (-100.0%, -87.5%/yr) win 22% avg win $    10 avg loss $    -7 PF 0.37 maxDD -100.0% Sharpe -10.72 t -32.1  average trade -1.34% of the money put in
+any all pieces                     n= 7086 net $   -25000 (-100.0%, -90.8%/yr) win 31% avg win $     3 avg loss $    -7 PF 0.22 maxDD -100.0% Sharpe -14.26 t -42.7  average trade -1.54% of the money put in
+any leader 2R                      n= 4119 net $   -25000 (-100.0%, -71.5%/yr) win 22% avg win $    16 avg loss $   -12 PF 0.37 maxDD -100.0% Sharpe -8.04 t -24.1  average trade -1.29% of the money put in
+any leader pieces                  n= 4191 net $   -25000 (-100.0%, -75.6%/yr) win 31% avg win $     5 avg loss $   -11 PF 0.21 maxDD -100.0% Sharpe -10.78 t -32.3  average trade -1.44% of the money put in
+support all 2R                     n= 5862 net $   -25000 (-100.0%, -83.6%/yr) win 21% avg win $    12 avg loss $    -9 PF 0.38 maxDD -100.0% Sharpe -9.85 t -29.5  average trade -1.35% of the money put in
+support all pieces                 n= 6015 net $   -25000 (-100.0%, -87.0%/yr) win 31% avg win $     4 avg loss $    -8 PF 0.24 maxDD -100.0% Sharpe -13.14 t -39.4  average trade -1.51% of the money put in
+support leader 2R                  n= 3375 net $   -24998 (-100.0%, -64.8%/yr) win 21% avg win $    22 avg loss $   -15 PF 0.38 maxDD -100.0% Sharpe -7.54 t -22.6  average trade -1.26% of the money put in
+support leader pieces              n= 3438 net $   -24999 (-100.0%, -68.3%/yr) win 31% avg win $     7 avg loss $   -14 PF 0.23 maxDD -100.0% Sharpe -10.09 t -30.3  average trade -1.37% of the money put in
+
+WALK-FORWARD picks: {2019: 'support leader 2R', 2020: 'any leader 2R', 2021: 'support leader 2R', 2022: 'support leader 2R', 2023: 'support leader 2R', 2024: 'support leader 2R'}
+walk-forward 2019-2024             n= 2838 net $   -24988 (-100.0%, -72.0%/yr) win 22% avg win $    31 avg loss $   -20 PF 0.44 maxDD -100.0% Sharpe -8.19 t -20.0  average trade -1.20% of the money put in
+  2019                             n=  295 net $   -14209 ( -56.8%, -56.8%/yr) win 21% avg win $   158 avg loss $  -103 PF 0.41 maxDD -57.6% Sharpe -6.76 t -6.8
+  2020                             n=  573 net $   -17322 ( -69.3%, -69.1%/yr) win 25% avg win $   113 avg loss $   -77 PF 0.48 maxDD -69.3% Sharpe -6.72 t -6.7
+  2021                             n=  490 net $   -18055 ( -72.2%, -72.2%/yr) win 22% avg win $   131 avg loss $   -84 PF 0.44 maxDD -73.0% Sharpe -8.25 t -8.3
+  2022                             n=  433 net $   -16465 ( -65.9%, -66.0%/yr) win 23% avg win $   140 avg loss $   -91 PF 0.46 maxDD -65.9% Sharpe -7.55 t -7.5
+  2023                             n=  488 net $   -20031 ( -80.1%, -80.4%/yr) win 19% avg win $   116 avg loss $   -77 PF 0.34 maxDD -80.4% Sharpe -10.14 t -10.1
+  2024                             n=  559 net $   -20115 ( -80.5%, -80.5%/yr) win 21% avg win $   132 avg loss $   -80 PF 0.43 maxDD -80.5% Sharpe -9.91 t -9.9
+
+RANDOM ENTRIES (1000 runs): real sum of returns -753.4%, random mean -716.6%, 95th percentile -655.0%, real beats 14.8%
+
+TWO-WEEK STRETCHES: 6% of 1501 runs of 10 sessions ended in profit, typical -5.02%, worst -15.0% (after an average edge of zero it would be about half)
+
+PASS RULES
+  1. PF >= 1.10 and t >= 2.5         PF 0.44, t -20.0   FAIL
+  2. profitable in 4+ of 6 years     0 of 6             FAIL
+  3. 60%+ of versions profitable     0 of 8             FAIL
+  4. profitable without best 5       $-24989            FAIL
+  5. beats 95% of random entries     14.8%              FAIL
+  6. profitable at double costs      $-25000            FAIL

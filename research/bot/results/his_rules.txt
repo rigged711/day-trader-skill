@@ -1,0 +1,90 @@
+sell at 2R      every flush candle              13258 trades: at perfect prices -0.69% (+/- 0.07%), costs 0.70%, after costs -1.38%. The stop is 2.60% away, so costs eat 27% of the risk
+sell at 2R      only the leader, with support    5174 trades: at perfect prices -0.63% (+/- 0.10%), costs 0.65%, after costs -1.28%. The stop is 2.27% away, so costs eat 29% of the risk
+sell in pieces  every flush candle              13258 trades: at perfect prices -0.86% (+/- 0.05%), costs 0.71%, after costs -1.57%. The stop is 2.60% away, so costs eat 27% of the risk
+sell in pieces  only the leader, with support    5174 trades: at perfect prices -0.75% (+/- 0.07%), costs 0.66%, after costs -1.41%. The stop is 2.27% away, so costs eat 29% of the risk
+
+SELL AT 2R: 13258 flush candles bought back, 2016-01-07 to 2024-12-31. Result = % of the money put in, after costs, +/- = 95% range
+                                                      trades  win %   average     +/-   middle
+every flush candle                                     13258     21    -1.38%   0.08%   -2.33%
+before the open (8:16 to 9:29)                          7162     22    -1.13%   0.09%   -2.03%
+   the rest                                             6096     20    -1.69%   0.13%   -2.82%
+9:30 to 9:59                                            6096     20    -1.69%   0.13%   -2.82%
+   the rest                                             7162     22    -1.13%   0.09%   -2.03%
+the day's leader (most dollars traded)                  7086     21    -1.34%   0.10%   -2.16%
+   the rest                                             6172     21    -1.43%   0.13%   -2.55%
+something under it (VWAP or a broken old high)          9700     21    -1.37%   0.09%   -2.25%
+   the rest                                             3558     22    -1.42%   0.16%   -2.54%
+not more than 10% over VWAP                            10327     22    -1.28%   0.09%   -2.21%
+   the rest                                             2931     20    -1.74%   0.19%   -2.83%
+under 20 million shares                                 5775     20    -1.56%   0.12%   -2.59%
+   the rest                                             3888     23    -1.10%   0.14%   -2.00%
+room to run: 5%+ to the next old high                   8522     22    -1.43%   0.10%   -2.53%
+   the rest                                             4736     21    -1.29%   0.12%   -2.02%
+up 100%+ on the day                                     3244     21    -1.60%   0.17%   -2.75%
+   the rest                                            10014     21    -1.32%   0.09%   -2.21%
+$2 to $10                                               8894     22    -1.34%   0.09%   -2.28%
+   the rest                                             4364     20    -1.47%   0.15%   -2.43%
+less volume on the pullback than on the way up          4334     23    -1.16%   0.13%   -2.17%
+   the rest                                             7873     21    -1.42%   0.10%   -2.33%
+first flush of the day in that stock                    4411     20    -1.51%   0.13%   -2.48%
+   the rest                                             8847     22    -1.32%   0.09%   -2.25%
+clean candles (small upper wicks)                       6629     22    -1.12%   0.09%   -1.92%
+   the rest                                             6629     20    -1.65%   0.12%   -2.84%
+yesterday's gainers held up well                        6612     21    -1.31%   0.11%   -2.25%
+   the rest                                             6645     21    -1.46%   0.12%   -2.42%
+new high of the day in the last 10 minutes              6002     20    -1.58%   0.12%   -2.57%
+   the rest                                             7256     22    -1.23%   0.10%   -2.13%
+company hasn't sold new shares in a year                4845     23    -1.25%   0.13%   -2.22%
+   the rest                                             5558     20    -1.48%   0.12%   -2.44%
+no reverse split in a year                              9736     22    -1.31%   0.09%   -2.23%
+   the rest                                             3522     20    -1.59%   0.15%   -2.57%
+green prints: more buying off the low than usual        6617     22    -1.31%   0.10%   -2.21%
+   the rest                                             6617     21    -1.46%   0.11%   -2.46%
+the tape speeds up off the low                          6325     20    -1.47%   0.10%   -2.30%
+   the rest                                             6325     22    -1.34%   0.12%   -2.42%
+follows 8+ of the 16 rules (time aside)                 8857     21    -1.33%   0.09%   -2.22%
+follows 10+ of the 16 rules (time aside)                3040     21    -1.31%   0.14%   -2.18%
+follows 12+ of the 16 rules (time aside)                 337     23    -1.00%   0.38%   -2.07%
+
+SELL IN PIECES: 13258 flush candles bought back, 2016-01-07 to 2024-12-31. Result = % of the money put in, after costs, +/- = 95% range
+                                                      trades  win %   average     +/-   middle
+every flush candle                                     13258     30    -1.57%   0.06%   -1.98%
+before the open (8:16 to 9:29)                          7162     32    -1.31%   0.07%   -1.70%
+   the rest                                             6096     29    -1.89%   0.10%   -2.43%
+9:30 to 9:59                                            6096     29    -1.89%   0.10%   -2.43%
+   the rest                                             7162     32    -1.31%   0.07%   -1.70%
+the day's leader (most dollars traded)                  7086     30    -1.50%   0.07%   -1.84%
+   the rest                                             6172     30    -1.66%   0.10%   -2.20%
+something under it (VWAP or a broken old high)          9700     30    -1.52%   0.07%   -1.91%
+   the rest                                             3558     31    -1.70%   0.12%   -2.20%
+not more than 10% over VWAP                            10327     31    -1.47%   0.06%   -1.86%
+   the rest                                             2931     30    -1.93%   0.14%   -2.44%
+under 20 million shares                                 5775     30    -1.71%   0.09%   -2.23%
+   the rest                                             3888     31    -1.34%   0.10%   -1.69%
+room to run: 5%+ to the next old high                   8522     32    -1.64%   0.08%   -2.15%
+   the rest                                             4736     29    -1.44%   0.09%   -1.72%
+up 100%+ on the day                                     3244     32    -1.77%   0.13%   -2.31%
+   the rest                                            10014     30    -1.51%   0.07%   -1.89%
+$2 to $10                                               8894     31    -1.55%   0.07%   -1.98%
+   the rest                                             4364     29    -1.62%   0.12%   -2.00%
+less volume on the pullback than on the way up          4334     32    -1.34%   0.10%   -1.84%
+   the rest                                             7873     30    -1.60%   0.07%   -1.98%
+first flush of the day in that stock                    4411     30    -1.69%   0.10%   -2.13%
+   the rest                                             8847     31    -1.51%   0.07%   -1.92%
+clean candles (small upper wicks)                       6629     31    -1.30%   0.07%   -1.60%
+   the rest                                             6629     30    -1.85%   0.09%   -2.49%
+yesterday's gainers held up well                        6612     30    -1.53%   0.08%   -1.93%
+   the rest                                             6645     31    -1.62%   0.09%   -2.05%
+new high of the day in the last 10 minutes              6002     30    -1.75%   0.09%   -2.20%
+   the rest                                             7256     31    -1.42%   0.07%   -1.81%
+company hasn't sold new shares in a year                4845     32    -1.48%   0.10%   -1.87%
+   the rest                                             5558     30    -1.63%   0.09%   -2.08%
+no reverse split in a year                              9736     31    -1.51%   0.07%   -1.90%
+   the rest                                             3522     30    -1.76%   0.12%   -2.23%
+green prints: more buying off the low than usual        6617     31    -1.47%   0.08%   -1.86%
+   the rest                                             6617     30    -1.67%   0.08%   -2.10%
+the tape speeds up off the low                          6325     28    -1.67%   0.07%   -2.01%
+   the rest                                             6325     33    -1.52%   0.09%   -2.03%
+follows 8+ of the 16 rules (time aside)                 8857     30    -1.50%   0.07%   -1.91%
+follows 10+ of the 16 rules (time aside)                3040     31    -1.47%   0.11%   -1.87%
+follows 12+ of the 16 rules (time aside)                 337     34    -1.29%   0.28%   -1.83%

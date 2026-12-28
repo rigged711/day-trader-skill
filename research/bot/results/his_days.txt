@@ -1,0 +1,30 @@
+2026-12-09 MOBX   8:29  bought 1.81, stop 1.76 (2.8% away): stop   at  8:33, -3.3%, sold in pieces -3.3%
+2026-12-09 MOBX   8:39  bought 1.77, stop 1.71 (3.3% away): stop   at  8:49, -3.9%, sold in pieces -3.9%
+2026-12-09 CODX   9:18  bought 2.93, stop 2.84 (3.1% away): stop   at  9:18, -4.1%, sold in pieces +1.4%
+2026-12-09 NUS    9:51  bought 5.20, stop 5.15 (0.9% away): stop   at  9:53, -1.5%, sold in pieces -1.5%
+2026-12-09 NUS    9:53  bought 5.19, stop 5.14 (1.0% away): stop   at 10:16, -1.5%, sold in pieces -1.5%
+2026-12-10 ICCM   8:39  bought 1.28, stop 1.19 (7.0% away): target at  8:43, +14.0%, sold in pieces +3.2%
+2026-12-10 ICCM   8:49  bought 1.51, stop 1.43 (5.3% away): stop   at  8:50, -5.9%, sold in pieces -5.9%
+2026-12-10 ICCM   8:50  bought 1.48, stop 1.41 (4.7% away): stop   at  8:51, -5.3%, sold in pieces -5.3%
+2026-12-10 ICCM   9:31  bought 1.77, stop 1.61 (9.0% away): stop   at  9:31, -9.6%, sold in pieces -9.6%
+2026-12-10 CNEY   9:50  bought 1.14, stop 1.09 (4.4% away): stop   at  9:51, -4.9%, sold in pieces -4.9%
+2026-12-10 CNEY   9:51  bought 1.13, stop 1.07 (5.3% away): stop   at  9:54, -5.9%, sold in pieces -5.9%
+2026-12-10 LICN   9:59  bought 1.91, stop 1.85 (3.1% away): stop   at  9:59, -3.7%, sold in pieces -3.7%
+2026-12-11 XTLB   8:18  bought 1.85, stop 1.81 (2.2% away): stop   at  8:23, -2.7%, sold in pieces -2.7%
+2026-12-11 YSXT   8:19  bought 4.67, stop 4.62 (1.1% away): stop   at  8:19, -1.3%, sold in pieces -1.3%
+2026-12-11 YSXT   8:25  bought 4.66, stop 4.52 (3.0% away): stop   at  8:27, -3.6%, sold in pieces +1.2%
+2026-12-11 YSXT   8:30  bought 4.69, stop 4.39 (6.4% away): stop   at  8:32, -6.9%, sold in pieces -6.9%
+2026-12-11 YSXT   9:10  bought 4.38, stop 4.26 (2.7% away): stop   at  9:13, -3.3%, sold in pieces -3.3%
+2026-12-11 YSXT   9:25  bought 4.45, stop 4.39 (1.3% away): stop   at  9:25, -1.8%, sold in pieces -1.8%
+2026-12-11 YSXT   9:28  bought 4.42, stop 4.33 (2.0% away): stop   at  9:29, -2.6%, sold in pieces -2.6%
+2026-12-11 XHG    9:37  bought 4.49, stop 4.24 (5.6% away): target at  9:37, +11.1%, sold in pieces +11.1%
+2026-12-11 XHG    9:40  bought 4.77, stop 4.52 (5.2% away): stop   at  9:40, -6.5%, sold in pieces -6.5%
+2026-12-11 GNLN   9:47  bought 1.67, stop 1.55 (7.2% away): stop   at  9:47, -7.2%, sold in pieces -7.2%
+2026-12-11 SFIX   9:52  bought 3.14, stop 3.09 (1.6% away): stop   at  9:57, -2.2%, sold in pieces -2.2%
+2026-12-11 XTLB   9:53  bought 1.92, stop 1.86 (3.1% away): stop   at  9:54, -3.7%, sold in pieces -3.7%
+2026-12-11 NXL    9:57  bought 2.41, stop 2.29 (5.0% away): stop   at  9:58, -5.5%, sold in pieces -5.5%
+2026-12-11 NXL    9:58  bought 2.36, stop 2.28 (3.4% away): stop   at  9:59, -4.0%, sold in pieces -4.0%
+2026-12-11 XTLB   9:58  bought 1.91, stop 1.86 (2.6% away): stop   at  9:59, -3.2%, sold in pieces -3.2%
+2026-12-11 NXL    9:59  bought 2.34, stop 2.19 (6.4% away): stop   at 10:01, -7.0%, sold in pieces -7.0%
+
+28 flush candles bought back, 2 reached twice the risk. Average -3.1% of the money put in, -3.1% sold in pieces, -2.2% at perfect prices

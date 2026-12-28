@@ -8,31 +8,32 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import lab, market_calendar as cal
 
-URL = "https://www.nasdaqtrader.com/dynamic/symdir/regsho/nasdaqth%s.txt"; PATH = lab.DATA + "/sec/threshold.pkl"
+URL = "https://www.nasdaqtrader.com/dynamic/symdir/regsho/nasdaqth%s.txt"; PATH = lab.DATA + "/sec/threshold.pkl"; PAUSE = 1.0
 
 
 def read(text):
     """The tickers flagged Y. The last line is only a time stamp."""
-    if text.lstrip()[:1] == "<": return None                             # a web page: Nasdaq has no file for that day
+    if text.lstrip()[:1] == "<": return None                             # a web page, not the file
     L = [x.split("|") for x in text.splitlines()]; assert L and L[0][0].strip() == "Symbol", "not a threshold list"; return {x[0].strip() for x in L[1:] if len(x) >= 4 and x[3].strip() == "Y"}
 
 
-def evening(d, tries=4):
-    """The list published after the close of day d, or None if Nasdaq has no file for it."""
+def evening(d, tries=6):
+    """The list published after the close of day d, or None if Nasdaq has no file for it. Now and then the site answers with a web page instead of the file: that is asked again, more slowly, and never counts as an empty list."""
     for a in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(URL % d.replace("-", ""), headers={"User-Agent": "day-trader-skill research"}), timeout=30) as r: return read(r.read().decode("latin1"))
+            with urllib.request.urlopen(urllib.request.Request(URL % d.replace("-", ""), headers={"User-Agent": "day-trader-skill research"}), timeout=30) as r: x = read(r.read().decode("latin1"))
+            if x is not None: return x
         except urllib.error.HTTPError as e:
             if e.code == 404: return None
         except OSError: pass
-        time.sleep(1 + 2 * a)
+        time.sleep(PAUSE * (1 + 2 * a))
     raise RuntimeError("no answer from nasdaqtrader.com for " + d)
 
 
 def fetch(years):
-    y0, y1 = map(int, years.split("-")); out = pickle.load(open(PATH, "rb")) if os.path.exists(PATH) else {}; days = [d for d in map(str, np.load(lab.DATA + "/idx/SPY.npz")["days"]) if y0 <= int(d[:4]) <= y1 and d not in out]; t = time.time()
-    def job(d): time.sleep(0.4); return evening(d)
-    with ThreadPoolExecutor(3) as P:
+    y0, y1 = map(int, years.split("-")); out = pickle.load(open(PATH, "rb")) if os.path.exists(PATH) else {}; days = [d for d in map(str, np.load(lab.DATA + "/idx/SPY.npz")["days"]) if y0 <= int(d[:4]) <= y1 and out.get(d) is None]; t = time.time()
+    def job(d): time.sleep(0.5); return evening(d)
+    with ThreadPoolExecutor(2) as P:
         for i, (d, x) in enumerate(zip(days, P.map(job, days))):
             out[d] = x
             if i % 250 == 249: pickle.dump(out, open(PATH + ".tmp", "wb")); os.replace(PATH + ".tmp", PATH); print(i + 1, "of", len(days), d, "%.0f s" % (time.time() - t), flush=True)

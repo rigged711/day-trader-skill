@@ -34,7 +34,9 @@ def blocked_day(a):
 def moments():
     """K4's moments with the scores its models gave them, and which can't be shorted."""
     Z = pickle.load(open(lab.DATA + "/k4_scores.pkl", "rb")); D, S = Z["D"], Z["S"]; days = D["d"]; cut = np.concatenate([[0], np.nonzero(days[1:] != days[:-1])[0] + 1, [len(days)]]); parts = [(str(days[a]), int(a), int(b)) for a, b in zip(cut[:-1], cut[1:])]
-    R.init(); R.W["lists"] = pickle.load(open(regsho.PATH, "rb")); R.W["yesterday"] = yesterday(range(2016, 2025))
+    R.init(); L = R.W["lists"] = pickle.load(open(regsho.PATH, "rb")); no = [d for d in R.sessions() if d >= str(R.FIRST) and L.get(cal.previous_sessions(d, 1)[0]) is None and d > "2018-01-02"]
+    if len(no) > 5: raise RuntimeError("the threshold list is missing on %d days: run regsho.py fetch 2018-2024 again" % len(no))
+    R.W["yesterday"] = yesterday(range(2016, 2025))
     with Pool(R.CPUS) as P: B = np.concatenate(P.map(blocked_day, [(d, D["s"][a:b], D["t"][a:b]) for d, a, b in parts if d >= str(R.FIRST)], chunksize=16))
     first = next(a for d, a, b in parts if d >= str(R.FIRST)); return D, S, np.concatenate([np.zeros(first, np.int8), B]), parts
 

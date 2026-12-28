@@ -171,6 +171,14 @@ def test_his_rules_table_finds_a_rule_that_works_and_reads_the_right_facts():
     every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:16 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1
 
 
+def test_the_tape_facts_by_hand_and_unknown_facts_count_nowhere(monkeypatch, tmp_path):
+    """Three trades in three seconds down to $4.90, then +2c (300 shares), -1c (100) and +4c (200) in 0.3 seconds: 500 of 600 shares on upticks, ten times faster."""
+    import coach as C, his_rules as H, pickle, run_round3 as R
+    monkeypatch.setattr(H.lab, "DATA", str(tmp_path)); os.makedirs(tmp_path / "prints"); minute = (np.array([0, 1000, 2000, 3000, 3100, 3200, 3300, 9000]), np.array([5.0, 4.99, 4.98, 4.90, 4.92, 4.91, 4.95, 5.2]), np.array([100, 100, 100, 100, 300, 100, 200, 9999]))
+    pickle.dump({("AAA", 300): minute}, open(tmp_path / "prints" / "2020-01-02.pkl", "wb")); assert H.tape([dict(day="2020-01-02", s="AAA", j=300, ms=3300, trig=4.95)])[0].tolist() == pytest.approx([500 / 600, 10.0])
+    X = np.zeros((4, len(H.N)), np.float32); X[:, H.N["shares"]] = [6.0, 8.0, np.nan, 7.0]; M = {n: (a.tolist(), b.tolist()) for n, a, b in H.rules(X)}; assert M["under 20 million shares"] == ([True, False, False, True], [False, True, False, False])
+
+
 def test_where_the_money_goes_by_hand():
     """Signal at $5.00, paid $5.05, stop $4.90. One is stopped at $4.85 (asked $4.90): -2.0% at perfect prices, -3.96% for real. One sells at its target of $5.35: +7.0% and +5.94%."""
     import his_rules as H

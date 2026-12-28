@@ -1,31 +1,31 @@
 K5, tuning data 2016-01-04 to 2024-12-31, 2264 sessions
-how the trades end: 1.5 any 0.5: target 46%, stop 48%, time 6%; 1.5 any 1.0: target 29%, stop 55%, time 16%; 1.5 trend 0.5: target 49%, stop 44%, time 8%; 1.5 trend 1.0: target 30%, stop 51%, time 19%; 2.5 any 0.5: target 48%, stop 37%, time 15%; 2.5 any 1.0: target 27%, stop 42%, time 31%; 2.5 trend 0.5: target 50%, stop 33%, time 18%; 2.5 trend 1.0: target 27%, stop 37%, time 36%
+how the trades end: 1.5 any 0.5: target 49%, stop 44%, time 7%; 1.5 any 1.0: target 31%, stop 51%, time 18%; 1.5 trend 0.5: target 51%, stop 41%, time 8%; 1.5 trend 1.0: target 32%, stop 48%, time 20%; 2.5 any 0.5: target 47%, stop 36%, time 17%; 2.5 any 1.0: target 24%, stop 40%, time 36%; 2.5 trend 0.5: target 49%, stop 32%, time 20%; 2.5 trend 1.0: target 24%, stop 35%, time 40%
 
 EVERY VERSION, 2016-2024
-1.5 any 0.5                        n=17889 net $   -25000 (-100.0%, -97.5%/yr) win 47% avg win $     1 avg loss $    -4 PF 0.33 maxDD -100.0% Sharpe -21.39 t -64.1  average trade -1.46% of the money put in
-1.5 any 1.0                        n=16552 net $   -25000 (-100.0%, -97.9%/yr) win 36% avg win $     2 avg loss $    -4 PF 0.34 maxDD -100.0% Sharpe -20.53 t -61.5  average trade -1.56% of the money put in
-1.5 trend 0.5                      n=18452 net $   -25000 (-100.0%, -97.5%/yr) win 50% avg win $     2 avg loss $    -4 PF 0.37 maxDD -100.0% Sharpe -21.66 t -64.9  average trade -1.35% of the money put in
-1.5 trend 1.0                      n=17049 net $   -25000 (-100.0%, -97.7%/yr) win 38% avg win $     2 avg loss $    -4 PF 0.39 maxDD -100.0% Sharpe -21.54 t -64.6  average trade -1.48% of the money put in
-2.5 any 0.5                        n=18371 net $   -25000 (-100.0%, -97.7%/yr) win 51% avg win $     1 avg loss $    -4 PF 0.28 maxDD -100.0% Sharpe -20.92 t -62.7  average trade -0.85% of the money put in
-2.5 any 1.0                        n=17719 net $   -25000 (-100.0%, -97.7%/yr) win 42% avg win $     1 avg loss $    -3 PF 0.31 maxDD -100.0% Sharpe -20.38 t -61.1  average trade -0.65% of the money put in
-2.5 trend 0.5                      n=11788 net $   -25000 (-100.0%, -83.6%/yr) win 54% avg win $     3 avg loss $    -8 PF 0.40 maxDD -100.0% Sharpe -10.97 t -32.9  average trade -0.75% of the money put in
-2.5 trend 1.0                      n=11426 net $   -25000 (-100.0%, -85.2%/yr) win 43% avg win $     3 avg loss $    -6 PF 0.38 maxDD -100.0% Sharpe -10.71 t -32.1  average trade -0.63% of the money put in
+1.5 any 0.5                        n=20307 net $   -25000 (-100.0%, -97.4%/yr) win 51% avg win $     1 avg loss $    -4 PF 0.34 maxDD -100.0% Sharpe -20.84 t -62.5  average trade -1.11% of the money put in
+1.5 any 1.0                        n=18247 net $   -25000 (-100.0%, -98.1%/yr) win 39% avg win $     2 avg loss $    -3 PF 0.34 maxDD -100.0% Sharpe -13.53 t -40.6  average trade -1.27% of the money put in
+1.5 trend 0.5                      n=19472 net $   -25000 (-100.0%, -97.6%/yr) win 52% avg win $     1 avg loss $    -4 PF 0.37 maxDD -100.0% Sharpe -21.77 t -65.3  average trade -1.10% of the money put in
+1.5 trend 1.0                      n=17885 net $   -25000 (-100.0%, -98.0%/yr) win 40% avg win $     2 avg loss $    -4 PF 0.39 maxDD -100.0% Sharpe -17.52 t -52.5  average trade -1.23% of the money put in
+2.5 any 0.5                        n=17806 net $   -25000 (-100.0%, -97.3%/yr) win 51% avg win $     1 avg loss $    -4 PF 0.28 maxDD -100.0% Sharpe -20.32 t -60.9  average trade -0.94% of the money put in
+2.5 any 1.0                        n=16291 net $   -25000 (-100.0%,  +0.0%/yr) win 40% avg win $     2 avg loss $    -4 PF 0.31 maxDD -100.0% Sharpe +nan t +nan  average trade -1.11% of the money put in
+2.5 trend 0.5                      n=10532 net $   -25000 (-100.0%, -80.9%/yr) win 53% avg win $     3 avg loss $    -8 PF 0.40 maxDD -100.0% Sharpe -10.30 t -30.9  average trade -0.83% of the money put in
+2.5 trend 1.0                      n=10104 net $   -25000 (-100.0%, -84.1%/yr) win 42% avg win $     4 avg loss $    -7 PF 0.38 maxDD -100.0% Sharpe -10.83 t -32.5  average trade -0.99% of the money put in
 
-WALK-FORWARD picks: {2019: '2.5 trend 0.5', 2020: '2.5 trend 0.5', 2021: '2.5 trend 0.5', 2022: '2.5 trend 0.5', 2023: '2.5 trend 0.5', 2024: '2.5 trend 1.0'}
-walk-forward 2019-2024             n= 9731 net $   -25000 (-100.0%, -88.2%/yr) win 51% avg win $     5 avg loss $   -10 PF 0.48 maxDD -100.0% Sharpe -12.15 t -29.7  average trade -0.64% of the money put in
-  2019                             n=  887 net $   -18928 ( -75.7%, -75.7%/yr) win 52% avg win $    34 avg loss $   -82 PF 0.46 maxDD -75.7% Sharpe -9.97 t -10.0
-  2020                             n= 1857 net $   -22765 ( -91.1%, -91.0%/yr) win 56% avg win $    26 avg loss $   -60 PF 0.54 maxDD -91.1% Sharpe -13.10 t -13.1
-  2021                             n= 1422 net $   -20808 ( -83.2%, -83.2%/yr) win 53% avg win $    30 avg loss $   -64 PF 0.52 maxDD -83.2% Sharpe -11.01 t -11.0
-  2022                             n= 1412 net $   -22002 ( -88.0%, -88.1%/yr) win 51% avg win $    28 avg loss $   -61 PF 0.48 maxDD -88.0% Sharpe -13.10 t -13.1
-  2023                             n= 1783 net $   -22571 ( -90.3%, -90.5%/yr) win 54% avg win $    26 avg loss $   -59 PF 0.53 maxDD -90.3% Sharpe -13.34 t -13.3
-  2024                             n= 2370 net $   -23408 ( -93.6%, -93.6%/yr) win 45% avg win $    36 avg loss $   -47 PF 0.62 maxDD -93.8% Sharpe -13.03 t -13.0
+WALK-FORWARD picks: {2019: '2.5 trend 0.5', 2020: '2.5 trend 0.5', 2021: '2.5 trend 0.5', 2022: '2.5 trend 0.5', 2023: '2.5 trend 0.5', 2024: '2.5 trend 0.5'}
+walk-forward 2019-2024             n= 8531 net $   -25000 (-100.0%, -85.6%/yr) win 53% avg win $     5 avg loss $   -12 PF 0.47 maxDD -100.0% Sharpe -11.55 t -28.3  average trade -0.85% of the money put in
+  2019                             n=  811 net $   -18504 ( -74.0%, -74.0%/yr) win 51% avg win $    35 avg loss $   -84 PF 0.44 maxDD -74.0% Sharpe -9.57 t -9.6
+  2020                             n= 1551 net $   -22208 ( -88.8%, -88.7%/yr) win 55% avg win $    28 avg loss $   -67 PF 0.52 maxDD -88.8% Sharpe -11.77 t -11.8
+  2021                             n= 1209 net $   -19482 ( -77.9%, -77.9%/yr) win 52% avg win $    34 avg loss $   -70 PF 0.52 maxDD -77.9% Sharpe -10.07 t -10.1
+  2022                             n= 1252 net $   -21390 ( -85.6%, -85.7%/yr) win 49% avg win $    28 avg loss $   -62 PF 0.45 maxDD -85.6% Sharpe -12.63 t -12.6
+  2023                             n= 1591 net $   -22004 ( -88.0%, -88.2%/yr) win 54% avg win $    27 avg loss $   -62 PF 0.51 maxDD -88.0% Sharpe -12.59 t -12.5
+  2024                             n= 2117 net $   -22990 ( -92.0%, -92.0%/yr) win 55% avg win $    22 avg loss $   -50 PF 0.52 maxDD -92.0% Sharpe -13.16 t -13.2
 
-RANDOM ENTRIES (1000 runs): real sum of returns -1267.6%, random mean -1768.9%, 95th percentile -1706.3%, real beats 100.0%
+RANDOM ENTRIES (1000 runs): real sum of returns -1150.0%, random mean -1705.3%, 95th percentile -1642.6%, real beats 100.0%
 
-TWO-WEEK STRETCHES: 2% of 1501 runs of 10 sessions ended in profit, typical -7.88%, worst -24.1% (after an average edge of zero it would be about half)
+TWO-WEEK STRETCHES: 2% of 1501 runs of 10 sessions ended in profit, typical -6.89%, worst -23.4% (after an average edge of zero it would be about half)
 
 PASS RULES
-  1. PF >= 1.10 and t >= 2.5         PF 0.48, t -29.7   FAIL
+  1. PF >= 1.10 and t >= 2.5         PF 0.47, t -28.3   FAIL
   2. profitable in 4+ of 6 years     0 of 6             FAIL
   3. 60%+ of versions profitable     0 of 8             FAIL
   4. profitable without best 5       $-25000            FAIL

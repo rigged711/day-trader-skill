@@ -1,0 +1,36 @@
+the coach learned from 413736 moments up to 2024; a moment needs a score over +11.00%
+418 trades in 1510 sessions, 1.4 a week, average +0.1415% of the account a trade
+  edge     total %            5th     5.53  middle    14.32  95th    22.81
+  edge     profit factor      5th     1.23  middle     1.72  95th     2.45
+  edge     without best 5 %   5th     0.89  middle     9.68  95th    18.16
+  edge     worst drop %       5th    -5.30  middle    -2.86  95th    -1.72
+  edge     sessions           5th   283.00  middle   363.00  95th   451.00
+  no edge  total %            5th    -8.93  middle     0.03  95th     8.71
+  no edge  profit factor      5th     0.71  middle     1.00  95th     1.43
+  no edge  without best 5 %   5th   -12.85  middle    -3.90  95th     4.78
+  no edge  worst drop %       5th   -11.85  middle    -5.77  95th    -2.89
+  no edge  sessions           5th   284.00  middle   362.00  95th   451.00
+chance to pass: backtest-size edge 90%, no edge 10%; trades needed to tell the two apart (80% power): 128
+{
+ "account": 25000,
+ "idea": "k4",
+ "rule": "top 2%",
+ "exit": "2R",
+ "need": 0.109993,
+ "slip": 0.0,
+ "coach": "paper_small_coach.npz",
+ "sides": "short",
+ "text": "Small caps up 30% or more today, $1 to $20, with 500,000+ shares traded. Every fifth minute from 9:30 to 10:55 New York time a model scores each of them and bets on a fall (a short) at only its best 2% of moments, with the stop at the day's high. It takes profit at twice the risk. Stocks that probably can't be borrowed are left out. It risks at most 0.5% of the account a trade and is flat by 15:55.",
+ "note": "Betting against small caps needs borrowed shares, which many brokers don't have or charge a lot for. One squeeze can cost more than the stop says.",
+ "last": 420,
+ "borrow_check": true
+}
+{
+ "min_trades": 100,
+ "min_weeks": 6,
+ "max_drop": -11.9,
+ "min_total": 0.0,
+ "min_pf": 1.0,
+ "min_without_best5": 2.8,
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 10% of the time, and one as good as the backtest about 90%. Betting against small caps needs borrowed shares, which many brokers don't have or charge a lot for. One squeeze can cost more than the stop says."
+}

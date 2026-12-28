@@ -1,0 +1,6 @@
+REAL FILLS, top 2% until 11:00 2R, 425 trades (0 had no trade to copy)
+as tested                          n=  425 net $    20648 ( +82.6%,  +9.0%/yr) win 64% avg win $   175 avg loss $  -181 PF 1.75 maxDD  -2.7% Sharpe +2.01 t +5.3
+with the prices really paid        n=  425 net $    20075 ( +80.3%,  +8.8%/yr) win 64% avg win $   177 avg loss $  -185 PF 1.71 maxDD  -2.9% Sharpe +1.95 t +5.2
+entry: 0.42% under the minute's open on average (middle 0.17%, worst 5% of them 1.38%), the test assumed 0.30%
+stops: 131, bought back 0.65% over the test's price on average, which already has 1% of slippage and before 0.30% of spread
+7. real fills, PF >= 1.10              PF 1.71            PASS

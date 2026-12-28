@@ -1,0 +1,9 @@
+{
+ "min_trades": 100,
+ "min_weeks": 6,
+ "max_drop": -11.9,
+ "min_total": 0.0,
+ "min_pf": 1.0,
+ "min_without_best5": 2.8,
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 10% of the time, and one as good as the backtest about 90%. Betting against small caps needs borrowed shares, which many brokers don't have or charge a lot for. One squeeze can cost more than the stop says."
+}

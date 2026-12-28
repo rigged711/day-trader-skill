@@ -1,11 +1,12 @@
 """The small-cap paper account: trades like the backtest, keeps to the risk rules, never books a day twice, and stops cleanly when something is wrong."""
-import datetime, json, os, sys
+import datetime, io, json, os, re, sys
 import numpy as np
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "research", "bot"))
-import coach as C, feed, flush as FL, judge, lab, paper_small as PS, run_round3 as R  # noqa: E402
+import coach as C, data_fetch as F, feed, flush as FL, judge, lab, paper_small as PS, run_round3 as R  # noqa: E402
 from test_bot_coach import market  # noqa: E402
+PS_LOAD = PS.load_config
 
 D = "2026-12-29"; quiet = lambda *a: None
 
@@ -90,6 +91,22 @@ def test_a_stock_that_cant_be_borrowed_is_left_out_and_the_log_says_so(tmp_path,
     monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS.load_config: f(path)); monkeypatch.setattr(R, "W", {}); go = lambda n, **k: (PS.run(str(tmp_path / n), lambda d: dict(built(), **k), at(D), quiet), judge.read(str(tmp_path / n)))[1]
     T, L, _ = go("all", threshold=set(), yesterday={}); assert T and all(t["entry_time"] < "11:00" for t in T); names = sorted({t["symbol"] for t in T}); a, b = names[0], names[-1]; assert a != b
     T, L, _ = go("less", threshold={a}, yesterday={b: (0.8, 1.0)}); assert not {a, b} & {t["symbol"] for t in T}; why = [l["msg"] for l in L if l["what"] == "no trade"]; assert any(w.startswith(a) and "threshold" in w for w in why) and any(w.startswith(b) and "restriction" in w for w in why)
+
+
+def test_the_days_log_only_speaks_of_moments_it_could_trade(tmp_path, monkeypatch, coaches):
+    np.savez(tmp_path / "coach.npz", **coaches[len(C.NAMES)]); c = dict(account=25000, idea="k4", rule="top 2%", exit="none", need=9.0, slip=0.0, coach=str(tmp_path / "coach.npz"), sides="short"); monkeypatch.setattr(R, "W", {})
+    def line(last):
+        (tmp_path / "c.json").write_text(json.dumps(dict(c, last=last))); monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS_LOAD: f(path)); d = str(tmp_path / str(last)); PS.run(d, lambda _: built(), at(D), quiet); return [l["msg"] for l in judge.read(d)[1] if l["what"] == "day"][0]
+    for last in (400, 420): m = re.fullmatch(r"\d+ stocks up 30%\+, (\d+) moments looked at, best score \S+% \(\S+ at (\d\d:\d\d)\), needs \+900.00%", line(last)); assert m and PS.hm(330) <= m[2] < PS.hm(last)
+    assert line(330) == "no stock was up 30% on 500,000+ shares before 09:30"
+
+
+def test_the_two_keys_can_come_from_the_terminal_or_from_a_file(tmp_path, monkeypatch):
+    """README.md says to set them in the terminal: the small-cap account's downloads once read only the file."""
+    seen = []; monkeypatch.setattr(F.urllib.request, "urlopen", lambda r, timeout=0: seen.append({k.lower(): v for k, v in r.header_items()}) or io.BytesIO(b"{}")); [monkeypatch.delenv(k, raising=False) for k in ("ALPACA_HDR", "APCA_API_KEY_ID", "APCA_API_SECRET_KEY")]
+    with pytest.raises(feed.FeedError): F.get("/x")
+    monkeypatch.setenv("APCA_API_KEY_ID", "a"); monkeypatch.setenv("APCA_API_SECRET_KEY", "b"); F.get("/x"); monkeypatch.delenv("APCA_API_KEY_ID"); (tmp_path / "h").write_text("APCA-API-KEY-ID: c\nAPCA-API-SECRET-KEY: d\n"); monkeypatch.setenv("ALPACA_HDR", str(tmp_path / "h")); F.get("/x")
+    assert [(s["apca-api-key-id"], s["apca-api-secret-key"]) for s in seen] == [("a", "b"), ("c", "d")]
 
 
 def test_the_books_alone_are_enough_for_the_charts(cfg, tmp_path):

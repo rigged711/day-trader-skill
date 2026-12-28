@@ -1,7 +1,8 @@
 """Round 4 on 2016-2024 (rules in PROTOCOL.md): the model's best shorts, without stocks that probably can't be borrowed. Never loads the holdout.
   python3 run_round4.py f1        every version (needs run_round3.py k4 and regsho.py fetch first)
   python3 run_round4.py real      the version with the best Sharpe again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)
-  python3 run_round4.py final     after replay.py --final: the same for its trades, plus double costs and higher borrow fees"""
+  python3 run_round4.py facts     what its trades have in common
+  python3 run_round4.py final     after replay.py --final: the same for its trades, plus double costs, higher borrow fees and each year"""
 import itertools, os, pickle, sys, warnings
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
@@ -108,7 +109,30 @@ def final():
     T = pickle.load(open(lab.DATA + "/replay_final.pkl", "rb")); cfg = PS.load_config(); days = [d for d in R.sessions(True) if "2025" <= d <= RP.LAST and d not in RP.SKIP]; show = lambda n, T: print(lab.line(n, lab.metrics(lab.compound(T), days)))
     show("after costs", T); show("double costs", [dict(t, r=t["r"] - t["w"] * (t["cost"] + (0.01 if t["stopped"] else 0.0))) for t in T])
     for fee in (0.05, 0.10): show("borrow fee %.0f%% a trade" % (100 * fee), [dict(t, r=t["r"] - t["w"] * (fee - BORROW)) for t in T])
-    pickle.dump(copied(T, cfg["exit"], days, "final test"), open(lab.DATA + "/final_real.pkl", "wb"))
+    print("borrow fee at which it breaks even: %.1f%% a trade" % (100 * (BORROW + sum(t["r"] for t in T) / sum(t["w"] for t in T))))
+    N = copied(T, cfg["exit"], days, "final test"); pickle.dump(N, open(lab.DATA + "/final_real.pkl", "wb"))
+    for y in ("2025", "2026"):
+        dy = [d for d in days if d[:4] == y]; [print(lab.line("%s, %s" % (y, n), lab.metrics(lab.compound([t for t in X if t["day"][:4] == y]), dy))) for n, X in (("after costs", T), ("prices really paid", N))]
+    k = len(days) - 9; print("two-week stretches: %d, in %d of them (%.0f%%) it never traded. Last trade: %s" % (k, k - lab.stretches(T, days)[3], 100 - 100 * lab.stretches(T, days)[3] / k, T[-1]["day"]))
+
+
+def in_common(d):
+    """What the shorted moments of a day looked like, and a random 15% of all the others before 11:00."""
+    m = R.moments(("k4", d))
+    if m is None: return None
+    k = np.array([(str(s), int(t)) in R.W["took"].get(d, ()) for s, t in zip(m["s"], m["t"])]); keep = k | ((m["t"] < 420) & (np.random.default_rng(int(d.replace("-", ""))).random(len(k)) < 0.15)); return m["X"][keep], k[keep]
+
+
+def facts():
+    """What the trades of the version with the best Sharpe have in common, against every other moment of the same stocks."""
+    T1 = pickle.load(open(lab.DATA + "/f1.pkl", "rb"))["R"]; dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = best(T1, dev); R.W["took"] = {}
+    for t in T1[v]: R.W["took"].setdefault(t["day"], set()).add((t["s"], t["k"]))
+    with Pool(R.CPUS, R.init) as P: L = [x for x in P.imap(in_common, dev, chunksize=16) if x]
+    X, k = (np.concatenate([l[i] for l in L]) for i in range(2)); f = lambda n: X[:, C.NAMES.index(n)]; print("%s, %s to %s: %d shorted moments and %d others, the middle value of each" % (" ".join(v), dev[0], dev[-1], k.sum(), (~k).sum()))
+    for n, a, u in (("up on the day", 100 * np.expm1(f("up")), "%.0f%%"), ("under the day's high", -100 * f("from_high"), "%.0f%%"), ("shares that exist, millions", 10 ** (f("shares") - 6), "%.1f"), ("dollars it usually trades in a day, thousands", 10 ** (f("usual_dollars") - 3), "%.0f"), ("price", np.exp(f("price")), "$%.2f"),
+                    ("over or under the 9 EMA", 100 * f("vs_ema9"), "%+.1f%%"), ("over or under VWAP", 100 * f("vs_vwap"), "%+.1f%%"), ("rank by dollars traded today", f("rank"), "%.0f"), ("minutes after the open", f("minute") - 330, "%.0f")): print("  %-46s shorted %9s   others %9s" % (n, u % np.nanmedian(a[k]), u % np.nanmedian(a[~k])))
+    late = [d for d in dev if d >= "2019"]; print("\nhow long a paper test has to be to tell each version from luck (80% power), going by 2019-2024")
+    for w, T in T1.items(): a = np.array([t["r"] for t in T if t["day"] >= "2019"]); need = (2.8 * a.std() / a.mean()) ** 2; a_week = 5 * len(a) / len(late); print("  %-26s %5.0f trades, at %.1f a week that is %4.0f weeks" % (" ".join(w), np.ceil(need), a_week, need / a_week))
 
 
 def copied(T, exit_, dev, name):

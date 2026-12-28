@@ -51,7 +51,7 @@ def metrics(trades, days, start=START):
     dd = float((np.concatenate([[start], eq]) / peak - 1).min())
     sd = r.std(ddof=1) if len(r) > 1 else 0
     return dict(n=len(p), net=float(p.sum()), ret=float(eq[-1] / start - 1) if len(eq) else 0.0,
-                cagr=float((eq[-1] / start) ** (252 / len(days)) - 1) if len(days) and eq[-1] > 0 else 0.0,
+                cagr=float((eq[-1] / start) ** (252 / len(days)) - 1) if len(days) and eq[-1] > 0 else -1.0 if len(days) else 0.0,
                 win=float((p > 0).mean()) if len(p) else 0.0, avg_win=float(w.mean()) if len(w) else 0.0,
                 avg_loss=float(l.mean()) if len(l) else 0.0, pf=float(w.sum() / -l.sum()) if len(l) and l.sum() < 0 else float("inf"),
                 maxdd=dd, sharpe=float(r.mean() / sd * math.sqrt(252)) if sd else 0.0,

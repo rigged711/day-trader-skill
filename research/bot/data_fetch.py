@@ -14,20 +14,16 @@
   python3 data_fetch.py first5    first 5-minute bar of every liquid stock -> first5/
   python3 data_fetch.py picks     1-minute bars for the stocks S2 and S5 could trade -> picks/
   python3 data_fetch.py small     1-minute bars from 4:00 for the stocks C2, C3 and C4 could trade, and IWM -> small/, idx/
-Needs ALPACA_HDR (a file with the two key header lines) and BOT_DATA (the folder to fill). Years: --years 2016-2024."""
+Needs the data keys (see feed.py) and BOT_DATA (the folder to fill). Years: --years 2016-2024."""
 import argparse, collections, datetime, json, os, pickle, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 import numpy as np
-import flush as FL, lab, market_calendar as cal
+import feed, flush as FL, lab, market_calendar as cal
 
 ET = ZoneInfo("America/New_York"); D = lab.DATA
 _lock = threading.Lock(); _next = [0.0]
 SEC_UA = os.environ.get("SEC_USER_AGENT", "day-trader-skill backtest research admin@example.org")
-
-
-def headers():
-    return dict(l.strip().split(": ", 1) for l in open(os.environ["ALPACA_HDR"]) if ": " in l)
 
 
 def get(path, **p):
@@ -37,7 +33,7 @@ def get(path, **p):
             t = max(time.time(), _next[0]); _next[0] = t + 0.315
         time.sleep(max(0, t - time.time()))
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers()), timeout=90) as r: return json.load(r)
+            with urllib.request.urlopen(urllib.request.Request(url, headers=feed.headers()), timeout=90) as r: return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 429: time.sleep(10); continue
             if e.code in (400, 401, 403, 404, 422): raise RuntimeError("%d %s" % (e.code, e.read()[:200]))

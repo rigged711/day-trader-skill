@@ -1,0 +1,24 @@
+top 2% until 11:00 2R, 2018-01-02 to 2024-12-31: 425 shorted moments and 11964 others, the middle value of each
+  up on the day                                  shorted      116%   others       48%
+  under the day's high                           shorted       23%   others       14%
+  shares that exist, millions                    shorted       6.1   others      18.8
+  dollars it usually trades in a day, thousands  shorted       294   others      1329
+  price                                          shorted     $4.50   others     $3.57
+  over or under the 9 EMA                        shorted     -1.8%   others     +0.1%
+  over or under VWAP                             shorted     -2.5%   others     +0.2%
+  rank by dollars traded today                   shorted         1   others         2
+  minutes after the open                         shorted        20   others        45
+
+how long a paper test has to be to tell each version from luck (80% power), going by 2019-2024
+  top 1% until 11:00 2R         99 trades, at 0.8 a week that is  124 weeks
+  top 1% until 11:00 none      137 trades, at 0.7 a week that is  200 weeks
+  top 2% until 11:00 2R        128 trades, at 1.4 a week that is   92 weeks
+  top 2% until 11:00 none      157 trades, at 1.2 a week that is  131 weeks
+  top 4% until 11:00 2R        435 trades, at 2.5 a week that is  177 weeks
+  top 4% until 11:00 none      460 trades, at 2.1 a week that is  217 weeks
+  top 1% until 15:00 2R        205 trades, at 1.2 a week that is  164 weeks
+  top 1% until 15:00 none      314 trades, at 1.1 a week that is  287 weeks
+  top 2% until 15:00 2R        340 trades, at 2.2 a week that is  156 weeks
+  top 2% until 15:00 none      544 trades, at 1.9 a week that is  280 weeks
+  top 4% until 15:00 2R        716 trades, at 3.6 a week that is  196 weeks
+  top 4% until 15:00 none     2069 trades, at 3.3 a week that is  631 weeks

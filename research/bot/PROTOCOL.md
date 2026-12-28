@@ -288,3 +288,10 @@ reported and nothing is changed after it. The old project looked at small caps i
 - The rule and the model were frozen and committed first (`paper_small.json`). For 2024 the paper account's own code makes the same 76 trades as the test, to the cent (`same_trades.py`).
 - K1 and K2 are still waiting for their data. Their rules were fixed before any of this and won't change. If one of them passes on 2016-2024, its best version also runs once on 2025-2026.
 - Also reported for the final test: real fills (rule 7), double costs, and borrow fees of 5% and 10%.
+
+**The final test** (December 28, 2026, 19:05 UTC, opened once; `results/holdout_log.jsonl`)
+- 494 sessions, 85 trades, **+$2,590 (+10.4%)**, profit factor 1.51, worst drop -6.0%, better than all 1,000 runs of random entries. SPY made 29.2%. Output: `results/final_f1.txt`.
+- At the prices really paid: +$2,069 (+8.3%), profit factor 1.38. At double costs: +$666. With a borrow fee of 5% a trade: +$1,568, with 10%: -$828. Output: `results/final_f1_checks.txt`.
+- 2025 made 11.0%, 2026 lost 0.5%. The likely range for the true total is -0.9% to +20.7%, so this is encouraging, not proof.
+- Nothing was changed after it. The rule, the model and the pass marks for paper trading are the ones frozen before.
+- The live version was checked against it, on days rebuilt from scratch the way the paper account does it: `results/live_check.txt`.

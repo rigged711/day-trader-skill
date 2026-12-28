@@ -75,3 +75,12 @@ def test_warning_signs_by_hand(monkeypatch):
     bars = np.full((720, 5), np.nan); bars[:, 4] = 0; bars[345:716] = (2.0, 2.1, 1.9, 2.0, 1e4); bars[400, 1] = 2.5; bars[715, 0] = 1.5
     day = type("D", (), dict(A=np.stack([bars] * 3))); monkeypatch.setattr(R, "load", lambda d: day); m = dict(X=X, t=np.array([345, 345, 345]), i=np.arange(3), hf=np.zeros(3)); monkeypatch.setattr(R, "moments", lambda a: m)
     S, Y, t, _ = W.look("2020-01-03"); assert S.sum(1).tolist() == [5, 1, 2] and Y[0].tolist() == pytest.approx([-0.25, 0.25]) and lab.holdout_open("nothing like this") is False                                        # a missing fact is never a sign
+
+
+def test_the_list_of_versions_is_what_the_saved_outputs_say():
+    """No number in VERSIONS.md is typed by hand, and an account that lost everything never shows +0.0% a year."""
+    import versions as V
+    text = open(V.OUT, encoding="utf-8").read(); assert text == V.page(), "run python3 versions.py"
+    for l in text.splitlines():
+        if "| -$25,000 |" in l: assert l.split("-$25,000 |")[1].strip().startswith("-"), l
+    assert lab.metrics([dict(day="a", pnl=-1000.0)], ["a", "b"], 1000.0)["cagr"] == -1.0

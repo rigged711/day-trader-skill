@@ -25,6 +25,10 @@ def open_holdout(what, data="index"):
         f.write(json.dumps(dict(what=what, data=data, at=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])) + "\n")
 
 
+def holdout_open(data="index"):
+    return os.path.exists(HOLDOUT_LOG) and any(x.get("data", "index") == data for x in map(json.loads, open(HOLDOUT_LOG)))
+
+
 def cut(days, final=False):
     """Boolean mask of the days a test may see."""
     days = np.asarray(days)

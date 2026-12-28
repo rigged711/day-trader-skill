@@ -27,9 +27,9 @@ def last(a):
 
 
 class Day:
-    """Everything the chart showed on one day, for each stock and minute. X: {ticker: dict(row, bars)}."""
+    """Everything the chart showed on one day, for each stock and minute. X: {ticker: dict(row, bars)}. Funds are out, and so are warrants, rights and units (a fifth letter W, R or U)."""
     def __init__(s, d, X, end=720):
-        X = {k: x for k, x in X.items() if not x["row"]["etf"] and x["row"]["rawpc"] < HIGH and (x["row"]["av14"] > 0) and (~np.isnan(x["bars"][:end, 3])).any()}
+        X = {k: x for k, x in X.items() if not (len(k) == 5 and k[-1] in "WRU") and not x["row"]["etf"] and x["row"]["rawpc"] < HIGH and (x["row"]["av14"] > 0) and (~np.isnan(x["bars"][:end, 3])).any()}
         s.d, s.names, s.rows = d, list(X), [x["row"] for x in X.values()]; s.n = len(X)
         if not s.n: return
         s.A = np.round(np.stack([ff(x["bars"][:end]) for x in X.values()]), 4); s.pc = np.array([float(r["pc"]) for r in s.rows])[:, None]

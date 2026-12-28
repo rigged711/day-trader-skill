@@ -59,6 +59,7 @@ def test_one_position_at_a_time_and_three_tries_a_stock():
     play = lambda i, t: dict(s=i, k=t, x=t + 10); rows = [(t, i, 1.0) for t in range(300, 400) for i in (0, 1)] + [(305, 2, -1.0)]
     out = C.choose(rows, 0.0, play); assert [(g["s"], g["k"]) for g in out] == [(0, 300), (1, 300), (0, 311), (1, 311), (0, 322), (1, 322)]
     assert C.choose(rows, 2.0, play) == []
+    assert [g["s"] for g in C.choose([(300, 0, 0.1), (300, 1, 0.3), (300, 2, 0.2)], 0.0, play)] == [1, 2, 0]                   # same minute: best score first
 
 
 def test_the_bar_for_a_trade():

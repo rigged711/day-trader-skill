@@ -120,7 +120,7 @@ def bars_for(rule, last_year):
 def choose(rows, need, play, tries=FL.TRIES):
     """Go through one day's moments in order: rows = [(minute, stock, score)]. play(stock, minute) returns a trade dict with x (exit minute), or None. One position a stock at a time, 3 tries a stock."""
     free, n, out = {}, {}, []
-    for t, i, s in sorted(rows):
+    for t, i, s in sorted(rows, key=lambda r: (r[0], -r[2], r[1])):          # same minute: the best score gets the money first
         if s <= need or t <= free.get(i, -1) or n.get(i, 0) >= tries: continue
         g = play(i, t)
         if g: out.append(g); free[i] = g["x"]; n[i] = n.get(i, 0) + 1

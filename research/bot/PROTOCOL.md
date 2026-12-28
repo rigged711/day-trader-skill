@@ -218,3 +218,5 @@ are the real one. If nothing passes, those years stay closed, and the best versi
   faded, and never got back to +30% after the open wasn't on the list. Those are the worst stocks to have bought at 8:30, and leaving them out would have made every pre-market buy look better than it was.
   The first K3 and K4 runs were stopped before they printed anything. `data_fetch.py early` now checks every small stock with 500,000+ shares that day in half-hour bars from 4:00 to 9:30 and adds the missing ones.
   Rounds 1 and 2 only traded after 9:30, so they aren't affected. The spread sample was drawn before this fix.
+- When several moments come in the same minute and there isn't money for all of them, the highest score goes first.
+- Warrants, rights and units are out (five-letter tickers ending in W, R or U, 3% of the list). They aren't shares, he never trades them, and many brokers don't offer them.

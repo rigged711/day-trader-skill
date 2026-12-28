@@ -114,8 +114,8 @@ def test_what_it_sees_at_a_minute_never_depends_on_later_candles():
 
 
 def test_who_qualifies():
-    X = {"FUND": stock(2.0, 1, etf=True), "PRICEY": stock(25.0, 2), "NEVER": stock(2.0, 3, av=0), "GOOD": stock(2.0, 4), "PENNY": stock(0.5, 5, base=0.8), "RAN": stock(0.5, 6, base=1.6)}
-    day = FL.Day("2020-01-02", X); assert day.names == ["GOOD", "PENNY", "RAN"]                     # no funds, nothing that closed over $20, nothing that never traded before
+    X = {"FUND": stock(2.0, 1, etf=True), "PRICEY": stock(25.0, 2), "NEVER": stock(2.0, 3, av=0), "GOOD": stock(2.0, 4), "PENNY": stock(0.5, 5, base=0.8), "RAN": stock(0.5, 6, base=1.6), "ABCDW": stock(2.0, 7), "ABCDR": stock(2.0, 8), "ABCDU": stock(2.0, 9)}
+    day = FL.Day("2020-01-02", X); assert day.names == ["GOOD", "PENNY", "RAN"]                     # no funds, warrants, rights or units, nothing that closed over $20, nothing that never traded before
     q = dict(zip(day.names, day.q[:, 100:].any(1))); assert q == {"GOOD": True, "PENNY": bool((day.c[1] >= 1).any()), "RAN": True}
     for i in range(day.n):
         j = np.nonzero(day.q[i])[0]

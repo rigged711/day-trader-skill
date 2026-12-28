@@ -4,6 +4,7 @@
   2% loss on the day (open trades counted): close everything, no more trades until the next session
   every entry needs a stop on the right side of the price
   flat 5 minutes before the close (15:55, or 12:55 on half days); no entries in the last 25 minutes before that
+  pause: a file named PAUSE blocks new entries; an open trade is still managed
   kill switch: a file named KILL in the state folder closes everything and blocks entries until it is removed
   stale data (newest trade or quote over 3 minutes old): no entries; over 6 minutes with a trade open: halt and close
   3 errors in a row: halt and close"""
@@ -16,7 +17,7 @@ STALE_BLOCK, STALE_HALT, MAX_ERRORS = 3, 6, 3
 
 class Risk:
     def __init__(self, state_dir):
-        self.kill_file = os.path.join(state_dir, "KILL"); self.errors = 0; self.halt = None; self.start = None
+        self.kill_file, self.pause_file = os.path.join(state_dir, "KILL"), os.path.join(state_dir, "PAUSE"); self.errors = 0; self.halt = None; self.start = None
 
     # ---- the day
     def new_day(self, equity):
@@ -24,6 +25,9 @@ class Risk:
 
     def killed(self):
         return os.path.exists(self.kill_file)
+
+    def paused(self):
+        return os.path.exists(self.pause_file)
 
     def error(self, msg):
         self.errors += 1
@@ -58,6 +62,7 @@ class Risk:
         """(shares, reason). shares is 0 when the trade is refused, and reason says why."""
         if self.killed(): return 0, "refused: kill switch is on"
         if self.halt: return 0, "refused: halted (%s)" % self.halt
+        if self.paused(): return 0, "refused: paused"
         if feed != "ok": return 0, "refused: data is stale"
         if minute > close_minute - LAST_ENTRY: return 0, "refused: too close to the end of the day"
         if stop is None: return 0, "refused: no stop loss"

@@ -196,6 +196,24 @@ class LiveLoop(unittest.TestCase):
             if k == 150 and not os.path.exists(os.path.join(d, "KILL")): open(os.path.join(d, "KILL"), "w").close()
         t, _ = self.go({0: 100, 390: 106}, during=during); self.assertEqual((len(t), t[0]["why_out"]), (1, "kill switch")); self.assertIn(t[0]["exit_time"], (paper.hm(150), paper.hm(151)))
 
+    def test_pause_blocks_entries_but_still_closes_the_open_trade(self):
+        def early(k, d): k == 5 and open(os.path.join(d, "PAUSE"), "w").close()
+        t, log = self.go({0: 100, 390: 106}, during=early); self.assertEqual(t, []); self.assertTrue(any("refused: paused" in x["msg"] for x in log))
+        def later(k, d): k == 150 and open(os.path.join(d, "PAUSE"), "w").close()
+        t, _ = self.go({0: 100, 390: 106}, during=later); self.assertEqual([x["why_out"] for x in t], ["end of day"])
+
+    def test_heartbeat_and_equity_samples(self):
+        seen = {}
+        def during(k, d):
+            p = os.path.join(d, "heartbeat.json")
+            if k == 200 and os.path.exists(p):
+                with open(p) as f: seen.update(json.load(f), dir=d)
+        self.go({0: 100, 390: 106}, during=during); v = seen["view"]["QQQ"]; self.assertEqual((seen["status"], seen["feed"], seen["next_check"]["A"]), ("running", "ok", "13:00"))
+        self.assertAlmostEqual(v["price"], 100 + 6 * 199.5 / 390, delta=.05); self.assertLess(v["bid"], v["ask"]); lo, hi = v["bands"]["A"]; self.assertLess(lo, hi)
+        with open(os.path.join(seen["dir"], "equity.csv")) as f: eq = list(csv.DictReader(f))
+        self.assertGreater(len(eq), 70); self.assertGreater(float(eq[-1]["value"]), 25000)
+        with open(os.path.join(seen["dir"], "heartbeat.json")) as f: self.assertEqual(json.load(f)["status"], "done")
+
     def test_closed_market(self):
         said = []; paper.run_live(tempfile.mkdtemp(), clock=lambda: datetime.datetime(2026, 12, 25, 10, 0, tzinfo=F.ET), out=said.append); self.assertIn("closed", said[0])
 

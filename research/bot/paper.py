@@ -5,11 +5,14 @@ It has no broker login and no order code, so it can't place a real trade.
   python3 paper.py run                   trade today live on paper (start any time before 10:00 ET; stops itself after the close)
   python3 paper.py catchup               replay sessions missed since the last one on the books (same rules, marked 'replay')
   python3 paper.py replay --from D --to D --state DIR    practice run on past days in a separate folder
-  python3 paper.py kill | resume         emergency stop: closes everything and blocks entries, until resume
+  python3 paper.py pause                 no new trades; an open trade is still managed and closed by the rules
+  python3 paper.py kill                  emergency stop: closes everything and blocks entries
+  python3 paper.py resume                undo pause and kill
   python3 paper.py status | report       today's books | results so far against the pass/fail rules (RULES.md)
 
 Books and logs live in --state (default ~/momentum_paper): trades.csv (every trade and why), decisions.jsonl (every check, trade or no
-trade, and why), state.json. The rules are in paper_config.json; changing them mid-test starts a new test."""
+trade, and why), equity.csv (account value every 5 minutes), heartbeat.json (what the bot sees right now), state.json. The dashboard
+(dashboard/README.md) only reads these. The rules are in paper_config.json; changing them mid-test starts a new test."""
 import argparse, csv, datetime, hashlib, json, math, os, signal, sys, time
 import numpy as np
 import feed as F, lab, market_calendar as cal, s1_noise as s1
@@ -62,6 +65,7 @@ class Book:
         self.t.trade(dict(id=p["id"], book=self.c["name"], mode=self.t.mode, day=p["day"], symbol=self.c["symbol"], side="long" if p["side"] > 0 else "short", shares=p["shares"],
                           signal_time=hm(p["k"]), entry_time=hm(p["k"]), entry="%.4f" % p["entry"], stop="%.4f" % p["stop"], why_in=p["why"], exit_time=hm(k), exit="%.4f" % px, why_out=why,
                           costs="%.2f" % cost, pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / self.s["open_equity"]), equity_after="%.2f" % self.s["equity"], config=self.t.cfg["id"]))
+        if self.risk.start: self.risk.equity(self.s["equity"])                 # any losing exit can hit the 2% day limit, not only a stop
         self.t.note(self, k, "exit", "%s at %.2f, P&L $%.2f: %s" % (self.c["symbol"], px, pnl, why)); self.t.save()
 
 
@@ -73,7 +77,7 @@ class Trader:
         if self.st["config"] != self.cfg["id"]:
             raise SystemExit("The rules changed since this test began (%s, now %s). Use a new --state folder: results from two rule sets can't be mixed." % (self.st["config"], self.cfg["id"]))
         self.books = [Book(c, self.st["books"].setdefault(c["name"], dict(equity=self.cfg["account"], pos=None, day=None, open_equity=self.cfg["account"], traded=0)), self) for c in self.cfg["books"]]
-        self.day = None
+        self.day = None; self.view = {}                       # view: what the bot sees now, per symbol, for the heartbeat
 
     # ---- records
     def save(self): write_json(self.path, self.st)
@@ -89,6 +93,21 @@ class Trader:
             w = csv.DictWriter(f, FIELDS)
             if new: w.writeheader()
             w.writerow(row); f.flush(); os.fsync(f.fileno())
+
+    def sample(self, k, force=False):
+        """Account value (open trade included) every 5 minutes, for the equity curve."""
+        if k % 5 and not force: return
+        p = os.path.join(self.dir, "equity.csv"); new = not os.path.exists(p)
+        with open(p, "a", newline="") as f:
+            w = csv.writer(f)
+            if new: w.writerow(["day", "time", "book", "value"])
+            for b in self.books: w.writerow([self.day, hm(k), b.c["name"], "%.2f" % b.value(self.view.get(b.c["symbol"], {}).get("price", b.pos["entry"] if b.pos else 0))])
+
+    def beat(self, k, status="running", feed_state="ok", now=None):
+        """One small file, rewritten every minute, that says the bot is alive and what it sees."""
+        nxt = {b.c["name"]: next((hm(t) for t in range(max(k + 1, 30), self.close_min - 29) if (t - 30) % b.c["every"] == 0), None) for b in self.books}
+        write_json(os.path.join(self.dir, "heartbeat.json"), dict(beat=now or time.time(), pid=os.getpid(), mode=self.mode, status=status, day=self.day, time=hm(k), close=hm(self.close_min), feed=feed_state,
+                                                                  view=self.view, next_check=nxt, halts={b.c["name"]: b.risk.halt for b in self.books if b.risk.halt}))
 
     # ---- one session
     def open_day(self, day, history):
@@ -117,11 +136,20 @@ class Trader:
             if done is None: continue
             last = done[k - 1]
             px = lambda side: price(sym, side) if price else float(A[k, 0]) if not math.isnan(A[k, 0]) else float(last[3])
+            self._look(sym, done, k, b)
             if b.pos: self._protect(b, done, k)
             why = b.risk.must_exit(k, self.close_min)
             if b.pos and why: b.exit(k, px(-b.pos["side"]), why)
             if not (30 <= k <= self.close_min - 30 and (k - 30) % b.c["every"] == 0) or b.s.get("checked") == [self.day, k]: continue
             b.s["checked"] = [self.day, k]; self._decide(b, done, k, px, feed_state)
+        if self.view: self.sample(k)
+
+    def _look(self, sym, done, k, b):
+        """The numbers the next decision will use: last price, the quiet band for this minute and VWAP."""
+        P = self.prep[sym]; o = float(done[0][0]); v = np.nan_to_num(done[:, 4]); up, dn = s1.bands(o, P["pc"], P["noise"][k - 1], b.c["band"])
+        x = self.view.setdefault(sym, {}); x.update(price=float(done[k - 1][3]), open=o, prev_close=P["pc"], high=float(done[:, 1].max()), low=float(done[:, 2].min()),
+                                                    volume=float(v.sum()), vwap=float((done[:, 1:4].mean(1) * v).sum() / max(v.sum(), 1)), day=self.day, time=hm(k))
+        x.setdefault("bands", {})[b.c["name"]] = [round(dn, 4), round(up, 4)]
 
     def _filled(self, A, k):
         if math.isnan(A[0, 3]): return None                   # no opening print yet
@@ -155,7 +183,7 @@ class Trader:
         b.enter(k, s, e, stop, "%s closed %s its usual range for %s (%s)" % (sym, "above" if s > 0 else "below", hm(k), facts), feed_state, self.close_min)
 
     def close_day(self):
-        self.st["last_day"] = self.day; self.save()
+        self.st["last_day"] = self.day; self.save(); self.sample(self.close_min, True)
         for b in self.books: self.note(b, None, "day done", "%d trades, equity $%.2f (%+.2f%% on the day)" % (b.s["traded"], b.s["equity"], 100 * (b.s["equity"] / b.s["open_equity"] - 1)))
 
 
@@ -232,21 +260,25 @@ def run_live(state, clock=lambda: datetime.datetime.now(F.ET), sleep=time.sleep,
             if k >= 1:
                 try:
                     bars = {s: F.day_bars(s, [day], "iex")[day] for s in syms}
-                    age = patch(bars, mids, {s: F.quote(s) for s in syms}, k)
+                    quotes = {s: F.quote(s) for s in syms}; age = patch(bars, mids, quotes, k)
+                    for s, q in quotes.items():
+                        if good_quote(q): tr.view.setdefault(s, {}).update(bid=q[0], ask=q[1])
                     state_ = "ok"
                     for b in tr.books: state_ = b.risk.feed(age, bool(b.pos))
                     if state_ != "ok": tr.note(None, k, "stale", "newest price is %d minutes old: %s" % (age, state_))
                     tr.minute(k, bars, live_price, "ok" if state_ == "ok" else "stale")
                     for b in tr.books: b.risk.ok()
+                    tr.beat(k, feed_state=state_, now=now.timestamp())
                 except Exception as e:                                                    # log it, count it, halt on the third in a row
                     for b in tr.books: b.risk.error(str(e)[:150])
-                    tr.note(None, max(k, 0), "error", "%s: %s" % (type(e).__name__, str(e)[:200]))
+                    tr.note(None, max(k, 0), "error", "%s: %s" % (type(e).__name__, str(e)[:200])); tr.beat(k, feed_state="error", now=now.timestamp())
+            else: tr.beat(max(k, 0), "waiting", now=now.timestamp())
             if stop["now"] and not any(b.pos for b in tr.books): break
             t_next = (now + datetime.timedelta(minutes=1)).replace(second=5, microsecond=0)
             while clock() < t_next and not stop["now"]:
                 sleep(1)
                 if any(b.risk.killed() and b.pos for b in tr.books): break                 # act on the kill switch within a second or two
-        tr.close_day()
+        tr.close_day(); tr.beat(min(max(k, 0), close), "done", now=clock().timestamp())
     finally: os.remove(lock)
 
 
@@ -263,14 +295,16 @@ def cmd_check():
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("check", "run", "catchup", "replay", "kill", "resume", "status", "report"))
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("check", "run", "catchup", "replay", "pause", "kill", "resume", "status", "report"))
     ap.add_argument("--state", default="~/momentum_paper"); ap.add_argument("--from", dest="d0"); ap.add_argument("--to", dest="d1"); a = ap.parse_args(argv)
     d = os.path.abspath(os.path.expanduser(a.state)); kill = os.path.join(d, "KILL")
     if a.cmd == "check": sys.exit(0 if cmd_check() else 1)
     if a.cmd == "kill": os.makedirs(d, exist_ok=True); open(kill, "w").write("on\n"); print("KILL SWITCH ON: the running bot closes everything and won't enter. Undo with: paper.py resume"); return
+    if a.cmd == "pause": os.makedirs(d, exist_ok=True); open(os.path.join(d, "PAUSE"), "w").write("on\n"); print("PAUSED: no new trades. An open trade is still managed. Undo with: paper.py resume"); return
     if a.cmd == "resume":
-        if os.path.exists(kill): os.remove(kill)
-        print("Kill switch off."); return
+        for p in (kill, os.path.join(d, "PAUSE")):
+            if os.path.exists(p): os.remove(p)
+        print("Pause and kill switch are off."); return
     if a.cmd == "run": run_live(d); return
     if a.cmd == "replay":
         if not (a.d0 and a.d1) or a.state == "~/momentum_paper": sys.exit("replay needs --from, --to and its own --state folder, so practice runs never mix with the real test")

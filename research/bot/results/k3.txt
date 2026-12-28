@@ -1,0 +1,40 @@
+K3, tuning data 2018-01-02 to 2024-12-31, 1761 sessions, 683448 moments scored
+2R, scores on unseen years: rank correlation 0.258
+    0.0% to  50.0%  n= 341726  expected  -2.85%  got  -2.48%
+   50.0% to  90.0%  n= 273381  expected  -1.48%  got  -1.57%
+   90.0% to  98.0%  n=  54677  expected  -0.61%  got  -1.02%
+   98.0% to  99.5%  n=  10251  expected  +0.35%  got  -0.82%
+   99.5% to 100.0%  n=   3413  expected  +2.30%  got  +0.20%
+none, scores on unseen years: rank correlation 0.434
+    0.0% to  50.0%  n= 341726  expected  -4.82%  got  -3.40%
+   50.0% to  90.0%  n= 273381  expected  -1.95%  got  -1.75%
+   90.0% to  98.0%  n=  54677  expected  +0.34%  got  -1.24%
+   98.0% to  99.5%  n=  10251  expected  +2.37%  got  -1.38%
+   99.5% to 100.0%  n=   3413  expected  +4.95%  got  -0.87%
+
+EVERY VERSION, 2018-2024
+profit 2R                          n= 3459 net $   -22958 ( -91.8%, -30.1%/yr) win 35% avg win $    56 avg loss $   -40 PF 0.75 maxDD -92.2% Sharpe -2.02 t -5.3  average trade -0.97% of the money put in
+profit none                        n= 2559 net $   -24980 ( -99.9%, -64.0%/yr) win 13% avg win $    35 avg loss $   -17 PF 0.32 maxDD -99.9% Sharpe -1.91 t -5.1  average trade -1.49% of the money put in
+top 2% 2R                          n= 2998 net $   -21460 ( -85.8%, -24.4%/yr) win 35% avg win $    91 avg loss $   -59 PF 0.81 maxDD -87.7% Sharpe -1.64 t -4.3  average trade -1.00% of the money put in
+top 2% none                        n=  755 net $   -22020 ( -88.1%, -26.2%/yr) win 14% avg win $   205 avg loss $   -66 PF 0.49 maxDD -88.6% Sharpe -1.05 t -2.8  average trade -1.69% of the money put in
+
+WALK-FORWARD picks: {2019: 'top 2% 2R', 2020: 'top 2% 2R', 2021: 'top 2% none', 2022: 'top 2% 2R', 2023: 'top 2% none', 2024: 'top 2% none'}
+walk-forward 2019-2024             n= 1461 net $   -21189 ( -84.8%, -26.9%/yr) win 30% avg win $   162 avg loss $   -90 PF 0.77 maxDD -87.0% Sharpe -1.31 t -3.2  average trade -1.67% of the money put in
+  2019                             n=  198 net $     1606 (  +6.4%,  +6.4%/yr) win 43% avg win $   237 avg loss $  -164 PF 1.09 maxDD -10.5% Sharpe +0.61 t +0.6
+  2020                             n=  648 net $   -13616 ( -54.5%, -54.3%/yr) win 31% avg win $   179 avg loss $  -112 PF 0.73 maxDD -56.8% Sharpe -4.05 t -4.1
+  2021                             n=   56 net $    -7100 ( -28.4%, -28.4%/yr) win  7% avg win $   196 avg loss $  -152 PF 0.10 maxDD -28.4% Sharpe -4.04 t -4.0
+  2022                             n=  354 net $    -7199 ( -28.8%, -28.9%/yr) win 33% avg win $   193 avg loss $  -127 PF 0.76 maxDD -31.3% Sharpe -2.70 t -2.7
+  2023                             n=   46 net $    -3985 ( -15.9%, -16.1%/yr) win 11% avg win $   584 avg loss $  -168 PF 0.42 maxDD -18.6% Sharpe -1.65 t -1.6
+  2024                             n=  159 net $    -6650 ( -26.6%, -26.6%/yr) win 13% avg win $   658 avg loss $  -148 PF 0.68 maxDD -29.9% Sharpe -0.48 t -0.5
+
+RANDOM ENTRIES (1000 runs): real sum of returns -175.1%, random mean -315.3%, 95th percentile -239.4%, real beats 98.9%
+
+TWO-WEEK STRETCHES: 25% of 1335 runs of 10 sessions ended in profit, typical -1.45%, worst -16.0% (after an average edge of zero it would be about half)
+
+PASS RULES
+  1. PF >= 1.10 and t >= 2.5         PF 0.77, t -3.2    FAIL
+  2. profitable in 4+ of 6 years     1 of 6             FAIL
+  3. 60%+ of versions profitable     0 of 4             FAIL
+  4. profitable without best 5       $-22989            FAIL
+  5. beats 95% of random entries     98.9%              PASS
+  6. profitable at double costs      $-23996            FAIL

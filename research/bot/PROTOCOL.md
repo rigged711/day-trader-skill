@@ -241,3 +241,32 @@ are the real one. If nothing passes, those years stay closed, and the best versi
 - 17 of the 76 facts come from SEC filings and split records, added before any result: deals to sell new shares in the last 30 and 365 days, prospectuses for resale, registrations, listing warnings, late reports,
   fresh 8-K or 6-K reports by the minute they became public, foreign or Chinese company, biotech, blank-check company, years public, and reverse splits in the last year. Why: a company that is ready to sell shares
   can sell them into a spike, and that is one of the main reasons spikes fade. Historical news isn't available for free, so there is no news fact. No version is added by this.
+
+# Round 4: the model's best shorts, made as real as free data allows
+
+Written on December 28, 2026, after K3, K4 and K5 were seen (K6, K1 and K2 were still running) and before anything in this part was run.
+
+**What round 3 showed.** K4 fails its own rules. The walk-forward test had only 2018 to choose from in 2019, took the version that shorts everything with a positive score, and lost 35% that year. But the two versions that short
+only the top 2% of scores made money in 6 of 7 years, after costs, with t-statistics of 4.7 and 4.2. Picking them now is picking after seeing the answer, so 2018-2024 can no longer prove them. It can still break them. The
+years 2025-2026 are unopened for small caps, and this idea gets the one look.
+
+**F1. The best shorts.** Why it might work: a small company that doubles overnight often sells new shares into the spike, the late buyers run out, and most people who would bet against it can't borrow the shares, so the price
+goes higher than it should. That last part is also the danger: if we can't borrow them either, the profit isn't real.
+- The model, its 76 facts, the stop, the costs and the size are K4's. Nothing is retrained, added or tuned.
+- Grid (12): the top 1%, 2% or 4% of last year's scores x last entry before 11:00 or before 15:00 x cover at 2R or at 15:55.
+- **Not traded:** stocks on Nasdaq's threshold list the evening before (too many undelivered shares, so probably nothing to borrow), and stocks under the short-sale restriction (they fell 10% under the last close yesterday, or
+  today before the entry), because a short order must then wait for an uptick. Stocks listed on the NYSE or NYSE American have no free list, so for them this check is missing.
+- Random entries, costs and account limits as in K4, on the same stocks and hours, with the same stocks left out.
+
+12 versions, 162 in all four rounds.
+
+**Pass rules:** the same six, with a t-statistic of at least **3.0**. And a seventh:
+
+7. **Real fills.** For every trade of the version with the best Sharpe on 2018-2024, the real trades of the minutes it gets in and out are downloaded. Short at the lowest price paid in the first second of the minute (or the next
+   trade after it). A stop buys back at the highest price paid in the second after it's hit, a close at 15:55 at the highest price in that minute's first second. No other spread or slippage, the same 3% borrow. The profit factor must still be at
+   least 1.10.
+
+**Also reported, not a rule:** the result with a borrow fee of 5% and 10%, by year, and with the best 5% of days taken out.
+
+**Final test:** only if all seven pass, that one version runs once on small caps from January 2025 to December 24, 2026, without December 9 to 11, through the paper account's own code (`replay.py --final`). Whatever comes out is
+reported and nothing is changed after it. The old project looked at small caps in those years, so live paper trades stay the real test.

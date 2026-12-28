@@ -1,6 +1,7 @@
 """Does the paper account's own code make the trades of the backtest? Runs round 4's version for one tuning year the way the paper account will (same model as the backtest had for that year) and compares trade by trade.
 
   python3 same_trades.py 2024 "top 2%" "until 11:00" 2R          needs run_round3.py k4 and run_round4.py f1 first
+  python3 same_trades.py evenings 2026-12-28                writes paper_small_evenings.json: the big gainers of the last sessions before the paper account starts, as the test counts them (every company once)
   python3 same_trades.py live 2026-06-09 2026-10-01         after replay.py --once: those days built from scratch, exactly like a new paper day, against the final test's with every company counted once (downloads, needs the data keys).
                                                             It asks for the tickers that were in use on that day, as a run on that evening would have."""
 import json, os, pickle, sys, time, warnings
@@ -27,19 +28,33 @@ def then(d, now):
     return U, {s: c for s, c in C.items() if c}
 
 
+def evenings(d, n=10):
+    """{session: [how many big gainers, how well they held]} of the last sessions before day d, every company once: what the paper account would have written down on those evenings."""
+    L = {}
+    for y in sorted({int(d[:4]) - 1, int(d[:4])}): L.update(F.by_day(F.all_movers(y)[1]))
+    out = {}
+    for x in sorted(k for k in L if k < d)[-n:]: bad = F.twice(L[x]); h = F.held(L[x][[str(s) not in bad for s in L[x]["s"]]]); out[x] = [h[0], h[1]]
+    return out
+
+
 def live(days):
     import newday
     if not lab.holdout_open("small caps"): raise lab.HoldoutLocked("the final test hasn't run yet")
     cfg = PS.load_config(); P = PS.coach(cfg); final = pickle.load(open(lab.DATA + "/replay_once.pkl", "rb")); RP.start(2026, True, True); show = lambda t: "%s short %.4f at %s, out %.4f at %s, %+.4f%% of the account" % (t["s"], t["e"], PS.hm(t["k"]), t["px"], PS.hm(t["x"]), 100 * t["r"]); same = 0; now = newday.tickers(); facts = lambda d, day: {s: x for s, x in zip(day.names, R.facts(d, day))}
     for d in days:
-        t = time.time(); U, C_ = then(d, now); x = newday.build(d, U, C_, shorts=True, asof=d); day = PS.prepare(d, x); log, got = PS.signals(cfg, d, day, P); A = facts(d, day); RP.one_day(d); B = facts(d, R.W["new"][d]); by = lambda L: sorted(show(t) for t in L); a, b = by(got), by([t for t in final if t["day"] == d]); same += a == b
+        t = time.time(); U, C_ = then(d, now); x = newday.build(d, U, C_, shorts=True, known=evenings(d), asof=d); day = PS.prepare(d, x); log, got = PS.signals(cfg, d, day, P); A = facts(d, day); RP.one_day(d); B = facts(d, R.W["new"][d]); by = lambda L: sorted(show(t) for t in L); a, b = by(got), by([t for t in final if t["day"] == d]); same += a == b
         print("%s: built in %.0f s, %s\n  %s" % (d, time.time() - t, "SAME as the test" if a == b else "DIFFERENT, the test had %s" % (b or "no trade"), "\n  ".join(a) or "no trade: " + log[0][2]))
-        print("  stocks: %d now, %d in the test (only now: %s; only in the test: %s). Facts that differ, and for how many of the %d stocks in both: %s" % (len(A), len(B), " ".join(sorted(set(A) - set(B))) or "none", " ".join(sorted(set(B) - set(A))) or "none", len(set(A) & set(B)), differ(A, B) or "none"), flush=True)
+        print("  stocks: %d now, %d in the test (only now: %s; only in the test: %s). Facts that differ, and for how many of the %d stocks in both: %s" % (len(A), len(B), " ".join(sorted(set(A) - set(B))) or "none", " ".join(sorted(set(B) - set(A))) or "none", len(set(A) & set(B)), differ(A, B) or "none"))
+        tomorrow = evenings(d + "z", 1); w = tomorrow.get(d, [0, np.nan]); print("  written down for the next days: %d big gainers that closed at %.4f of their high. In the test: %d and %.4f" % (x["own"][0], x["own"][1] or np.nan, w[0], w[1]), flush=True)
     print("%d of %d days are identical" % (same, len(days)))
 
 
 def main():
     if sys.argv[1] == "live": return live(sys.argv[2:])
+    if sys.argv[1] == "evenings":
+        if not lab.holdout_open("small caps"): raise lab.HoldoutLocked("the final test hasn't run yet")
+        with open(PS.EVENINGS, "w") as f: f.write("{\n%s\n}\n" % ",\n".join(' "%s": [%d, %.6f]' % (d, n, h) for d, (n, h) in evenings(sys.argv[2]).items()))
+        print("wrote", PS.EVENINGS, open(PS.EVENINGS).read()); return
     y, v = int(sys.argv[1]), tuple(sys.argv[2:]); top = int(v[0][4:-1]); folder = lab.DATA + "/same"; os.makedirs(folder, exist_ok=True)
     X, res, year, use = Z.lessons("k4", v[2]); a, b = use & (year < y), use & (year < y - 1); need = float(np.percentile(C.expect(C.learn(X[b], res[b], 200), X[year == y - 1]), 100 - top)); np.savez_compressed(folder + "/coach.npz", **C.pack(C.learn(X[a], res[a], 200)))
     cfg = dict(account=25000, idea="k4", rule=v[0], exit=v[2], need=need, slip=0.0, coach=folder + "/coach.npz", sides="short", text="", note="", last=R4.LASTS[v[1]], borrow_check=True)

@@ -52,16 +52,18 @@ def companies(now=None, table=None):
     return {**{s: c for s, c in now.items() if s not in test}, **{s: int(c) for s, c in test.items() if c}}
 
 
-def build(d, universe=None, ciks=None, tape=False, shorts=False, **kw):
+def build(d, universe=None, ciks=None, tape=False, shorts=False, known=None, **kw):
     """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days), filed: {ticker: SEC filings}, prints: the trades of every minute that
-    may hold a flush candle, only with tape=True, yesterday: {ticker: (yesterday's low, the close before it)}, threshold: tickers on Nasdaq's list of the evening before, only with shorts=True)."""
+    may hold a flush candle, only with tape=True, yesterday: {ticker: (yesterday's low, the close before it)}, threshold: tickers on Nasdaq's list of the evening before, only with shorts=True, own: this day's gainers, for the days after it).
+    known: {session: what own was on that evening}. A stock that has vanished since then (delisted, say) isn't on today's list any more, but it was one of that day's gainers."""
     U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15); no = regsho.evening(past[-1]) if shorts else set()
     if no is None: raise RuntimeError("Nasdaq has no threshold list for %s, so nobody knows which stocks can't be borrowed" % past[-1])         # it never missed a session from 2018 to 2026
     raw, adj = (daily([s for s, e in U.items() if not e], past[0], d, a, **kw) for a in ("raw", "split")); rows = []
     for s, R in raw.items():
         S = adj.get(s)
         if S and len(S) == len(R) and len(R) > 1: rows += F.rows_of(s, R, S, False, 1)
-    T = np.array(rows, dtype=F.ROW); T.sort(order=["d", "s"]); now = T[T["d"] == d]; heat = {x: F.held(r) for x, r in F.by_day(T[F.mover_mask(T)]).items()}
+    T = np.array(rows, dtype=F.ROW); T.sort(order=["d", "s"]); now = T[T["d"] == d]; heat = {x: F.held(r) for x, r in F.by_day(T[F.mover_mask(T)]).items()}; own = heat.get(d, (0, np.nan, 0))
+    heat.update({x: tuple(np.nan if q is None else q for q in v) for x, v in (known or {}).items() if past[0] <= x < d})
     if len(now) < 0.5 * len(raw): raise RuntimeError("only %d of %d stocks have a daily bar for %s: the day isn't complete yet" % (len(now), len(raw), d))
     M = {str(r["s"]): r for r in now[F.mover_mask(now)]}; M.update(early(d, now, **kw)); X = {}
     if M: X = {s: dict(row=M[s], bars=F.grid(b, 4, 720)) for s, b in F.bars(sorted(M), "1Min", F.utc(d, 4, 0), F.utc(d, 15, 59), **kw).items()}
@@ -74,8 +76,8 @@ def build(d, universe=None, ciks=None, tape=False, shorts=False, **kw):
     if tape:
         day = FL.Day(d, X); P = {}
         for i, j, _, _ in day.candles(): P[(day.names[i], j)] = F.prints(day.names[i], d, j, j, kw.get("asof", d))
-    w = [heat[x] for x in past[-5:] if x in heat]; y = heat.get(past[-1], (0, np.nan, 0)); Y = {str(r["s"]): (float(r["l"]), float(r["pc"])) for r in T[T["d"] == past[-1]] if str(r["s"]) in X}
-    return dict(day=d, X=X, yesterday=Y, threshold=no, daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
+    w = [heat[x] for x in past[-5:] if x in heat and heat[x][0]]; y = heat.get(past[-1], (0, np.nan, 0)); Y = {str(r["s"]): (float(r["l"]), float(r["pc"])) for r in T[T["d"] == past[-1]] if str(r["s"]) in X}
+    return dict(day=d, X=X, yesterday=Y, threshold=no, daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, own=[own[0], own[1] if own[0] else None], heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
 
 
 def early(d, now, **kw):

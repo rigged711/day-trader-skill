@@ -45,6 +45,13 @@ def test_a_new_day_is_built_like_the_test_data(monkeypatch):
     day = FL.Day(DAY, x["X"]); assert day.n == 2 and day.q.any() and C.facts(day, x["daily"], x["heat"]).shape == (2, 720, len(C.NAMES))
 
 
+def test_a_stock_that_vanished_still_counts_among_yesterdays_gainers(monkeypatch):
+    """ORIS ran on June 23, 2026 and was gone the next day, so the live bot didn't see it among the day before's gainers and the test did. What the bot wrote down on the evening itself now counts. A day it didn't write down is worked out as before, and today's own numbers never come from the notes."""
+    raw, _ = world(monkeypatch); U = {s: s == "FUND" for s in raw}; x = N.build(DAY, U, {}); assert x["heat"][0] == 0 and x["own"][0] == 1 and 0.5 < x["own"][1] < 1; hot = x["heat"][2]
+    y = N.build(DAY, U, {}, known={PAST[-1]: [2, 0.5], PAST[-2]: [0, None], DAY: [99, 0.1], "2019-01-02": [7, 0.2]}); assert y["heat"][:2] == (2, 0.5) and y["heat"][2] == pytest.approx((hot + 0.5) / 2) and y["own"] == x["own"]
+    z = N.build(DAY, U, {}, known={PAST[-3]: [4, 0.9]}); assert z["heat"][0] == 0 and z["heat"][2] == pytest.approx(0.9)
+
+
 def test_a_broken_table_of_shares_is_refused(monkeypatch):
     monkeypatch.setattr(N.SH, "web", lambda u: None if "2023Q3" in u else b'{"data": []}')
     with pytest.raises(RuntimeError, match="look wrong"): N.covers(DAY)

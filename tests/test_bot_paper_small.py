@@ -78,6 +78,14 @@ def test_two_kinds_of_trouble(cfg, tmp_path):
     (tmp_path / "s" / "KILL").write_text("on"); PS.run(str(tmp_path / "s"), lambda d: pytest.fail("traded while stopped"), at(D), quiet)
 
 
+def test_every_evening_is_written_down_for_the_next_days(tmp_path, monkeypatch):
+    """The first run starts from the test's last days. After that each evening's own numbers are kept with the books, ten at most, also after a restart."""
+    import newday
+    got = []; monkeypatch.setattr(newday, "build", lambda d, **k: got.append((d, dict(k["known"]))) or dict(built(d), own=[5, 0.8])); s = str(tmp_path / "s"); first = json.load(open(PS.EVENINGS)); assert max(first) < D and len(first) == 10 and all(n > 0 and 0 < h <= 1 for n, h in first.values())
+    PS.run(s, None, at(D), quiet); PS.run(s, None, at("2026-12-31"), quiet); assert [d for d, _ in got] == [D, "2026-12-30", "2026-12-31"] and got[0][1] == first and got[1][1] == {**first, D: [5, 0.8]} and got[2][1]["2026-12-30"] == [5, 0.8]
+    kept = json.load(open(s + "/state.json"))["evenings"]; assert len(kept) == 10 and max(kept) == "2026-12-31" and min(kept) == sorted(first)[3]
+
+
 def test_which_days_are_due():
     now = at("2026-12-29"); assert PS.due(None, now()) == ["2026-12-29"] and PS.due("2026-12-23", now()) == ["2026-12-24", "2026-12-28", "2026-12-29"] and PS.due("2026-12-23", at("2026-12-29", 15)()) == ["2026-12-24", "2026-12-28"] and PS.due("2026-12-29", now()) == []
 

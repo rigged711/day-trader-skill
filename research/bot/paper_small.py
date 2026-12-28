@@ -13,7 +13,7 @@ import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
 import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, resting as RS, run_round3 as R, run_round4 as R4
 
-HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); BOOK = "small"; BOOKS = os.path.join(HERE, "books", "small"); READY = datetime.time(16, 20); MAX_ERRORS = 3
+HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); EVENINGS = os.path.join(HERE, "paper_small_evenings.json"); BOOK = "small"; BOOKS = os.path.join(HERE, "books", "small"); READY = datetime.time(16, 20); MAX_ERRORS = 3
 
 
 def hm(t):
@@ -135,7 +135,8 @@ def save_charts(folder, d, X, T):
 
 def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=print, mode="live"):
     import newday
-    cfg = load_config(); build = build or (lambda d: newday.build(d, tape=cfg["idea"] in ("k1", "k2"), shorts=bool(cfg.get("borrow_check")))); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
+    cfg = load_config(); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg); known = {**json.load(open(EVENINGS)), **tr.st.get("evenings", {})}         # {session: [how many big gainers, how well they held]}: the test's last days, then what this account saw itself
+    build = build or (lambda d: newday.build(d, tape=cfg["idea"] in ("k1", "k2"), shorts=bool(cfg.get("borrow_check")), known=known))
     if any(os.path.exists(os.path.join(tr.dir, f)) for f in ("KILL", "PAUSE")): out("Paused: nothing is traded until paper_small.py resume."); return tr
     todo = due(tr.st["last_day"], clock())
     if not todo: out("Nothing to do: no finished session since %s. Today's can run from 16:20 New York time." % (tr.st["last_day"] or "the start"))
@@ -146,6 +147,7 @@ def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=pri
             except Exception as e:
                 tr.day = d; tr.note(None, None, "error", "%s: %s" % (type(e).__name__, str(e)[:200]))
                 if a == MAX_ERRORS - 1: out("Stopped after %d errors in a row. Nothing was booked for %s; run it again later." % (MAX_ERRORS, d)); return tr
+        if x.get("own"): known[d] = x["own"]; tr.st["evenings"] = {k: known[k] for k in sorted(known)[-10:]}
         os.makedirs(os.path.join(tr.dir, "days"), exist_ok=True); pickle.dump(x, open(os.path.join(tr.dir, "days", d + ".pkl"), "wb")); day = prepare(d, x); log, T = signals(cfg, d, day, P); save_charts(tr.dir, d, x["X"], T); book_day(tr, d, day, log, T)
     return tr
 

@@ -1,6 +1,6 @@
 # Report: does this bot have an edge?
 
-**No. Nothing here has a proven edge after costs, and nothing beat simply holding SPY.** December 28, 2026.
+**No. Nothing here has a proven edge after costs, and in the tests on unseen years nothing beat simply holding SPY.** December 28, 2026.
 
 Five ideas and 70 versions were tested. One passed every test on 2016-2024. On its single final run, over two years it had never seen, it
 made **0.6% in total. SPY made 29.2%.** It runs on paper only, for practice.
@@ -63,7 +63,7 @@ Before the changes, 2 of the repo's 315 tests failed. Now all 393 pass: `python3
 
 | Tests | What they prove |
 |---|---|
-| `test_bot_research.py`, `test_bot_old_tools.py` | The old bugs are gone. Run on the original code, 15 of these 17 fail. |
+| `test_bot_research.py`, `test_bot_old_tools.py` | The old bugs are gone. Run on the original code, 15 of these 17 fail ([output](results/tests_on_old_code.txt)). |
 | `test_bot_paper.py` | Every safety rule. Nine rules were broken on purpose, and the tests caught all nine. |
 | `test_bot_judge.py` | Each pass/fail rule can really fail |
 | `test_bot_dashboard.py` | The dashboard's sums add up, and no other website can press its buttons |
@@ -95,7 +95,7 @@ traded with the version that had done best in the years before it. Costs, spread
 | 4. Momentum's A+ long, bug fixed | Late buyers buy the dip | -$19,886, profit factor 0.48 | 0 of 8 | Fail: lost in all 6 years |
 | 5. Buy big gap-downs, short gap-ups | Rushed selling overshoots | -$15,470, profit factor 0.92 | 0 of 8 | Fail |
 
-**About idea 2:** two of its versions made over 220% in nine years, which looks exciting. But in the 2019-2024 test it won
+**About idea 2:** two of its versions made over 220% in nine years, and one (+245.0%) edged past SPY (+236.8%). That was on the tuning years. In the 2019-2024 test the idea made 45.6% against SPY's 157.6%, and won
 only $1.03 for every $1 it lost, so slightly worse fills wipe it out. It also only works with one kind of stop.
 
 **About idea 3:** shorting these stocks at random times made more than the rule did. That still isn't a strategy: many of them can't be borrowed

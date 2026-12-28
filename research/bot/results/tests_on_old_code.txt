@@ -1,0 +1,21 @@
+New regression tests run on the original code (tag pre-overhaul-2026-12-28):
+E           AssertionError: 'O + 30, 3] < pmh' unexpectedly found in '"""Round 16: last two ideas for the round 11 short (failed pre-market high at 10:00, gap 60%+, open $3+, 2R, 1 a day by\npre-market dollars). 1) its stop: above the high of day capped at 25% (current), capped at 15% / 10%, or skip the trade\nwhen the high of day is more than 15% / 10% away. 2) a hot filter for the short: trade only while its own last N\nsignals were net positive (N = 0, 5, 10, 20). 20 versions, chosen by 2024-25 t-statistic; 2026 read once."""\nimport json, os, glob, collections, itertools, math\nimport numpy as np\nsrc = open("r11.py").read()\nexec(src[:src.index("rows = []")])\nSTOPS = {"cap 25% (current)": ("cap", 0.25), "cap 15%": ("cap", 0.15), "cap 10%": ("cap", 0.10), "skip if over 15%": ("skip", 0.15), "skip if over 10%": ("skip", 0.10)}\nrows = []\nfor fpathorted(glob.glob("alp/m1/*.json")):\n    d = os.path.basename(fpath)[:-5]; M = json.load(open(fpath))\n    for s, b in M.items():\n        if (s, d) not in dinfo: continue\n        pc, op = dinfo[(s, d)]\n        if not (1 <= pc < 20) or op < pc * 1.6 or op < 3: continue\n        A1 = ff(grid(b, d))\n        if np.isnan(A1[O, 0]) or np.isnan(A1[685, 3]): continue\n        pmh = np.nanmax(A1[:O, 1]) if np.any(~np.isnan(A1[:O, 1])) else op\n        pmdv = float(np.nansum(np.nan_to_num(A1[:O
+______________________ APlus.test_a_failed_request_raises ______________________
+self = <test_bot_old_tools.APlus testMethod=test_a_failed_request_raises>
+    def test_a_failed_request_raises(self):
+FAILED tests/test_bot_research.py::EntryCandle::test_no_script_drops_the_candle_any_more
+FAILED tests/test_bot_research.py::EntryCandle::test_r31_keeps_the_trade
+FAILED tests/test_bot_research.py::ShortPick::test_the_10_oclock_check_reads_only_closed_candles
+FAILED tests/test_bot_research.py::ShortPick::test_the_stock_is_picked_before_knowing_if_it_triggers
+FAILED tests/test_bot_old_tools.py::APlus::test_a_failed_request_raises
+FAILED tests/test_bot_old_tools.py::APlus::test_breakdown_first_is_a_cancel
+FAILED tests/test_bot_old_tools.py::APlus::test_entry_and_stop_in_one_candle_is_a_loss
+FAILED tests/test_bot_old_tools.py::APlus::test_kill_switch
+FAILED tests/test_bot_old_tools.py::APlus::test_risk_is_capped_at_half_a_percent
+FAILED tests/test_bot_old_tools.py::APlus::test_two_percent_day_loss_halts
+FAILED tests/test_bot_old_tools.py::APlus::test_yesterdays_movers_are_ignored
+FAILED tests/test_bot_old_tools.py::OldBot::test_it_refuses_to_trade_today
+FAILED tests/test_bot_old_tools.py::OldBot::test_missing_prices_stop_the_bot
+FAILED tests/test_bot_old_tools.py::OldBot::test_short_stopped_inside_the_entry_candle
+FAILED tests/test_bot_old_tools.py::OldBot::test_size_is_half_a_percent_at_risk
+15 failed, 2 passed

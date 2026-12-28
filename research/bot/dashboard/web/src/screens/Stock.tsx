@@ -63,7 +63,7 @@ export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; t
             <p className="num mt-1 flex items-baseline justify-between"><span className="text-sm text-soft">{held.shares} shares at {price(held.entry)}</span><span className={`font-semibold ${tone(held.pnl)}`}>{held.pnl === null ? "No price yet" : signedMoney(held.pnl)}</span></p>
             <p className="num mt-0.5 text-sm text-soft">Stop at {price(held.stop)}, which would lose about {money(held.risk)}.</p></div>
         )}
-        <h2 id="trades" className="text-base font-bold">Bot trades on this chart</h2>
+        <h2 id="trades" className="text-base font-bold">Bot trades on this chart{s.books.length > 1 && <span className="font-normal text-soft"> ({s.book})</span>}</h2>
         <p className="text-sm text-soft">Last {REACH[tf]}. Tap one to find it on the chart.</p>
         {c.data ? (marks.length ? (
           <ol className="mt-2 max-h-[560px] overflow-y-auto">
@@ -77,7 +77,7 @@ export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; t
               </li>
             ))}
           </ol>
-        ) : <Empty title="No trades here">The bot didn't trade {sym} in the sessions shown. Try 1D for a longer view.</Empty>) : <div className="mt-3 space-y-3"><Bone className="h-14" /><Bone className="h-14" /></div>}
+        ) : <Empty title="No trades here">{sym === s.rule.symbol ? `The bot didn't trade ${sym} in the sessions shown. ${tf === "1D" ? "" : "Try 1D for a longer view."}` : `The ${s.book} account only trades ${s.rule.symbol}. Pick another account on Home to see its trades.`}</Empty>) : <div className="mt-3 space-y-3"><Bone className="h-14" /><Bone className="h-14" /></div>}
       </section>
     </div>
   );

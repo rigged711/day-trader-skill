@@ -1,0 +1,5 @@
+2024, top 2% until 11:00 2R: backtest 76 trades, paper account's code 76. In both: 76, of those identical in time, prices and result: 76
+  only in the backtest: []
+  only in the paper code: []
+  different: []
+  sum of results: backtest +15.921%, paper code +15.921%

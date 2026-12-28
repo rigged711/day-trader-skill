@@ -44,6 +44,12 @@ def test_real_fills_by_hand():
     T[400] = (np.array([4000, 5000]), np.array([5.1, 5.0])); assert Q.real_fill(trade(px=4.02), tape)["e"] == 5.1; T[400] = (np.array([]), np.array([])); assert Q.real_fill(trade(), tape) is None
 
 
+def test_a_target_counts_only_when_an_exchange_traded_past_it():
+    """A short's target at $2.00: a trade at $1.99 on an exchange counts, one at $2.00 doesn't, and one at $1.90 that was only reported off exchange is shown apart."""
+    tape = lambda *rows: np.array([(1.0, p, 100, ex) for p, ex in rows], float).reshape(-1, 4); got = [tape((1.99, 1)), tape((2.00, 1)), tape((1.90, 0), (2.00, 1)), tape()]
+    assert Q.reached([dict(px=2.0, n=i) for i in range(4)], lambda t: got[t["n"]]) == (1, 1, 2)
+
+
 def test_the_best_version_is_picked_by_sharpe():
     days = ["2020-01-%02d" % d for d in range(2, 12)]; flat = [dict(day=d, r=0.001 + 0.0001 * (i % 2)) for i, d in enumerate(days)]; wild = [dict(day=d, r=0.01 * (-1) ** i + 0.004) for i, d in enumerate(days)]; assert Q.best({"a": wild, "b": flat}, days) == "b"
 

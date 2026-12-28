@@ -2,6 +2,7 @@
   python3 run_round4.py f1        every version (needs run_round3.py k4 and regsho.py fetch first)
   python3 run_round4.py real      the version with the best Sharpe again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)
   python3 run_round4.py facts     what its trades have in common
+  python3 run_round4.py targets   were the profit targets really traded, at both times? (after real and final; downloads what it doesn't have yet)
   python3 run_round4.py final     after replay.py --final: the same for its trades, plus double costs, higher borrow fees and each year"""
 import itertools, os, pickle, sys, warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -114,6 +115,25 @@ def final():
     for y in ("2025", "2026"):
         dy = [d for d in days if d[:4] == y]; [print(lab.line("%s, %s" % (y, n), lab.metrics(lab.compound([t for t in X if t["day"][:4] == y]), dy))) for n, X in (("after costs", T), ("prices really paid", N))]
     k = len(days) - 9; print("two-week stretches: %d, in %d of them (%.0f%%) it never traded. Last trade: %s" % (k, k - lab.stretches(T, days)[3], 100 - 100 * lab.stretches(T, days)[3] / k, T[-1]["day"]))
+
+
+def reached(T, get):
+    """(targets really traded at least a cent past on an exchange, only in off-exchange reports, not at all) for the trades that took their profit."""
+    out = [0, 0, 0]
+    for t in T:
+        a = get(t); u = a[a[:, 1] <= t["px"] - 0.01 + 1e-6] if len(a) else a; out[0 if len(u) and (u[:, 3] == 1).any() else 1 if len(u) else 2] += 1
+    return tuple(out)
+
+
+def targets():
+    """An extra check that isn't a rule: a profit target only counts if somebody really traded there."""
+    import late_reports as LR
+    p = lab.DATA + "/f1_target_tapes.pkl"; have = dict(pickle.load(open(p, "rb"))) if os.path.exists(p) else {}
+    for name, f in (("best version, 2018-2024", "f1_real.pkl"), ("final test, 2025-2026", "final_real.pkl")):
+        T = [t for t in pickle.load(open(lab.DATA + "/" + f, "rb")) if t["why"] == "target"]; k = lambda t: (t["day"], t["s"], t["x"]); todo = [t for t in T if k(t) not in have]
+        with ThreadPoolExecutor(6) as P: have.update(zip(map(k, todo), P.map(lambda t: LR.tape(t["s"], t["day"], t["x"], t["x"]), todo)))
+        print("%s: %d profit targets, %d really traded at least a cent past it on an exchange, %d only in off-exchange reports, %d not at all" % ((name, len(T)) + reached(T, lambda t: have[k(t)])))
+    pickle.dump(list(have.items()), open(p, "wb"))
 
 
 def in_common(d):

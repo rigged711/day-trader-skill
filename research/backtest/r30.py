@@ -37,7 +37,7 @@ def setups(A, pc, t0=O - 150, t1=O + 60, entry="reclaim", trend="20", n=1, gapmi
         st = l[j] - 0.01; got = None
         for k in range(j + 1, min(j + 4, 686)):
             if np.isnan(h[k]): continue
-            if l[k] <= st: break                                   # new low first: setup failed, no entry
+            if l[k] <= st and h[k] < trig: break                   # new low without the trigger: no entry
             if h[k] >= trig:
                 e = max(o[k], trig)
                 if 0 < (e - st) / e <= 0.10: got = dict(j=j, k=k, e=float(e), st=float(st))

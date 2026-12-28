@@ -28,7 +28,7 @@ for d in sorted(shorts):
         if np.isnan(A1[O, 0]) or np.isnan(A1[685, 3]): continue
         pmh = np.nanmax(A1[:O, 1]) if np.any(~np.isnan(A1[:O, 1])) else A1[O, 0]
         pmdv = float(np.nansum(np.nan_to_num(A1[:O - 2, 3]) * A1[:O - 2, 4]))
-        under = bool(A1[O + 30, 3] < pmh); x = dict(sym=p["sym"], pmdv=pmdv, under=under, gap=p["open_raw"] / p["pc_raw"])
+        under = bool(A1[O + 29, 3] < pmh); x = dict(sym=p["sym"], pmdv=pmdv, under=under, gap=p["open_raw"] / p["pc_raw"])
         if under:
             lo5 = np.nanmin(A1[O + 25:O + 30, 2])
             for m in range(O + 30, O + 150):

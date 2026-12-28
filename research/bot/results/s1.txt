@@ -1,0 +1,50 @@
+tuning data 2016-01-04 to 2024-12-31, 2264 sessions
+
+EVERY VERSION, 2016-2024 (band width, symbol, sides, minutes between checks)
+0.75 SPY both 30                   n= 2759 net $     1257 (  +5.0%,  +0.5%/yr) win 33% avg win $    70 avg loss $   -34 PF 1.02 maxDD -18.1% Sharpe +0.13 t +0.4
+0.75 SPY both 60                   n= 1996 net $     3881 ( +15.5%,  +1.6%/yr) win 39% avg win $    79 avg loss $   -47 PF 1.07 maxDD -12.6% Sharpe +0.35 t +1.0
+0.75 SPY long 30                   n= 1408 net $     3648 ( +14.6%,  +1.5%/yr) win 37% avg win $    65 avg loss $   -35 PF 1.12 maxDD  -6.8% Sharpe +0.50 t +1.5
+0.75 SPY long 60                   n= 1047 net $     5620 ( +22.5%,  +2.3%/yr) win 43% avg win $    73 avg loss $   -46 PF 1.21 maxDD  -4.1% Sharpe +0.75 t +2.3
+0.75 QQQ both 30                   n= 2703 net $    10137 ( +40.5%,  +3.9%/yr) win 36% avg win $    85 avg loss $   -43 PF 1.14 maxDD -12.9% Sharpe +0.74 t +2.2
+0.75 QQQ both 60                   n= 1999 net $    11932 ( +47.7%,  +4.4%/yr) win 42% avg win $    95 avg loss $   -58 PF 1.18 maxDD  -9.2% Sharpe +0.86 t +2.6
+0.75 QQQ long 30                   n= 1358 net $     7090 ( +28.4%,  +2.8%/yr) win 39% avg win $    78 avg loss $   -41 PF 1.21 maxDD  -4.7% Sharpe +0.83 t +2.5
+0.75 QQQ long 60                   n= 1025 net $     7802 ( +31.2%,  +3.1%/yr) win 46% avg win $    82 avg loss $   -55 PF 1.25 maxDD  -3.5% Sharpe +0.92 t +2.7
+1.0 SPY both 30                    n= 2172 net $     4208 ( +16.8%,  +1.7%/yr) win 36% avg win $    70 avg loss $   -36 PF 1.08 maxDD -15.3% Sharpe +0.40 t +1.2
+1.0 SPY both 60                    n= 1589 net $     4619 ( +18.5%,  +1.9%/yr) win 41% avg win $    76 avg loss $   -48 PF 1.10 maxDD -12.8% Sharpe +0.45 t +1.4
+1.0 SPY long 30                    n= 1104 net $     4020 ( +16.1%,  +1.7%/yr) win 40% avg win $    61 avg loss $   -34 PF 1.18 maxDD  -5.0% Sharpe +0.64 t +1.9
+1.0 SPY long 60                    n=  826 net $     4753 ( +19.0%,  +2.0%/yr) win 46% avg win $    66 avg loss $   -44 PF 1.24 maxDD  -5.2% Sharpe +0.74 t +2.2
+1.0 QQQ both 30                    n= 2134 net $    11746 ( +47.0%,  +4.4%/yr) win 38% avg win $    87 avg loss $   -45 PF 1.20 maxDD  -8.6% Sharpe +0.93 t +2.8
+1.0 QQQ both 60                    n= 1567 net $    13163 ( +52.7%,  +4.8%/yr) win 43% avg win $    99 avg loss $   -59 PF 1.25 maxDD  -5.6% Sharpe +1.05 t +3.2
+1.0 QQQ long 30                    n= 1077 net $     7113 ( +28.5%,  +2.8%/yr) win 42% avg win $    71 avg loss $   -39 PF 1.29 maxDD  -4.0% Sharpe +0.97 t +2.9
+1.0 QQQ long 60                    n=  805 net $     9445 ( +37.8%,  +3.6%/yr) win 47% avg win $    82 avg loss $   -51 PF 1.43 maxDD  -2.9% Sharpe +1.25 t +3.8
+1.25 SPY both 30                   n= 1669 net $     5953 ( +23.8%,  +2.4%/yr) win 37% avg win $    78 avg loss $   -40 PF 1.14 maxDD  -7.3% Sharpe +0.60 t +1.8
+1.25 SPY both 60                   n= 1225 net $     6631 ( +26.5%,  +2.7%/yr) win 43% avg win $    81 avg loss $   -52 PF 1.18 maxDD  -6.1% Sharpe +0.69 t +2.1
+1.25 SPY long 30                   n=  819 net $     3884 ( +15.5%,  +1.6%/yr) win 41% avg win $    62 avg loss $   -35 PF 1.23 maxDD  -3.2% Sharpe +0.70 t +2.1
+1.25 SPY long 60                   n=  614 net $     5334 ( +21.3%,  +2.2%/yr) win 49% avg win $    67 avg loss $   -47 PF 1.36 maxDD  -3.7% Sharpe +0.94 t +2.8
+1.25 QQQ both 30                   n= 1699 net $     9056 ( +36.2%,  +3.5%/yr) win 39% avg win $    83 avg loss $   -44 PF 1.20 maxDD  -7.0% Sharpe +0.82 t +2.5
+1.25 QQQ both 60                   n= 1239 net $    10706 ( +42.8%,  +4.0%/yr) win 44% avg win $    95 avg loss $   -59 PF 1.26 maxDD  -5.3% Sharpe +0.99 t +3.0
+1.25 QQQ long 30                   n=  863 net $     5012 ( +20.0%,  +2.1%/yr) win 42% avg win $    64 avg loss $   -37 PF 1.27 maxDD  -3.2% Sharpe +0.80 t +2.4
+1.25 QQQ long 60                   n=  625 net $     6945 ( +27.8%,  +2.8%/yr) win 49% avg win $    74 avg loss $   -48 PF 1.45 maxDD  -2.2% Sharpe +1.12 t +3.3
+
+WALK-FORWARD picks: {2019: '1.25 QQQ long 60', 2020: '1.25 QQQ long 60', 2021: '1.25 QQQ long 60', 2022: '1.25 QQQ long 60', 2023: '1.25 QQQ long 60', 2024: '1.0 QQQ long 60'}
+walk-forward 2019-2024             n=  429 net $     5225 ( +20.9%,  +3.2%/yr) win 50% avg win $    73 avg loss $   -49 PF 1.50 maxDD  -2.2% Sharpe +1.27 t +3.1
+  2019                             n=   67 net $      222 (  +0.9%,  +0.9%/yr) win 42% avg win $    67 avg loss $   -42 PF 1.13 maxDD  -2.2% Sharpe +0.40 t +0.4
+  2020                             n=   66 net $      309 (  +1.2%,  +1.2%/yr) win 55% avg win $    43 avg loss $   -41 PF 1.25 maxDD  -1.2% Sharpe +0.66 t +0.7
+  2021                             n=   70 net $     1342 (  +5.4%,  +5.4%/yr) win 59% avg win $    67 avg loss $   -48 PF 1.96 maxDD  -1.2% Sharpe +2.05 t +2.0
+  2022                             n=   61 net $      904 (  +3.6%,  +3.6%/yr) win 44% avg win $    80 avg loss $   -37 PF 1.72 maxDD  -1.2% Sharpe +1.51 t +1.5
+  2023                             n=   79 net $     1200 (  +4.8%,  +4.8%/yr) win 51% avg win $    78 avg loss $   -49 PF 1.63 maxDD  -1.1% Sharpe +1.69 t +1.7
+  2024                             n=   86 net $      864 (  +3.5%,  +3.5%/yr) win 51% avg win $    72 avg loss $   -55 PF 1.37 maxDD  -2.1% Sharpe +1.14 t +1.1
+
+RANDOM ENTRIES: real sum of returns +19.2%, random mean -4.0%, 95th percentile +6.3%, real beats 100.0%
+
+PASS RULES
+  1. PF >= 1.10 and t >= 1.5         PF 1.50, t 3.1     PASS
+  2. profitable in 4+ of 6 years     6 of 6             PASS
+  3. 60%+ of versions profitable     24 of 24           PASS
+  4. profitable without best 5       $3679              PASS
+  5. beats 95% of random entries     100.0%             PASS
+  6. profitable at double costs      $3548              PASS
+
+real	0m6.091s
+user	0m17.293s
+sys	0m0.627s

@@ -18,7 +18,7 @@ for fpath in sorted(glob.glob("alp/m1/*.json")):
         if np.isnan(A1[O, 0]) or np.isnan(A1[685, 3]): continue
         pmh = np.nanmax(A1[:O, 1]) if np.any(~np.isnan(A1[:O, 1])) else op
         pmdv = float(np.nansum(np.nan_to_num(A1[:O - 2, 3]) * A1[:O - 2, 4]))
-        if not A1[O + 30, 3] < pmh: continue
+        if not A1[O + 29, 3] < pmh: continue
         lo = np.nanmin(A1[O + 25:O + 30, 2]); hit = None
         for m in range(O + 30, O + 90):
             if A1[m, 2] < lo: hit = (m, min(A1[m, 0], lo), np.nanmax(A1[O:m, 1])); break

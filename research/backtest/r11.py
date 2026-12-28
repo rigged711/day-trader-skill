@@ -42,7 +42,7 @@ for fpath in sorted(glob.glob("alp/m1/*.json")):
         cv = np.cumsum(np.where(np.arange(len(vv)) >= O, np.nan_to_num(tp) * vv, 0)); cw = np.cumsum(np.where(np.arange(len(vv)) >= O, vv, 0))
         E = {}
         for nm, chk in (("failed PMH 9:45", 15), ("failed PMH 10:00", 30)):
-            if A1[O + chk, 3] < pmh:
+            if A1[O + chk - 1, 3] < pmh:
                 lo = np.nanmin(A1[O + chk - 5:O + chk, 2])
                 for m in range(O + chk, O + 90):
                     if A1[m, 2] < lo:

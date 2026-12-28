@@ -1,4 +1,8 @@
-"""Momentum bot: the best version found (research/momentum/README.md), run day by day. Signals only.
+"""RETIRED. Momentum bot (the 10:30 long and the 10:00 short), kept only to replay past days. Signals only.
+
+Why it is retired: its paper record lost money (16 trades, -24% at its old sizes), its stock list left out delisted stocks, and
+on the free data plan it can't see today's full-market prices until 15 minutes later, so it could never act at 10:00 or 10:30.
+The paper trader that replaced it is ../bot/paper.py.
 
 It never places an order. It prints what the rules say and keeps a paper record in trader/momentum_bot.json.
 To act on a signal, take it to /trader-risk and /trader-broker, which ask for your yes (paper by default).
@@ -19,8 +23,7 @@ Rules (from the backtests, 2024-2026, 1-minute bars):
     pre-market high. Signal on the one with the most pre-market dollar volume. Short the break of its
     9:55-10:00 low, stop above the high of day at entry (3% to 25% away), cover at 2R or 15:25.
     Needs shares to borrow; the backtest charged 1% a trade.
-  SIZE: long 40% of the account, short 20%. Both can be open at once. (Sizing chosen on 2024-25 hit the 60% ceiling
-    of the grid; 40% is a deliberate step back from that.)
+  SIZE: risk 0.5% of the account to the stop, and at most 40% (long) or 20% (short) of the account in the trade.
 
 Commands (times are US Eastern; each takes --date YYYY-MM-DD to replay a past day):
   screen    after the close: run the 5 filters, save the ranked list for the next session
@@ -41,7 +44,10 @@ REPO = os.path.join(HERE, "..", "..")
 _spec = importlib.util.spec_from_file_location("scan", os.path.join(REPO, "trader-scanner", "scan.py"))
 scan = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(scan)
 
-STATE_DIR = os.path.join(os.getcwd(), "trader")
+sys.path.insert(0, os.path.join(HERE, "..", "bot"))
+import market_calendar as cal
+
+STATE_DIR = os.path.expanduser(os.environ.get("MOMENTUM_BOT", "~/momentum_paper/old_bot"))      # outside the repo
 STATE = os.path.join(STATE_DIR, "momentum_bot.json")
 CACHE = os.path.join(STATE_DIR, "cache")
 DATA = "https://data.alpaca.markets/v2/stocks/bars"
@@ -68,12 +74,13 @@ def alpaca(params):
         except urllib.error.HTTPError as e:
             if e.code == 429: time.sleep(15); continue
             if e.code in (401, 403):
-                sys.exit("Alpaca refused the request (%d): check the API keys. %s" % (e.code, e.read()[:150]))
+                why = e.read()[:150].decode("utf-8", "replace")
+                sys.exit("Alpaca refused the request (%d): %s" % (e.code, "the free plan has no full-market data from the last 15 minutes" if "recent SIP" in why else "check the API keys. " + why))
             if e.code in (400, 422): return {}
             time.sleep(2 * (a + 1))
-        except Exception:
+        except (OSError, ValueError):
             time.sleep(2 * (a + 1))
-    return {}
+    sys.exit("Alpaca did not answer after 5 tries. Stopping: guessing with missing prices would pick the wrong stock.")
 
 def bars(symbols, timeframe, start, end):
     out = {}; tok = None
@@ -110,7 +117,12 @@ def minutes(blist, day):
 
 OPEN, M1030, M1000, FLAT = 330, 390, 360, 685   # FLAT = 15:25, the exit time every backtest used
 SHORT_GAP, SHORT_MIN_OPEN = 0.6, 3.0
-LONG_SIZE, SHORT_SIZE = 0.40, 0.20
+LONG_SIZE, SHORT_SIZE, MAX_RISK = 0.40, 0.20, 0.005
+
+def position(entry, stop, cap):
+    """Fraction of the account to put in: 0.5% at risk to the stop, never more than cap."""
+    dist = abs(entry - stop) / entry
+    return min(MAX_RISK / dist, cap) if dist > 0 else 0.0
 
 def filled(m, k0, k1):
     """forward-filled list of (o, h, l, c, v) for minutes k0..k1-1"""
@@ -175,12 +187,12 @@ def daily_history(day, lookback=45):
 
 def next_session(day):
     d = day + datetime.timedelta(days=1)
-    while not scan.trading_day(d)[0]: d += datetime.timedelta(days=1)
+    while not cal.is_session(d): d += datetime.timedelta(days=1)
     return d
 
 def prev_session(day):
     d = day - datetime.timedelta(days=1)
-    while not scan.trading_day(d)[0]: d -= datetime.timedelta(days=1)
+    while not cal.is_session(d): d -= datetime.timedelta(days=1)
     return d
 
 # ---------------------------------------------------------------- the rules
@@ -310,6 +322,7 @@ def score_short(sig, day):
     e, stop, tgt = sig["entry"], sig["stop"], sig["cover_2R"]
     k0 = next((k for k in range(M1000, FLAT) if k in m and m[k][2] < sig["trigger_below"]), None)
     if k0 is None: return None
+    if m[k0][1] >= stop: return (e - stop) / e - 2 * COST - BORROW          # stopped inside the entry candle
     for k in range(k0 + 1, FLAT + 1):
         if k not in m: continue
         o, h, l, c, v = m[k]
@@ -331,8 +344,8 @@ def show_long(sig, why, st):
     if ok and not sig.get("trend_ok", True): verdict = "SKIP, paper only (below VWAP or 9/20/50 EMAs not stacked)"
     print("      %s" % verdict)
     print("      %s" % tv)
-    print("      size: %d%% of the account; screened %s, close at %.0f%% of its range, day +%.0f%%, rel vol %.1fx"
-          % (100 * LONG_SIZE, st["lists"][sig["day"]]["screened"], 100 * sig["screen"]["near_high"], 100 * sig["screen"]["day_gain"], sig["screen"]["rel_vol"]))
+    print("      size: %.1f%% of the account (0.5%% at risk); screened %s, close at %.0f%% of its range, day +%.0f%%, rel vol %.1fx"
+          % (100 * position(sig["entry"], sig["stop"], LONG_SIZE), st["lists"][sig["day"]]["screened"], 100 * sig["screen"]["near_high"], 100 * sig["screen"]["day_gain"], sig["screen"]["rel_vol"]))
 
 def show_short(sig, why):
     if not sig: print("SHORT %s" % ("no signal: " + why)); return
@@ -342,7 +355,7 @@ def show_short(sig, why):
     else:
         print("SHORT %s %s: watch for a break under %.4g (stop near %.4g). Gap %+.0f%%, under its pre-market high %.4g"
               % (sig["day"], sig["sym"], sig["trigger_below"], sig["stop"], 100 * sig["gap"], sig["premarket_high"]))
-    print("      size: %d%% of the account. Needs shares to borrow; the backtest assumed 1%% a trade (at 3%% it still made money, with deeper drops)." % (100 * SHORT_SIZE))
+    print("      size: %.1f%% of the account (0.5%% at risk). Needs shares to borrow; the backtest assumed 1%% a trade (at 3%% it still made money, with deeper drops)." % (100 * position(sig.get("entry", sig["trigger_below"]), sig["stop"], SHORT_SIZE)))
 
 def cmd_record(day, st):
     sigs = st["signals"].get(day.isoformat(), {})
@@ -352,7 +365,8 @@ def cmd_record(day, st):
         r = scorer(sig, day)
         if r is None: continue
         taken = (sig.get("hot", True) and sig.get("trend_ok", True)) if kind == "long" else True
-        st["record"][kind].append(dict(day=day.isoformat(), sym=sig["sym"], ret=round(r, 5), taken=bool(taken)))
+        st["record"][kind].append(dict(day=day.isoformat(), sym=sig["sym"], ret=round(r, 5), taken=bool(taken),
+                                       size=round(position(sig["entry"], sig["stop"], LONG_SIZE if kind == "long" else SHORT_SIZE), 5)))
         print("RECORD %-5s %s %s %+.2f%%%s" % (kind, day, sig["sym"], 100 * r, "" if taken else " (skipped by the filters: paper only)"))
 
 def cmd_status(st):
@@ -361,9 +375,9 @@ def cmd_status(st):
     for kind, size in (("long", LONG_SIZE), ("short", SHORT_SIZE)):
         R = st["record"][kind]; taken = [r for r in R if r["taken"]]
         eq = 1.0
-        for r in taken: eq *= 1 + size * r["ret"]
-        print("%-5s signals %3d, taken %3d, avg taken %+.2f%%, paper account x%.3f at %d%% a trade"
-              % (kind, len(R), len(taken), 100 * (sum(r["ret"] for r in taken) / len(taken) if taken else 0), eq, 100 * size))
+        for r in taken: eq *= 1 + r.get("size", size) * r["ret"]
+        print("%-5s signals %3d, taken %3d, avg taken %+.2f%%, paper account x%.3f"
+              % (kind, len(R), len(taken), 100 * (sum(r["ret"] for r in taken) / len(taken) if taken else 0), eq))
         for r in R[-5:]: print("      %s %-6s %+6.2f%% %s" % (r["day"], r["sym"], 100 * r["ret"], "taken" if r["taken"] else "skipped"))
 
 def run_day(day, st, hist, quiet=False):
@@ -385,8 +399,11 @@ def main(argv=None):
     day = datetime.date.fromisoformat(a.date) if a.date else now.date()
     st = load_state()
     if a.command == "status": cmd_status(st); return
-    if a.command in ("long", "short", "record", "screen") and not scan.trading_day(day)[0]:
+    if a.command in ("long", "short", "record", "screen") and not cal.is_session(day):
         sys.exit("%s is not a trading day" % day)
+    if a.command in ("long", "short", "record", "screen") and (day > now.date() or day == now.date() and now.time() < datetime.time(16, 20)):
+        sys.exit("This bot is retired: the free plan's full-market prices are 15 minutes late, so it can't trade today. "
+                 "Replay a past day with --date, or use research/bot/paper.py.")
     if a.command == "screen":
         picks, nxt = screen(day, st)
         print("Screened %s for %s: %d stocks pass%s" % (day, nxt, len(picks), "" if st["lists"][nxt]["float_checked"] else

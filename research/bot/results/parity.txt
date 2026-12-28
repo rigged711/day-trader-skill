@@ -1,0 +1,4 @@
+84 sessions, 24 versions, 1466 trades compared, 0 mismatches, largest P&L gap 0.019% of equity (share rounding)
+83 sessions, 24 versions, 1219 trades compared, 0 mismatches, largest P&L gap 0.037% of equity (share rounding)
+84 sessions, 24 versions, 1265 trades compared, 0 mismatches, largest P&L gap 0.024% of equity (share rounding)
+83 sessions, 24 versions, 1187 trades compared, 0 mismatches, largest P&L gap 0.040% of equity (share rounding)

@@ -78,7 +78,7 @@ def confirm_entry(A, j0, t1, lvl_of, e9, vw, e20):
         trig = h[j] + 0.01
         for k in range(j + 1, min(j + 4, 686)):
             if np.isnan(h[k]): continue
-            if l[k] < l[j]: break
+            if l[k] < l[j] and h[k] < trig: break              # both in one candle = filled, then stopped
             if h[k] >= trig:
                 e = max(o[k], trig); return j, k, float(e), float(l[j] - 0.01), float(L - 0.01), float((c[j] - l[j]) / rng)
         # no fill: keep looking for the next pullback

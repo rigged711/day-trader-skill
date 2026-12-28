@@ -19,7 +19,7 @@ def setup(P, A, pc, cvS, vline):
         trig = max(l[j - 1], e9[j]) + 0.01; st = l[j] - 0.01
         for k in range(j + 1, min(j + 4, 686)):
             if np.isnan(A[k, 1]): continue
-            if A[k, 2] <= st: break
+            if A[k, 2] <= st and A[k, 1] < trig: break         # both in one candle = filled, then stopped
             if A[k, 1] >= trig:
                 e = max(A[k, 0], trig)
                 if 0 < (e - st) / e <= 0.10: return dict(j=j, k=k, e=float(e), st=float(st), vw=float(e / vw[k - 1]))

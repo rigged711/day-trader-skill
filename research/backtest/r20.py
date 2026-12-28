@@ -17,7 +17,7 @@ def cand(fdir, lo, hi):
             if np.isnan(A1[O, 0]) or np.isnan(A1[685, 3]): continue
             pmh = np.nanmax(A1[:O, 1]) if np.any(~np.isnan(A1[:O, 1])) else op
             pmdv = float(np.nansum(np.nan_to_num(A1[:O - 2, 3]) * A1[:O - 2, 4]))
-            if not A1[O + 30, 3] < pmh: continue
+            if not A1[O + 29, 3] < pmh: continue
             lo5 = np.nanmin(A1[O + 25:O + 30, 2])
             for m in range(O + 30, O + 90):
                 if A1[m, 2] < lo5:

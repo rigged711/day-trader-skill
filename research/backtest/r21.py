@@ -42,16 +42,16 @@ for d in sorted(set(picks) | set(shorts)):
         if np.isnan(A1[O, 0]) or np.isnan(A1[685, 3]): continue
         pmh = np.nanmax(A1[:O, 1]) if np.any(~np.isnan(A1[:O, 1])) else A1[O, 0]
         pmdv = float(np.nansum(np.nan_to_num(A1[:O - 2, 3]) * A1[:O - 2, 4]))
-        if not A1[O + 30, 3] < pmh: continue
+        if not A1[O + 29, 3] < pmh: continue
         lo5 = np.nanmin(A1[O + 25:O + 30, 2])
         for m in range(O + 30, O + 90):
             if A1[m, 2] < lo5:
                 e = min(A1[m, 0], lo5); st = min(max(np.nanmax(A1[O:m, 1]), e * 1.03), e * 1.25)
                 r = float(run_exit(A1, m, e, st, "2R")) - 2 * C - BORROW
-                cand = (pmdv, p["sym"], r)
-                if best is None or cand[0] > best[0]: best = cand
                 break
-    if best: SS.append((d, best[1], best[2]))
+        else: r = None                                             # never triggered: still that day's stock, so no trade
+        if best is None or pmdv > best[0]: best = (pmdv, p["sym"], r)
+    if best and best[2] is not None: SS.append((d, best[1], best[2]))
 # the < $20 variant: re-pick among candidates with raw prior close < $20
 def short_pick(maxpc):
     out = []
@@ -63,15 +63,15 @@ def short_pick(maxpc):
             if np.isnan(A1[O, 0]) or np.isnan(A1[685, 3]): continue
             pmh = np.nanmax(A1[:O, 1]) if np.any(~np.isnan(A1[:O, 1])) else A1[O, 0]
             pmdv = float(np.nansum(np.nan_to_num(A1[:O - 2, 3]) * A1[:O - 2, 4]))
-            if not A1[O + 30, 3] < pmh: continue
+            if not A1[O + 29, 3] < pmh: continue
             lo5 = np.nanmin(A1[O + 25:O + 30, 2])
             for m in range(O + 30, O + 90):
                 if A1[m, 2] < lo5:
                     e = min(A1[m, 0], lo5); st = min(max(np.nanmax(A1[O:m, 1]), e * 1.03), e * 1.25)
-                    c_ = (pmdv, p["sym"], float(run_exit(A1, m, e, st, "2R")) - 2 * C - BORROW)
-                    if best is None or c_[0] > best[0]: best = c_
-                    break
-        if best: out.append((d, best[1], best[2]))
+                    r = float(run_exit(A1, m, e, st, "2R")) - 2 * C - BORROW; break
+            else: r = None                                         # picked at 10:00 by pre-market dollars, triggered or not
+            if best is None or pmdv > best[0]: best = (pmdv, p["sym"], r)
+        if best and best[2] is not None: out.append((d, best[1], best[2]))
     return out
 SS20 = short_pick(20)
 def hot(stream):

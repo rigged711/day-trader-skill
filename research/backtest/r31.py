@@ -16,7 +16,7 @@ def seq(A, pc, ok, trig_of, st_of, t0, t1, n, gapmin, c):
         trig, st = trig_of(j), st_of(j); got = None
         for k in range(j + 1, min(j + 4, 686)):
             if np.isnan(A[k, 1]): continue
-            if A[k, 2] <= st: break
+            if A[k, 2] <= st and A[k, 1] < trig: break         # both in one candle = filled, then stopped (exit code books it)
             if A[k, 1] >= trig:
                 e = max(A[k, 0], trig)
                 if 0 < (e - st) / e <= 0.10: got = (j, k, float(e), float(st))

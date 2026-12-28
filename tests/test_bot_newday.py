@@ -50,6 +50,13 @@ def test_a_broken_table_of_shares_is_refused(monkeypatch):
     with pytest.raises(RuntimeError, match="look wrong"): N.covers(DAY)
 
 
+def test_a_missing_list_of_hard_to_borrow_stocks_stops_the_day(monkeypatch):
+    """Without the list every stock would look easy to borrow."""
+    world(monkeypatch); U = {s: s == "FUND" for s in ("RUN", "FADE", "HOT", "CALM", "FUND", "SPLT")}; asked = []
+    monkeypatch.setattr(N.regsho, "evening", lambda d: asked.append(d) or {"RUN"}); assert N.build(DAY, U, {}, shorts=True)["threshold"] == {"RUN"} and asked == [PAST[-1]]
+    monkeypatch.setattr(N.regsho, "evening", lambda d: None); pytest.raises(RuntimeError, N.build, DAY, U, {}, shorts=True); assert N.build(DAY, U, {})["threshold"] == set()
+
+
 def test_an_unfinished_day_is_refused(monkeypatch):
     raw, adj = world(monkeypatch, last_day=False)
     with pytest.raises(RuntimeError, match="isn't complete"): N.build(DAY, {s: False for s in raw}, {})

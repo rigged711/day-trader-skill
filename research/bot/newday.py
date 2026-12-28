@@ -55,7 +55,8 @@ def companies(now=None, table=None):
 def build(d, universe=None, ciks=None, tape=False, shorts=False, **kw):
     """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days), filed: {ticker: SEC filings}, prints: the trades of every minute that
     may hold a flush candle, only with tape=True, yesterday: {ticker: (yesterday's low, the close before it)}, threshold: tickers on Nasdaq's list of the evening before, only with shorts=True)."""
-    U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15)
+    U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15); no = regsho.evening(past[-1]) if shorts else set()
+    if no is None: raise RuntimeError("Nasdaq has no threshold list for %s, so nobody knows which stocks can't be borrowed" % past[-1])         # it never missed a session from 2018 to 2026
     raw, adj = (daily([s for s, e in U.items() if not e], past[0], d, a, **kw) for a in ("raw", "split")); rows = []
     for s, R in raw.items():
         S = adj.get(s)
@@ -74,7 +75,7 @@ def build(d, universe=None, ciks=None, tape=False, shorts=False, **kw):
         day = FL.Day(d, X); P = {}
         for i, j, _, _ in day.candles(): P[(day.names[i], j)] = F.prints(day.names[i], d, j, j, kw.get("asof", d))
     w = [heat[x] for x in past[-5:] if x in heat]; y = heat.get(past[-1], (0, np.nan, 0)); Y = {str(r["s"]): (float(r["l"]), float(r["pc"])) for r in T[T["d"] == past[-1]] if str(r["s"]) in X}
-    return dict(day=d, X=X, yesterday=Y, threshold=(regsho.evening(past[-1]) or set()) if shorts else set(), daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
+    return dict(day=d, X=X, yesterday=Y, threshold=no, daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
 
 
 def early(d, now, **kw):

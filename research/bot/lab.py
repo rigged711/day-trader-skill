@@ -90,14 +90,14 @@ def size(equity, price, stop, cap=1.0, risk=RISK):
     return max(0, int(min(risk * equity / dist, cap * equity / price)))
 
 
-def grade(wf, all_runs, wf_days, dev_days, double, rand_pct):
+def grade(wf, all_runs, wf_days, dev_days, double, rand_pct, min_t=1.5):
     """The six pass rules in PROTOCOL.md. Returns [(rule, value, passed)]."""
     m = metrics(compound(wf), wf_days)
     yrs = {y: sum(t["r"] for t in wf if t["day"][:4] == str(y)) for y in WF_YEARS}
     good = [metrics(compound(tr), dev_days)["net"] > 0 for tr in all_runs.values()]
     rest = sorted(wf, key=lambda t: -t["r"])[5:]
     mr = metrics(compound(rest), wf_days); m2 = metrics(compound(double), wf_days)
-    return [("1. PF >= 1.10 and t >= 1.5", "PF %.2f, t %.1f" % (m["pf"], m["t"]), m["pf"] >= 1.10 and m["t"] >= 1.5),
+    return [("1. PF >= 1.10 and t >= %.1f" % min_t, "PF %.2f, t %.1f" % (m["pf"], m["t"]), m["pf"] >= 1.10 and m["t"] >= min_t),
             ("2. profitable in 4+ of 6 years", "%d of 6" % sum(v > 0 for v in yrs.values()), sum(v > 0 for v in yrs.values()) >= 4),
             ("3. 60%+ of versions profitable", "%d of %d" % (sum(good), len(good)), np.mean(good) >= 0.6),
             ("4. profitable without best 5", "$%.0f" % mr["net"], mr["net"] > 0),

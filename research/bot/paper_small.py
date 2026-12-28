@@ -51,6 +51,13 @@ def signals(cfg, d, day, P):
         log.append((None, "day", "%d stocks up 30%%+, %d moments looked at, best score %+.2f%% (%s at %s), needs %+.2f%%" % (len(set(m["s"])), len(s), 100 * s[best], m["s"][best], hm(m["t"][best]), 100 * cfg["need"])))
         for t in T: n = at[(t["s"], t["k"])]; t["why_in"] = "the model expects %+.1f%% after costs, needs %+.1f%%: %s" % (100 * s[n], 100 * cfg["need"], words(cfg, day, int(m["i"][n]), t["k"], m["X"][n]))
         return log, T
+    if kind == "k6":
+        z, b, _ = cfg["rule"]; m = R.bids_out(d)
+        if m is None: return log, []
+        X = m.pop("X"); s = np.full(len(X), np.nan); real = np.isfinite(m["depth %s" % z]); s[real] = C.unpacked(P, np.concatenate([X, m["depth %s" % z][:, None]], 1)[real]); R.W["D"], R.W["S"] = m, {(z, b): s}; T = R.coached((d, z, b, cfg["need"], 0, len(s)))[0]
+        at = {(int(i), int(k)): n for n, (i, k) in enumerate(zip(m["i"], m["t"]))}; log.append((None, "day", "%d stocks up 30%%+, %d waiting bids scored, %d good enough, %d hit" % (day.n, real.sum(), (s > cfg["need"]).sum(), len(T))))
+        for t in T: n = at[(t["i"], t["k"])]; t["why_in"] = "a waiting bid %.1f%% under the last price was hit, the model expects %+.1f%% after costs and needs %+.1f%%: %s" % (100 * t["dist"] / (1 + t["dist"]), 100 * s[n], 100 * cfg["need"], words(cfg, day, t["i"], t["k"], X[n]))
+        return log, T
     if kind == "k5":
         T = R.account(RS.trades(day, tuple(cfg["rule"]), 330 + cal.close_minute(d) - 5, lambda i, t: R.half(day, [i], [t])[0])); X = R.facts(d, day)
         log.append((None, "day", "%d stocks up 30%%+, %d waiting bids were hit" % (day.n, len(T))))

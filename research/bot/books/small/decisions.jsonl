@@ -1,0 +1,5 @@
+{"day": "2026-12-28", "time": "", "book": "", "what": "error", "msg": "RuntimeError: 403 b'{\"message\":\"subscription does not permit querying recent SIP data\"}\\n'", "mode": "live"}
+{"day": "2026-12-28", "time": "", "book": "", "what": "error", "msg": "RuntimeError: 403 b'{\"message\":\"subscription does not permit querying recent SIP data\"}\\n'", "mode": "live"}
+{"day": "2026-12-28", "time": "", "book": "", "what": "error", "msg": "RuntimeError: 403 b'{\"message\":\"subscription does not permit querying recent SIP data\"}\\n'", "mode": "live"}
+{"day": "2026-12-28", "time": "", "book": "small", "what": "day", "msg": "8 stocks up 30%+, 76 moments looked at, best score +5.56% (COOT at 09:40), needs +11.00%", "mode": "live"}
+{"day": "2026-12-28", "time": "", "book": "small", "what": "day done", "msg": "0 trades, equity $25000.00 (+0.00% on the day)", "mode": "live"}

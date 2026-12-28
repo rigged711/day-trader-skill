@@ -46,10 +46,17 @@ def test_a_new_day_is_built_like_the_test_data(monkeypatch):
 
 
 def test_a_stock_that_vanished_still_counts_among_yesterdays_gainers(monkeypatch):
-    """ORIS ran on June 23, 2026 and was gone the next day, so the live bot didn't see it among the day before's gainers and the test did. What the bot wrote down on the evening itself now counts. A day it didn't write down is worked out as before, and today's own numbers never come from the notes."""
+    """ORIS ran on June 23, 2026 and was gone the next day, so the live bot didn't see it among the day before's gainers and the test did. What the bot wrote down on the evening itself now counts, if it has more gainers than today's list still shows for that day. A day it didn't write down is worked out as before, and today's own numbers never come from the notes."""
     raw, _ = world(monkeypatch); U = {s: s == "FUND" for s in raw}; x = N.build(DAY, U, {}); assert x["heat"][0] == 0 and x["own"][0] == 1 and 0.5 < x["own"][1] < 1; hot = x["heat"][2]
     y = N.build(DAY, U, {}, known={PAST[-1]: [2, 0.5], PAST[-2]: [0, None], DAY: [99, 0.1], "2019-01-02": [7, 0.2]}); assert y["heat"][:2] == (2, 0.5) and y["heat"][2] == pytest.approx((hot + 0.5) / 2) and y["own"] == x["own"]
-    z = N.build(DAY, U, {}, known={PAST[-3]: [4, 0.9]}); assert z["heat"][0] == 0 and z["heat"][2] == pytest.approx(0.9)
+    z = N.build(DAY, U, {}, known={PAST[-3]: [4, 0.9]}); assert z["heat"][0] == 0 and z["heat"][2] == pytest.approx(0.9); assert N.build(DAY, U, {}, known={PAST[-3]: [1, 0.9]})["heat"][2] == hot
+
+
+def test_on_the_day_itself_a_request_ends_16_minutes_ago(monkeypatch):
+    """The first paper session, December 28, 2026 at 4:20 PM New York time, was refused: a request up to "today" reaches into the last 15 minutes, which the free plan doesn't sell."""
+    at = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc); assert N.until("2026-12-28", at(2026, 12, 28, 21, 20, 6)) == "2026-12-28T21:04:06Z" and N.until("2026-12-24", at(2026, 12, 28, 21, 20)) == "2026-12-24"
+    assert N.until("2026-12-28", at(2026, 12, 29, 5, 10)) == "2026-12-29T04:54:00Z" and N.until("2026-12-28", at(2026, 12, 29, 5, 17)) == "2026-12-28"          # just after midnight in New York it's still too close
+    today = datetime.datetime.now(F.ET).date().isoformat(); ends = []; monkeypatch.setattr(F, "bars", lambda s, tf, a, b, **k: ends.append(b) or {}); N.daily(["AAA"], "2026-01-02", today, "raw"); N.daily(["AAA"], "2026-01-02", "2026-02-02", "raw"); assert len(ends) == 2 and ends[0].endswith("Z") and ends[1] == "2026-02-02"
 
 
 def test_a_broken_table_of_shares_is_refused(monkeypatch):

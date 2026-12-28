@@ -20,10 +20,15 @@ def tickers(text=None):
     return out
 
 
+def until(d, now=None):
+    """Where a request for daily bars up to day d has to end. The free plan refuses anything that reaches into the last 15 minutes, so on the day itself that's 16 minutes ago. By then the day's bar is there, closing auction included."""
+    t = (now or datetime.datetime.now(datetime.timezone.utc)) - datetime.timedelta(minutes=16); return d if d < t.astimezone(F.ET).date().isoformat() else t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def daily(syms, d0, d1, adj, **kw):
-    out = {}; syms = sorted(syms)
+    out = {}; syms = sorted(syms); n = 400 if d0 >= (datetime.date.fromisoformat(d1) - datetime.timedelta(days=40)).isoformat() else 150; d1 = until(d1)          # an answer holds 10,000 bars
     with F.ThreadPoolExecutor(8) as P:
-        for r in P.map(lambda c: F.bars(c, "1Day", d0, d1, adj=adj, **kw), [syms[i:i + 150] for i in range(0, len(syms), 150)]):
+        for r in P.map(lambda c: F.bars(c, "1Day", d0, d1, adj=adj, **kw), [syms[i:i + n] for i in range(0, len(syms), n)]):
             for s, b in r.items(): out[s] = [(x["t"][:10], x["o"], x["h"], x["l"], x["c"], x["v"], x.get("vw", 0)) for x in b]
     return out
 
@@ -55,7 +60,7 @@ def companies(now=None, table=None):
 def build(d, universe=None, ciks=None, tape=False, shorts=False, known=None, **kw):
     """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days), filed: {ticker: SEC filings}, prints: the trades of every minute that
     may hold a flush candle, only with tape=True, yesterday: {ticker: (yesterday's low, the close before it)}, threshold: tickers on Nasdaq's list of the evening before, only with shorts=True, own: this day's gainers, for the days after it).
-    known: {session: what own was on that evening}. A stock that has vanished since then (delisted, say) isn't on today's list any more, but it was one of that day's gainers."""
+    known: {session: what own was on that evening}. A stock that has vanished since then (delisted, say) isn't on today's list any more, but it was one of that day's gainers. So the longer of the two lists counts."""
     U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15); no = regsho.evening(past[-1]) if shorts else set()
     if no is None: raise RuntimeError("Nasdaq has no threshold list for %s, so nobody knows which stocks can't be borrowed" % past[-1])         # it never missed a session from 2018 to 2026
     raw, adj = (daily([s for s, e in U.items() if not e], past[0], d, a, **kw) for a in ("raw", "split")); rows = []
@@ -63,7 +68,7 @@ def build(d, universe=None, ciks=None, tape=False, shorts=False, known=None, **k
         S = adj.get(s)
         if S and len(S) == len(R) and len(R) > 1: rows += F.rows_of(s, R, S, False, 1)
     T = np.array(rows, dtype=F.ROW); T.sort(order=["d", "s"]); now = T[T["d"] == d]; heat = {x: F.held(r) for x, r in F.by_day(T[F.mover_mask(T)]).items()}; own = heat.get(d, (0, np.nan, 0))
-    heat.update({x: tuple(np.nan if q is None else q for q in v) for x, v in (known or {}).items() if past[0] <= x < d})
+    heat.update({x: tuple(np.nan if q is None else q for q in v) for x, v in (known or {}).items() if past[0] <= x < d and v[0] > heat.get(x, (0,))[0]})
     if len(now) < 0.5 * len(raw): raise RuntimeError("only %d of %d stocks have a daily bar for %s: the day isn't complete yet" % (len(now), len(raw), d))
     M = {str(r["s"]): r for r in now[F.mover_mask(now)]}; M.update(early(d, now, **kw)); X = {}
     if M: X = {s: dict(row=M[s], bars=F.grid(b, 4, 720)) for s, b in F.bars(sorted(M), "1Min", F.utc(d, 4, 0), F.utc(d, 15, 59), **kw).items()}

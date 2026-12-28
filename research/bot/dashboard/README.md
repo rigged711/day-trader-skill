@@ -37,6 +37,11 @@ the Python server and are never sent to the browser. Without them the other scre
 - The control server refuses other websites, other computers, and any press made while the page shows different data from the bot's.
 - With `--lan`, anyone on your Wi-Fi can see the page. Don't use it on public Wi-Fi.
 
+## A copy for your phone
+
+`python3 share_page.py FOLDER` writes a read-only copy of the small-cap account that needs no server. It says on every screen when it was made, and it doesn't update by itself. Add the books folder and a folder made by
+`python3 ../replay.py --books FOLDER`, and the final test's trades show up as a second account, marked as a practice run.
+
 ## Change the page
 
 ```

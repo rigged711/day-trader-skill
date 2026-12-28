@@ -93,6 +93,17 @@ def test_a_stock_that_cant_be_borrowed_is_left_out_and_the_log_says_so(tmp_path,
     T, L, _ = go("less", threshold={a}, yesterday={b: (0.8, 1.0)}); assert not {a, b} & {t["symbol"] for t in T}; why = [l["msg"] for l in L if l["what"] == "no trade"]; assert any(w.startswith(a) and "threshold" in w for w in why) and any(w.startswith(b) and "restriction" in w for w in why)
 
 
+def test_the_copy_for_a_phone_holds_the_books_and_nothing_else(cfg, tmp_path, monkeypatch):
+    """share_page.py: the live account and the final test side by side, the test marked as a practice run, no paths and no way to press a button."""
+    sys.path.insert(0, os.path.join(ROOT, "research", "bot", "dashboard")); import share_page as SP  # noqa: E401
+    x = built(prints=tape(market())); a, b, page = (str(tmp_path / n) for n in ("live", "final", "page")); PS.run(a, lambda _: x, at(D), quiet); PS.run(b, lambda _: x, at(D), quiet, mode="practice"); T = judge.read(a)[0]; SP.main(page, a, b)
+    A = json.load(open(os.path.join(page, "copy", "accounts.json"))); live, test = A[SP.PAPER], A[SP.TEST]; assert [q["name"] for q in live["state"]["books"]] == [SP.PAPER, SP.TEST] and (live["state"]["source"], test["state"]["source"]) == ("bot", "replay")
+    for s in (live["state"], test["state"]): assert s["controls"]["allowed"] is False and len(s["closed"]) == len(T) and s["status"]["reason"]
+    for t in T: x = json.load(open(os.path.join(page, "copy", live["days"][t["id"]] + ".json"))); assert x["stock"]["symbol"] == t["symbol"] and {t["id"] + "-in", t["id"] + "-out"} <= {m["id"] for m in x["chart"]["1m"]["marks"]}
+    h = open(os.path.join(page, "index.html")).read(); assert h.index("copy.js") < h.index('type="module"') and "read-only" in open(os.path.join(page, "copy.js")).read()
+    for f in os.listdir(os.path.join(page, "copy")): s = open(os.path.join(page, "copy", f)).read(); assert str(tmp_path) not in s and "NaN" not in s, f
+
+
 def test_the_days_log_only_speaks_of_moments_it_could_trade(tmp_path, monkeypatch, coaches):
     np.savez(tmp_path / "coach.npz", **coaches[len(C.NAMES)]); c = dict(account=25000, idea="k4", rule="top 2%", exit="none", need=9.0, slip=0.0, coach=str(tmp_path / "coach.npz"), sides="short"); monkeypatch.setattr(R, "W", {})
     def line(last):

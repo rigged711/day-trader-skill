@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useRef, useState } from "react";
 import { type BotState, type Equity, type Point, type Range, usePoll } from "../api";
-import { LOG, chartStamp, money, nyDate, price, shortDay, signedMoney, signedPct, tone } from "../format";
+import { LOG, chartDay, chartStamp, money, nyDate, price, shortDay, signedMoney, signedPct, tone } from "../format";
 import { BandGauge } from "../ui/BandGauge";
 import { Bone, Empty, Failed, Segments, TextButton } from "../ui/bits";
 import { EquityChart } from "../ui/EquityChart";
@@ -22,7 +22,7 @@ export function Home({ s, live }: { s: BotState; live: boolean }) {
   const base = eq.data?.base ?? a.day_open;
   const change = at || range !== "1D" ? shown - base : a.change;
   const pct = at || range !== "1D" ? 100 * (shown / base - 1) : a.change_pct;
-  const span = at ? chartStamp(at.time, range !== "All") : range === "1D" ? (today || !s.day ? "today" : `on ${shortDay(s.day)}`) : SPAN[range];
+  const span = at ? (range === "All" ? chartDay(at.time) : chartStamp(at.time, true)) : range === "1D" ? (today || !s.day ? "today" : `on ${shortDay(s.day)}`) : SPAN[range];
   const close = useCallback(() => setDetail(null), []);
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-10">

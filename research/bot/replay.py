@@ -1,7 +1,8 @@
 """The paper account's own code on stored days (rules in PROTOCOL.md).
 
   python3 replay.py 2022-2024      tuning years. K1 and K5 have no model, so this must give the backtest's trades. A frozen coach has already seen these years, so its profit here means nothing.
-  python3 replay.py --final        the one look at small caps from January 2025 to December 24, 2026, without December 9 to 11, 2026 (the videos' trades)"""
+  python3 replay.py --final        the one look at small caps from January 2025 to December 24, 2026, without December 9 to 11, 2026 (the videos' trades)
+  python3 replay.py --books FOLDER   after --final: the same days once more, written as books, so that dashboard/share_page.py can show every trade on its chart"""
 import os, pickle, sys, warnings
 from multiprocessing import Pool
 import numpy as np
@@ -17,11 +18,11 @@ def start(last, final):
     if B["cfg"].get("borrow_check"): B["lists"], B["yesterday"] = pickle.load(open(regsho.PATH, "rb")), R4.yesterday(range(2016, last + 1))
 
 
-def one_day(d):
-    """Hand a stored day to the paper account the way newday.build does after a close, and get its trades."""
+def one_day(d, log=False):
+    """Hand a stored day to the paper account the way newday.build does after a close, and get its trades (or the log and the trades)."""
     M = F.movers(d); y = int(d[:4]); p = "%s/prints/%s.pkl" % (lab.DATA, d); company = lambda s: B["who"].get((s, str(y))) or B["who"].get((s, str(y - 1)))
     day = PS.prepare(d, dict(day=d, X=M, daily=B["daily"].get(d, {}), heat=B["heat"][d], filed={s: B["filed"].get(company(s)) for s in M}, prints=pickle.load(open(p, "rb")) if os.path.exists(p) else None,
-                             threshold=regsho.listed(B["lists"], d) if "lists" in B else None, yesterday={s: B["yesterday"][(d, s)] for s in M if (d, s) in B["yesterday"]} if "yesterday" in B else None)); return PS.signals(B["cfg"], d, day, B["P"])[1]
+                             threshold=regsho.listed(B["lists"], d) if "lists" in B else None, yesterday={s: B["yesterday"][(d, s)] for s in M if (d, s) in B["yesterday"]} if "yesterday" in B else None)); out = PS.signals(B["cfg"], d, day, B["P"]); return out if log else out[1]
 
 
 def watched(d):
@@ -56,7 +57,17 @@ def show(T, days, tot, cfg):
     bs = np.random.default_rng(0).choice(r, (10000, len(r))).sum(1); print("95%% range for the true total, by resampling trades: %+.1f%% to %+.1f%%; chance the edge is zero or less: %.0f%%" % (*(100 * np.percentile(bs, [2.5, 97.5])), 100 * (bs <= 0).mean()))
 
 
+def books(folder):
+    """The final test's days, booked like paper days and marked as a practice run. Refuses before the test has run, and stops if a trade differs from it."""
+    if not lab.holdout_open("small caps"): raise lab.HoldoutLocked("the final test hasn't run yet")
+    import paper
+    start(2026, True); want = pickle.load(open(lab.DATA + "/replay_final.pkl", "rb")); tr = paper.Trader(folder, B["cfg"], "practice", lambda *a: None); key = lambda t: (t["day"], t["s"], int(t["k"]), int(t["x"]), round(float(t["px"]), 4)); got = []
+    for d in [d for d in R.sessions(True) if "2025" <= d <= LAST and d not in SKIP]: log, T = one_day(d, True); PS.save_charts(folder, d, F.movers(d) if T else {}, T); PS.book_day(tr, d, None, log, T); got += [key(t) for t in T]
+    assert sorted(got) == sorted(map(key, want)), "not the final test's trades"; print("%d trades in %s, the same as in the final test. Whole shares, so the account ends at $%.2f" % (len(got), folder, tr.books[0].s["equity"]))
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--books": return books(sys.argv[2])
     if len(sys.argv) != 2: sys.exit(__doc__)
     cfg = PS.load_config(); final = sys.argv[1] == "--final"
     if final: lab.open_holdout("%s, config %s" % (cfg["idea"], cfg["id"]), "small caps, flush candle" if cfg["idea"] in ("k1", "k2") else "small caps"); y0, y1 = 2025, 2026          # one look each, as PROTOCOL.md says

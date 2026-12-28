@@ -22,7 +22,7 @@ export function TradeSheet({ detail, newest, small, onClose }: { detail: Detail 
           <button onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 grid size-12 shrink-0 place-items-center rounded-full text-soft hover:bg-lift hover:text-ink"><Close /></button>
         </div>
         <p className={`num mt-3 font-display text-3xl font-bold ${tone(pnl)}`}>{pnl === null ? "No price yet" : signedMoney(pnl)}{pct !== null && <span className="ml-2 text-base font-semibold">{signedPct(pct)}{detail.kind === "closed" ? " of the account" : ""}</span>}</p>
-        <h3 className="mt-5 text-sm font-bold">Why it opened</h3><p className="mt-1 text-sm leading-relaxed text-soft">{detail.kind === "closed" ? detail.t.why_in : detail.p.why}.</p>
+        <h3 className="mt-5 text-sm font-bold">Why it opened</h3><p className="mt-1 text-sm leading-relaxed text-soft">{reason(detail.kind === "closed" ? detail.t.why_in : detail.p.why)}.</p>
         {detail.kind === "closed" && <><h3 className="mt-4 text-sm font-bold">Why it closed</h3><p className="mt-1 text-sm leading-relaxed text-soft">{reason(detail.t.why_out)}.</p></>}
         <dl className="mt-4 divide-y divide-line border-t border-line">
           <Row label={`In, ${detail.kind === "closed" ? detail.t.entry_time : detail.p.time} ET`}>{price(x.entry)}</Row>

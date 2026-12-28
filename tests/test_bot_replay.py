@@ -28,6 +28,10 @@ def test_random_entries_come_from_the_minutes_the_rule_watched(stored):
     stored["cfg"] = dict(idea="k6", rule=[1.5, 1.0, "profit"], exit="", slip=0.0, need=0.0); assert RP.watched(D) == R.waiting((D, (1.5, "any", 1.0)))
 
 
+def test_the_final_tests_books_wait_for_the_final_test(monkeypatch, tmp_path):
+    monkeypatch.setattr(lab, "HOLDOUT_LOG", str(tmp_path / "none.jsonl")); pytest.raises(lab.HoldoutLocked, RP.books, str(tmp_path / "b")); assert not os.path.exists(tmp_path / "b")
+
+
 def test_the_last_two_years_stay_locked(monkeypatch, tmp_path):
     monkeypatch.setattr(R, "W", {}); monkeypatch.setattr(F, "movers", lambda d: market()); pytest.raises(lab.HoldoutLocked, R.load, "2025-03-03"); R.W["final"] = True; assert R.load("2025-03-03").n
     monkeypatch.setattr(lab, "HOLDOUT_LOG", str(tmp_path / "h.jsonl")); (tmp_path / "h.jsonl").write_text(json.dumps(dict(what="S1", at="x")) + "\n"); lab.open_holdout("round 3 k4", "small caps"); lab.open_holdout("round 3 k4", "small caps")

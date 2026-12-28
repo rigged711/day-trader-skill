@@ -1,7 +1,7 @@
 import { BaselineSeries, ColorType, type IChartApi, type ISeriesApi, LineStyle, type UTCTimestamp, createChart } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 import type { Equity, Point } from "../api";
-import { chartStamp } from "../format";
+import { chartMonth, chartStamp } from "../format";
 
 export const GAIN = "#3ccf91", LOSS = "#ff7583";
 export const chartBase = {
@@ -38,7 +38,7 @@ export function EquityChart({ data, onScrub }: { data: Equity; onScrub: (p: Poin
     const m = made.current;
     if (!m) return;
     const intraday = data.range !== "All";
-    m.chart.applyOptions({ timeScale: { timeVisible: intraday, tickMarkFormatter: data.range === "1D" ? (t: number) => chartStamp(t, true).slice(-8, -3) : (t: number) => chartStamp(t, false) } });
+    m.chart.applyOptions({ timeScale: { timeVisible: intraday, tickMarkFormatter: data.range === "1D" ? (t: number) => chartStamp(t, true).slice(-8, -3) : (t: number) => (data.points.length > 200 ? chartMonth(t) : chartStamp(t, false)) } });
     m.line.applyOptions({ baseValue: { type: "price", price: data.base }, autoscaleInfoProvider: (o: () => { priceRange: { minValue: number; maxValue: number } | null } | null) => {
       const r = o();
       if (!r?.priceRange) return r;

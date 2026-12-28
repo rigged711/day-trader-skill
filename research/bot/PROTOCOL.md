@@ -214,3 +214,7 @@ are the real one. If nothing passes, those years stay closed, and the best versi
 - Shares outstanding come from SEC filings and are known for about 7 in 10 of these stock-days. Where they're missing the model is told so. That is all shares, not the float: the real float isn't free.
 - Spread: a line in logs on price, dollars traded in the last 5 minutes, and before or after the open, fitted to 1,600 random quotes so that the average cost is right. Never under half a cent a side.
 - "Top 2%" of 2018 is measured on the scores for 2017, and so on. The score for a year never uses that year's results.
+- **A bias in my own data, found and fixed before any result.** The list of big gainers was made from the daily bar's high, and that high leaves out pre-market trades. So a stock that was up 40% at 8:30,
+  faded, and never got back to +30% after the open wasn't on the list. Those are the worst stocks to have bought at 8:30, and leaving them out would have made every pre-market buy look better than it was.
+  The first K3 and K4 runs were stopped before they printed anything. `data_fetch.py early` now checks every small stock with 500,000+ shares that day in half-hour bars from 4:00 to 9:30 and adds the missing ones.
+  Rounds 1 and 2 only traded after 9:30, so they aren't affected. The spread sample was drawn before this fix.

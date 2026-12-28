@@ -6,6 +6,7 @@
   python3 data_fetch.py table     one table a year with everything known before the open -> table/
   python3 data_fetch.py gappers   1-minute bars from 4:00 for small caps up 30%+ -> gap/
   python3 data_fetch.py cheap     the same for stocks that closed under $1 and then ran past $1 -> gap_low/
+  python3 data_fetch.py early     the same for stocks that were up 30%+ only before the open -> gap_early/
   python3 data_fetch.py prints    every trade in the minutes that may hold a flush candle -> prints/
   python3 data_fetch.py spread    real bid-ask spreads at random moments -> spread.pkl
   python3 data_fetch.py facts     what the daily chart and SEC reports said about each mover -> facts/ (needs shares.py first)
@@ -191,10 +192,27 @@ def stage_cheap(years):
     stage_gappers(years, 0.05, "gap_low")
 
 
+def stage_early(years):
+    """Stocks that were up 30%+ before the open and never again after it. The daily bar's high leaves out pre-market trades, so the two lists above miss them, and they're the worst ones to have bought at 8:30.
+    Looks at every small stock with 500k+ shares that day in half-hour bars, then gets 1-minute bars for those that qualify -> gap_early/"""
+    for y in years:
+        T = np.load("%s/table/%d.npy" % (D, y)); T = T[~T["etf"] & (T["rawpc"] >= 0.05) & (T["rawpc"] < 20) & (T["v"] >= 5e5) & (T["av14"] > 0) & ~mover_mask(T)]; B = by_day(T)
+        def job(d):
+            m = {s: r for s, r in zip(B[d]["s"].tolist(), B[d])}; S = sorted(m); hit = []
+            for c in (S[i:i + 700] for i in range(0, len(S), 700)):
+                for s, b in bars(c, "30Min", utc(d, 4, 0), utc(d, 9, 0), asof="%d-07-01" % y).items():
+                    if max(x["h"] for x in b) >= max(1.0, 1.3 * m[s]["pc"]) and sum(x["v"] for x in b) >= 5e5: hit.append(s)
+            return {s: dict(row=m[s], bars=grid(b, 4, 720)) for s, b in bars(sorted(hit), "1Min", utc(d, 4, 0), utc(d, 15, 59), asof="%d-07-01" % y).items()} if hit else {}
+        save_days(job, sorted(B), "gap_early")
+
+
+LISTS = ("gap", "gap_low", "gap_early")
+
+
 def movers(d):
-    """All the day's big gainers, those that closed under $1 the day before included."""
+    """All the day's big gainers, those that closed under $1 the day before and those that faded before the open included."""
     out = {}
-    for f in ("gap", "gap_low"):
+    for f in LISTS:
         p = "%s/%s/%s.pkl" % (D, f, d)
         if os.path.exists(p): out.update(pickle.load(open(p, "rb")))
     return out
@@ -216,26 +234,36 @@ def prints(s, d, j0, j1, asof):
     a = np.array([x for x in out if 0 <= x[0] < (j1 - j0 + 1) * 60000], float).reshape(-1, 3); a = a[np.argsort(a[:, 0], kind="stable")]; return a[:, 0].astype(np.int32), a[:, 1], a[:, 2].astype(np.int64)
 
 
+def listed_days(years): return sorted({f[:10] for k in LISTS if os.path.isdir("%s/%s" % (D, k)) for f in os.listdir("%s/%s" % (D, k)) if f.endswith(".pkl") and int(f[:4]) in years})
+
+
 def stage_prints(years):
-    """Every real trade in each minute that may hold a flush candle (flush.py) -> prints/{day}.pkl = {(ticker, minute): (ms, price, shares)}."""
+    """Every real trade in each minute that may hold a flush candle (flush.py) -> prints/{day}.pkl = {(ticker, minute): (ms, price, shares)}. Only asks for minutes it doesn't have yet."""
+    os.makedirs(D + "/prints", exist_ok=True); days = listed_days(years); total = [0, 0]
     def job(d):
-        day = FL.Day(d, movers(d)); C = {}; out = {}
-        for i, j, _, _ in day.candles(): C.setdefault(i, []).append(j)
+        day = FL.Day(d, movers(d)); C = {}; p = "%s/prints/%s.pkl" % (D, d); out = pickle.load(open(p, "rb")) if os.path.exists(p) else {}; n = 0
+        for i, j, _, _ in day.candles():
+            if (day.names[i], j) not in out: C.setdefault(i, []).append(j)
         for i, js in C.items():
             g = [[js[0]]]                                       # neighbouring minutes in one request, up to about 8,000 trades
             for j in js[1:]:
                 if j - g[-1][-1] <= 3 and day.v[i, g[-1][0]:j + 1].sum() < 8e5: g[-1].append(j)
                 else: g.append([j])
             for w in g:
-                ms, px, sz = prints(day.names[i], d, w[0], w[-1], "%s-07-01" % d[:4])
+                ms, px, sz = prints(day.names[i], d, w[0], w[-1], "%s-07-01" % d[:4]); n += len(w)
                 for j in w: k = (ms >= (j - w[0]) * 60000) & (ms < (j - w[0] + 1) * 60000); out[(day.names[i], j)] = (ms[k] - (j - w[0]) * 60000, px[k], sz[k])
-        return out
-    for y in years: save_days(job, sorted(f[:10] for f in {x for k in ("gap", "gap_low") for x in os.listdir("%s/%s" % (D, k))} if f.startswith(str(y)) and f.endswith(".pkl")), "prints")
+        if n or not os.path.exists(p): pickle.dump(out, open(p + ".tmp", "wb")); os.replace(p + ".tmp", p)
+        return n
+    with ThreadPoolExecutor(8) as P:
+        for i, n in enumerate(P.map(job, days)):
+            total[0] += n
+            if i % 250 == 0: print("prints", i, "of", len(days), days[i], total[0], "minutes", flush=True)
+    print("prints DONE", len(days), "days,", total[0], "new minutes", flush=True)
 
 
 def stage_spread(years, seed=7):
     """The real bid and ask at 1,600 random moments when a mover could have been traded: 700 from 8:00 to 9:29, 600 to 10:59, 300 to 2:59 -> spread.pkl"""
-    rng = np.random.default_rng(seed); rows = []; days = sorted({f[:10] for k in ("gap", "gap_low") for f in os.listdir("%s/%s" % (D, k)) if f.endswith(".pkl") and int(f[:4]) in years})
+    rng = np.random.default_rng(seed); rows = []; days = listed_days(years)
     for d in days:
         m = movers(d); day = FL.Day(d, m)
         if day.n: rows += [(d, day.names[i], int(j), float(day.c[i, j - 1]), float((day.v[i, j - 5:j] * day.c[i, j - 5:j]).sum())) for i, j in zip(*np.nonzero(day.q & (day.v > 0))) if 240 <= j < 660]
@@ -254,19 +282,23 @@ def mover_mask(T): return (T["h"] >= np.maximum(1.0, 1.3 * T["pc"])) & (T["v"] >
 FACTS = ("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", "shares")
 
 
+def early_keys(y):
+    p = D + "/gap_early"; return ["%s%s" % (f[:10], s) for f in (os.listdir(p) if os.path.isdir(p) else []) if f.startswith(str(y)) and f.endswith(".pkl") for s in pickle.load(open(p + "/" + f, "rb"))]
+
+
 def facts_year(y):
-    """What the daily chart and the SEC reports showed before the open, for every mover (FACTS, in that day's own prices), and how each day's movers held up."""
-    T = np.load("%s/table/%d.npy" % (D, y)); M = T[mover_mask(T)]; adj = load_daily(y, "split"); old = load_daily(y - 1, "split") if y > 2016 else {}; SH = pickle.load(open(D + "/sec/shares.pkl", "rb")); out = {}; heat = {}
+    """What the daily chart and the SEC reports showed before the open, for every mover (FACTS, in that day's own prices), and how each day's movers held up (judged on the regular session)."""
+    T = np.load("%s/table/%d.npy" % (D, y)); M = T[mover_mask(T)]; ALL = T[mover_mask(T) | np.isin(np.char.add(T["d"], T["s"]), early_keys(y))]; adj = load_daily(y, "split"); old = load_daily(y - 1, "split") if y > 2016 else {}; SH = pickle.load(open(D + "/sec/shares.pkl", "rb")); out = {}; heat = {}
     for d, r in by_day(M).items(): heat[d] = (len(r), float(np.mean(r["c"] / r["h"])), float(np.mean(np.log(np.maximum(r["c"], 1e-4) / np.maximum(1.0, 1.3 * r["pc"])))))
     byd = collections.defaultdict(list)
     for d, s, f in zip(T["d"], T["s"], T["f"]): byd[str(s)].append((str(d), float(f)))
     P = np.load("%s/table/%d.npy" % (D, y - 1)) if y > 2016 else None
     if P is not None:
-        want = set(M["s"].tolist())
+        want = set(ALL["s"].tolist())
         for d, s, f in zip(P["d"], P["s"], P["f"]):
             if s in want: byd[str(s)].append((str(d), float(f)))
     for v in byd.values(): v.sort()
-    for r in M:
+    for r in ALL:
         d, s = str(r["d"]), str(r["s"]); S = adj.get(s) or []; O = old.get(s) or []
         if O and S and not 0.2 < O[-1][4] / max(S[0][1], 1e-9) < 5: O = []            # another company had this ticker last year
         b = [x for x in O + S if x[0] < d and x[5] > 0]; f = float(r["f"]); a = np.array([x[1:6] for x in b[-260:]], float).reshape(-1, 5); n = len(a)

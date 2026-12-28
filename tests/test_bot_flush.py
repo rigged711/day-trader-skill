@@ -142,3 +142,23 @@ def test_prints_are_sorted_and_odd_ones_are_dropped(monkeypatch):
     monkeypatch.setattr(F, "get", lambda path, **p: pages[1 if "page_token" in p else 0])
     ms, px, sz = F.prints("AISP", "2024-03-05", 283, 284, "2024-07-01")                               # 8:43 and 8:44 ET are 13:43 and 13:44 UTC
     assert ms.tolist() == [60250, 61500] and px.tolist() == [1.9, 2.0]
+
+
+def test_a_stock_that_faded_before_the_open_is_still_on_the_list(monkeypatch, tmp_path):
+    """The daily high leaves out pre-market trades, so a list made from it hides the stocks that were up 40% at 8:30 and never came back."""
+    dt = [("d", "U10"), ("s", "U5"), ("h", "f8"), ("pc", "f8"), ("rawpc", "f8"), ("v", "f8"), ("av14", "f8"), ("etf", "?")]; (tmp_path / "table").mkdir()
+    T = np.array([("2020-01-02", s, h, 2.0, 2.0, v, 1e5, e) for s, h, v, e in (("FADE", 2.2, 9e5, 0), ("RUN", 3.0, 9e5, 0), ("THIN", 2.2, 9e5, 0), ("CALM", 2.1, 9e5, 0), ("FUND", 2.2, 9e5, 1), ("QUIET", 2.2, 1e5, 0))], dtype=dt); np.save(tmp_path / "table" / "2020.npy", T)
+    early = {"FADE": [(2.9, 6e5)], "THIN": [(2.9, 1e5)], "CALM": [(2.1, 6e5)], "RUN": [(2.9, 6e5)], "FUND": [(2.9, 6e5)], "QUIET": [(2.9, 6e5)]}; asked = []
+    def bars(syms, tf, start, end, **k):
+        asked.append((tf, tuple(syms), start, end)); return {s: [dict(t="2020-01-02T13:30:00Z", o=h, h=h, l=h, c=h, v=v) for h, v in early[s]] for s in syms}
+    monkeypatch.setattr(F, "D", str(tmp_path)); monkeypatch.setattr(F, "bars", bars); F.stage_early([2020])
+    assert asked[0] == ("30Min", ("CALM", "FADE", "THIN"), "2020-01-02T09:00:00Z", "2020-01-02T14:00:00Z")       # up to the bar that ends at 9:30; the others are on the old lists or don't qualify
+    assert list(F.movers("2020-01-02")) == ["FADE"] and F.early_keys(2020) == ["2020-01-02FADE"] and F.listed_days([2020]) == ["2020-01-02"]
+
+
+def test_prints_only_asks_for_minutes_it_does_not_have(monkeypatch, tmp_path):
+    X = {"S%d" % k: stock(1.0 + k, k) for k in range(12)}; monkeypatch.setattr(F, "D", str(tmp_path)); monkeypatch.setattr(F, "movers", lambda d: X); monkeypatch.setattr(F, "listed_days", lambda y: ["2020-01-02"]); asked = []
+    monkeypatch.setattr(F, "prints", lambda s, d, a, b, asof: asked.append((s, a, b)) or (np.array([1]), np.array([2.0]), np.array([3])))
+    F.stage_prints([2020]); n = len(asked); C = {(FL.Day("2020-01-02", X).names[i], j) for i, j, _, _ in FL.Day("2020-01-02", X).candles()}; import pickle; p = tmp_path / "prints" / "2020-01-02.pkl"; P = pickle.load(open(p, "rb")); assert set(P) == C and n > 5
+    F.stage_prints([2020]); assert len(asked) == n                                                          # nothing asked twice
+    k = sorted(P)[0]; del P[k]; pickle.dump(P, open(p, "wb")); F.stage_prints([2020]); assert asked[n:] == [(k[0], k[1], k[1])] and set(pickle.load(open(p, "rb"))) == C

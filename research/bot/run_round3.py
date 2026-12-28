@@ -15,22 +15,22 @@ W = {}; RUNS = 1000; MIN_T = 2.5; CPUS = int(os.environ.get("BOT_CPUS", 4)); FIR
 EXTRA = ("second", "flush_depth", "stop_distance", "chase", "support", "leader", "minute_volume", "tries")
 
 
-def sessions(): return [d for d in map(str, np.load(lab.DATA + "/idx/SPY.npz")["days"]) if d < lab.HOLDOUT]
+def sessions(final=False): return [d for d in map(str, np.load(lab.DATA + "/idx/SPY.npz")["days"]) if final or d < lab.HOLDOUT]
 
 
 def load(d):
     if d in W.get("new", {}): return W["new"][d]                    # a paper-trading day (paper_small.py), built after its close
-    if d >= lab.HOLDOUT: raise lab.HoldoutLocked(d)
+    if d >= lab.HOLDOUT and not W.get("final"): raise lab.HoldoutLocked(d)          # only replay.py --final opens it, once
     return FL.Day(d, F.movers(d))
 
 
-def init():
+def init(last=2024):
     if W.get("heat"): return
     W["b"] = json.load(open(C.SPREAD))["b"]; W["daily"] = {}; H = {}
-    for y in range(2016, 2025):
+    for y in range(2016, last + 1):
         o, h = pickle.load(open("%s/facts/%d.pkl" % (lab.DATA, y), "rb")); H.update(h)
         for (d, s), v in o.items(): W["daily"].setdefault(d, {})[s] = v
-    S = sessions(); W["heat"] = C.heat_before(H, S); W["who"], W["filed"], W["prev"] = pickle.load(open(lab.DATA + "/sec/cik.pkl", "rb")), pickle.load(open(lab.DATA + "/sec/filings.pkl", "rb")), dict(zip(S[1:], S))
+    S = sessions(last > 2024); W["heat"] = C.heat_before(H, S); W["who"], W["filed"], W["prev"] = pickle.load(open(lab.DATA + "/sec/cik.pkl", "rb")), pickle.load(open(lab.DATA + "/sec/filings.pkl", "rb")), dict(zip(S[1:], S))
 
 
 def facts(d, day):
@@ -48,11 +48,16 @@ def half(day, i, t):
 
 
 # ---- K3 and K4: every moment, and what a trade from there would have made
+def times(kind, day, end):
+    """The stocks and minutes the coach looks at."""
+    lo, hi, step = C.HOURS[kind]; k = np.arange(day.c.shape[1]); return np.nonzero(day.q & (day.v > 0) & ((k >= lo) & (k < min(hi, end - 5)) & ((k - lo) % step == 0))[None])
+
+
 def moments(a):
     kind, d = a; day = load(d)
     if not day.n: return None
-    side = 1 if kind == "k3" else -1; lo, hi, step = C.HOURS[kind]; end = 330 + cal.close_minute(d) - 5; flats = {"2R": min(450, end) if side > 0 else end, "none": end}
-    k = np.arange(day.c.shape[1]); i, t = np.nonzero(day.q & (day.v > 0) & ((k >= lo) & (k < min(hi, end - 5)) & ((k - lo) % step == 0))[None])
+    side = 1 if kind == "k3" else -1; end = 330 + cal.close_minute(d) - 5; flats = {"2R": min(450, end) if side > 0 else end, "none": end}
+    i, t = times(kind, day, end)
     if not len(i): return None
     hf = half(day, i, t); dist = np.array([C.risk(day, a, b, side) for a, b in zip(i, t)]); out = dict(d=np.array([d] * len(i)), s=np.array([day.names[a] for a in i], "U5"), i=i.astype(np.int16), t=t.astype(np.int16), X=facts(d, day)[i, t],
         dist=dist, hf=hf, e=day.o[i, t])

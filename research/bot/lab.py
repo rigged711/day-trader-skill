@@ -15,14 +15,14 @@ class HoldoutLocked(Exception):
     pass
 
 
-def open_holdout(what):
-    """Record a look at the holdout. A second, different use is refused."""
+def open_holdout(what, data="index"):
+    """Record a look at the holdout. A second, different use of the same data is refused (index funds and small caps each get one)."""
     os.makedirs(os.path.dirname(HOLDOUT_LOG), exist_ok=True)
-    past = [json.loads(x) for x in open(HOLDOUT_LOG)] if os.path.exists(HOLDOUT_LOG) else []
+    past = [x for x in map(json.loads, open(HOLDOUT_LOG)) if x.get("data", "index") == data] if os.path.exists(HOLDOUT_LOG) else []
     if past and past[0]["what"] != what:
         raise HoldoutLocked("the holdout was already used for %r" % past[0]["what"])
     with open(HOLDOUT_LOG, "a") as f:
-        f.write(json.dumps(dict(what=what, at=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])) + "\n")
+        f.write(json.dumps(dict(what=what, data=data, at=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])) + "\n")
 
 
 def cut(days, final=False):

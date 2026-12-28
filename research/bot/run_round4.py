@@ -3,6 +3,7 @@
   python3 run_round4.py real      the version with the best Sharpe again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)
   python3 run_round4.py facts     what its trades have in common
   python3 run_round4.py targets   were the profit targets really traded, at both times? (after real and final; downloads what it doesn't have yet)
+  python3 run_round4.py two_weeks the final test in blocks of ten sessions: which made money, which lost, which had no trade
   python3 run_round4.py final     after replay.py --final: the same for its trades, plus double costs, higher borrow fees and each year"""
 import itertools, os, pickle, sys, warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -134,6 +135,22 @@ def targets():
         with ThreadPoolExecutor(6) as P: have.update(zip(map(k, todo), P.map(lambda t: LR.tape(t["s"], t["day"], t["x"], t["x"]), todo)))
         print("%s: %d profit targets, %d really traded at least a cent past it on an exchange, %d only in off-exchange reports, %d not at all" % ((name, len(T)) + reached(T, lambda t: have[k(t)])))
     pickle.dump(list(have.items()), open(p, "wb"))
+
+
+def blocks(T, days, size=10, start=25000.0):
+    """[(first day, last day, trades, dollars, % of the account at the start of the block)] for trades with their dollars (lab.compound)."""
+    out, eq = [], start
+    for i in range(0, len(days), size):
+        b = days[i:i + size]; X = [t["pnl"] for t in T if b[0] <= t["day"] <= b[-1]]; p = float(sum(X)); out.append((b[0], b[-1], len(X), p, 100 * p / eq)); eq += p
+    return out
+
+
+def two_weeks():
+    """Side by side blocks, so every trade counts once. The final test only, after costs."""
+    import replay as RP
+    T = lab.compound(pickle.load(open(lab.DATA + "/replay_final.pkl", "rb"))); days = [d for d in R.sessions(True) if "2025" <= d <= RP.LAST and d not in RP.SKIP]; B = blocks(T, days)
+    for a, b, n, p, r in B: print("%s to %s  %2d trades  %+9.2f  %+6.2f%%" % (a, b, n, p, r) if n else "%s to %s   no trades" % (a, b))
+    up, down = [r for *_, n, _, r in B if n and r > 0], [r for *_, n, _, r in B if n and r <= 0]; print("%d blocks: %d made money (%+.2f%% on average), %d lost (%+.2f%%), %d had no trade. Total %+.2f" % (len(B), len(up), np.mean(up), len(down), np.mean(down), len(B) - len(up) - len(down), sum(b[3] for b in B)))
 
 
 def in_common(d):

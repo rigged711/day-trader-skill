@@ -50,6 +50,11 @@ def test_a_target_counts_only_when_an_exchange_traded_past_it():
     assert Q.reached([dict(px=2.0, n=i) for i in range(4)], lambda t: got[t["n"]]) == (1, 1, 2)
 
 
+def test_two_week_blocks_count_every_trade_once():
+    days = ["2025-01-%02d" % d for d in range(1, 13)]; T = [dict(day=days[0], pnl=100.0), dict(day=days[9], pnl=-350.0), dict(day=days[10], pnl=495.0)]
+    assert Q.blocks(T, days) == [(days[0], days[9], 2, -250.0, -1.0), (days[10], days[11], 1, 495.0, pytest.approx(2.0))] and Q.blocks([], days[:3]) == [(days[0], days[2], 0, 0.0, 0.0)]
+
+
 def test_the_best_version_is_picked_by_sharpe():
     days = ["2020-01-%02d" % d for d in range(2, 12)]; flat = [dict(day=d, r=0.001 + 0.0001 * (i % 2)) for i, d in enumerate(days)]; wild = [dict(day=d, r=0.01 * (-1) ** i + 0.004) for i, d in enumerate(days)]; assert Q.best({"a": wild, "b": flat}, days) == "b"
 

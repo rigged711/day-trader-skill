@@ -3,7 +3,8 @@
   python3 run_round3.py k2      the coach picks flush candles
   python3 run_round3.py k3      the coach buys at any minute
   python3 run_round3.py k4      the coach shorts at any minute
-  python3 run_round3.py k5      the waiting bid"""
+  python3 run_round3.py k5      the waiting bid
+  python3 run_round3.py k6      the coach places the bids"""
 import json, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
@@ -243,4 +244,55 @@ def run_resting(kind):
         report(kind, {tuple(map(str, v)): T for v, T in R.items()}, {tuple(map(str, v)): T for v, T in R2.items()}, days, lambda wf, picks: rand(wf, {y: next((v for v in RS.GRID if tuple(map(str, v)) == p), None) for y, p in picks.items()}), "\nhow the trades end: " + "; ".join("%s: %s" % (" ".join(map(str, v)), why(T)) for v, T in R.items() if T))
 
 
-if __name__ == "__main__": (run_flush if sys.argv[1] in ("k1", "k2") else run_resting if sys.argv[1] == "k5" else run_moments)(sys.argv[1])
+# ---- K6: the coach places the bids
+def bids_out(d):
+    """Every minute in which a K5 bid could wait, what the coach may see then, and how it would have ended if it was hit."""
+    day = load(d); end = 330 + cal.close_minute(d) - 5
+    if not day.n: return None
+    O = {k: RS.orders(day, k, "any") for k in RS.DEPTHS}; k = np.arange(day.c.shape[1]) < end - 1; i, t = np.nonzero(np.any([~np.isnan(L) for L, _ in O.values()], 0) & k)
+    if not len(i): return None
+    hf = half(day, i, t); out = dict(d=np.array([d] * len(i)), s=np.array([day.names[a] for a in i], "U5"), i=i.astype(np.int16), t=t.astype(np.int16), hf=hf, X=facts(d, day)[i, t])
+    for z, (L, C_) in O.items():
+        e = L[i, t]; D = C_[i, t] - e; hit = RS.fills(day, L)[i, t] & ~np.isnan(e); out["depth %s" % z] = (D / C_[i, t]).astype(np.float32); out["w %s" % z] = np.minimum(lab.RISK / (D / e), FL.MAX_SHARE).astype(np.float32); out["hit %s" % z] = hit
+        for b in RS.BACKS:
+            r, r2, x, st = (np.full(len(i), np.nan, np.float32) for _ in range(4))
+            for n in np.nonzero(hit)[0]: g = RS.one(day, i[n], t[n], float(e[n]), float(D[n]), b, end, float(hf[n])); r[n], r2[n], x[n], st[n] = g["r"] / g["w"], g["r2"] / g["w"], g["x"], g["stopped"]
+            for name, v in (("r", r), ("r2", r2), ("x", x), ("st", st)): out["%s %s %s" % (name, z, b)] = v
+    return out
+
+
+def coached(a):
+    """One day of one K6 version, at normal and at double costs."""
+    d, z, b, need, lo, hi = a; D, S = W["D"], W["S"][(z, b)][lo:hi]; g = lambda k: D[k][lo:hi]; v = "%s %s" % (z, b)
+    if not (S > need).any(): return [], []
+    hit, x, st, i, t, w = g("hit %s" % z), g("x " + v), g("st " + v), g("i"), g("t"), g("w %s" % z); n = RS.placed([(int(t[m]), int(i[m]), float(S[m]), float(w[m]), int(x[m]) if hit[m] else None, bool(st[m] == 1)) for m in range(hi - lo)], need); day = load(d); end = 330 + cal.close_minute(d) - 5
+    L, C_ = RS.orders(day, z, "any"); T = [dict(RS.one(day, int(i[m]), int(t[m]), float(L[i[m], t[m]]), float(C_[i[m], t[m]] - L[i[m], t[m]]), b, end, float(g("hf")[m])), score=float(S[m])) for m in n]
+    return account(T) if T else [], account([dict(q, r=q["r2"]) for q in T]) if T else []
+
+
+def run_coached(kind):
+    days = sessions(); t0 = time.time()
+    with Pool(CPUS, init) as P: L = [x for x in P.imap(bids_out, days, chunksize=8) if x]
+    D = {k: np.concatenate([x.pop(k) for x in L]) for k in list(L[0])}; del L; X = D.pop("X"); year = np.array([int(d[:4]) for d in D["d"]]); print("  %d bids, %d hit, %.0f s" % (len(year), sum(D["hit %s" % z].sum() for z in RS.DEPTHS), time.time() - t0), file=sys.stderr, flush=True)
+    S, notes = {}, ", %d waiting bids scored" % (year >= FIRST).sum()
+    for z in RS.DEPTHS:
+        A = np.concatenate([X, D["depth %s" % z][:, None]], 1); real = np.isfinite(A[:, -1])
+        for b in RS.BACKS: y = D["r %s %s" % (z, b)]; s = np.full(len(year), np.nan); s[real] = score_by_year(A[real], y[real], year[real], np.isfinite(y[real]), 200); S[(z, b)] = s; notes += "\n" + groups("%s down, %s back, bids that were hit" % (z, b), s, y, year)
+        del A
+    W["S"], W["D"] = S, D; init(); cutd = np.concatenate([[0], np.nonzero(D["d"][1:] != D["d"][:-1])[0] + 1, [len(year)]]); parts = [(str(D["d"][a]), int(a), int(b)) for a, b in zip(cutd[:-1], cutd[1:])]; R, R2 = {}, {}
+    with Pool(CPUS) as P:
+        for z in RS.DEPTHS:
+            for b in RS.BACKS:
+                for rule in ("profit", "top 2%"):
+                    last = lambda y: (lambda s: s[np.isfinite(s)])(S[(z, b)][year == y - 1]); need = {y: C.bars_for(rule, last(y)) for y in range(FIRST, 2025)}; res = P.map(coached, [(d, z, b, need[int(d[:4])], lo, hi) for d, lo, hi in parts if d >= str(FIRST)], chunksize=16)
+                    v = (str(z), str(b), rule); R[v], R2[v] = [t for r in res for t in r[0]], [t for r in res for t in r[1]]
+        def rand(wf, picks):
+            U = {}
+            for L in P.imap(waiting, [(d, (float(picks[int(d[:4])][0]), "any", 1.0)) for d in days if d >= "2019" and picks[int(d[:4])]], chunksize=16):
+                for u in L: U.setdefault(u[0][:4], []).append(u)
+            by = draws(wf, U.get, lambda t: t["up"]); return sum(P.map(random_bids, list(by.items()), chunksize=8))
+        report(kind, R, R2, [d for d in days if d >= str(FIRST)], rand, notes)
+    pickle.dump(dict(S=S, D=D), open(os.path.join(lab.DATA, kind + "_scores.pkl"), "wb"))
+
+
+if __name__ == "__main__": (run_flush if sys.argv[1] in ("k1", "k2") else run_resting if sys.argv[1] == "k5" else run_coached if sys.argv[1] == "k6" else run_moments)(sys.argv[1])

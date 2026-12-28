@@ -188,12 +188,18 @@ more than most of these moves. A flush is a crowd of stop orders that have to se
 - Every minute from 8:00 to 14:59, for each stock on the list with no open trade: a buy limit order for that minute only, at the last close minus a multiple of the average 1-minute range (high minus low of the last 10 candles), rounded down
   to the cent, at least 1% under the last close. Filled only if a trade prints at least 1 cent lower than the order, and then at the order's price, never better.
 - Stop: as far under the buy as the buy was under the last close. Target: a sell limit part of the way back to the last close, filled at that price only if a trade prints 1 cent higher, and not in the minute of the buy.
-  Still open after 10 minutes: sold at the market. Stop first when a candle touches both, the minute of the buy included. After two stop-outs a stock is dropped for the day (his rule).
+  Still open after 10 minutes: sold at the market (if the stock is halted then, at the first price after the halt). Stop first when a candle touches both, the minute of the buy included. After two stop-outs a stock is dropped for the day (his rule).
 - Limit fills pay no spread. Stops pay 1% slippage and half the spread, time exits half the spread. Double costs doubles both.
 - Random entries: a market buy at the open of a random minute in which that version had an order waiting, same stop, target and time limit in %, same size, half the spread to get in.
 - Grid (8): 1.5 or 2.5 ranges down x any stock or only in his uptrend (9 EMA over 20 EMA, price over VWAP) x target halfway back or all the way back.
 
-28 versions, 142 with rounds 1 and 2.
+**K6. The coach places the bids (long).** Also written before any result of this round was seen. K5 catches every flush, the good and the bad ones. He says the skill is in skipping. So the model decides which bids go out:
+it learns from every K5 bid of earlier years that would have been hit (any stock on the list), what the chart and filings showed when the order was placed, and how it ended. It can't know if a bid will be hit, so it predicts
+the result if it is hit.
+- Same orders, fills, stops, targets, 10-minute limit and costs as K5. Each minute the bids with the best scores go out first, and only as long as the account has the money for them (open trades count).
+- Grid (8): 1.5 or 2.5 ranges down x target halfway or all the way back x every bid it expects to make money, or only the top 2% of last year's scores.
+
+36 versions, 150 with rounds 1 and 2.
 
 **The model (K2 to K4):** gradient-boosted trees from scikit-learn, one fixed setting, no tuning: 300 trees, learning rate 0.05, at most 31 leaves, at least 200 examples a leaf (50 for K2), the average of 3 random seeds.
 It predicts the trade's result after costs, in percent of the money put in, cut off at plus or minus 50%. For each year from 2017 on it is trained on all earlier years. "Top 2%" is measured on the predictions for the year

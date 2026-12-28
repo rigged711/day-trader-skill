@@ -48,17 +48,18 @@ def checks(T, L, lim, account, cmp=None):
     best5 = tot - sum(sorted((t["pnl_pct"] for t in T), reverse=True)[:5]); dd = 0.0; peak = eq = 0.0
     for t in sorted(T, key=lambda t: (t["day"], t["exit_time"])): eq += t["pnl_pct"]; peak = max(peak, eq); dd = min(dd, eq - peak)
     err = len({x["day"] for x in L if x["what"] == "error"}); nd = max(len(sessions(L)), 1)
-    return [("risk a trade never above 0.5%", "largest %.2f%%" % risk, risk <= 0.505),
+    out = [("risk a trade never above 0.5%", "largest %.2f%%" % risk, risk <= 0.505),
             ("no day worse than -2.2%", "worst %.2f%%" % worst, worst >= -2.2),
             ("every trade closed before the bell", "%d late" % len(late), not late),
             ("total loss never past %.1f%%" % lim["max_drop"], "worst drop %.2f%%" % dd, dd >= lim["max_drop"]),
             ("data errors on at most 5% of days", "%d of %d days" % (err, nd), err / nd <= 0.05 if nd >= 20 else None),
             ("at least %d%% of trades taken live" % lim["min_live"], "%d of %d" % (len(live), len(T)), 100 * len(live) / len(T) >= lim["min_live"] if done else None),
-            ("at least %d%% of live trades match the replay" % lim["min_match"], "%d of %d" % (cmp["same"], max(cmp["live"], cmp["replay"])) if cmp else "run compare", 100 * cmp["same"] / max(cmp["live"], cmp["replay"], 1) >= lim["min_match"] if done and cmp else None),
-            ("live no more than %.3f%% a trade behind the replay" % lim["max_lag"], "%+.3f%%" % ((cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1)) if cmp else "run compare", (cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1) >= -lim["max_lag"] - 1e-9 if done and cmp else None),
+            ("at least %d%% of live trades match the replay" % lim.get("min_match", 0), "%d of %d" % (cmp["same"], max(cmp["live"], cmp["replay"])) if cmp else "run compare", 100 * cmp["same"] / max(cmp["live"], cmp["replay"], 1) >= lim["min_match"] if done and cmp else None),
+            ("live no more than %.3f%% a trade behind the replay" % lim.get("max_lag", 0), "%+.3f%%" % ((cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1)) if cmp else "run compare", (cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1) >= -lim["max_lag"] - 1e-9 if done and cmp else None),
             ("total result at least %+.1f%%" % lim["min_total"], "%+.2f%%" % tot, tot >= lim["min_total"] if done else None),
             ("profit factor at least %.2f" % lim["min_pf"], "%.2f" % pf if T else "-", pf >= lim["min_pf"] if done else None),
             ("still not losing much without the 5 best trades (%+.1f%%)" % lim["min_without_best5"], "%+.2f%%" % best5, best5 >= lim["min_without_best5"] if done else None)]
+    return out if "min_match" in lim else out[:6] + out[8:]                              # the small-cap account is its own replay: nothing to compare
 
 
 def report(d, cfg, limits=LIMITS):

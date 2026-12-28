@@ -10,7 +10,7 @@ and books each trade at the price it would have got, spread and slippage include
 Books and logs live in --state (default ~/momentum_small): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json."""
 import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
-import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, run_round3 as R
+import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, resting as RS, run_round3 as R
 
 HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); BOOK = "small"; READY = datetime.time(16, 20); MAX_ERRORS = 3
 
@@ -51,6 +51,11 @@ def signals(cfg, d, day, P):
         log.append((None, "day", "%d stocks up 30%%+, %d moments looked at, best score %+.2f%% (%s at %s), needs %+.2f%%" % (len(set(m["s"])), len(s), 100 * s[best], m["s"][best], hm(m["t"][best]), 100 * cfg["need"])))
         for t in T: n = at[(t["s"], t["k"])]; t["why_in"] = "the model expects %+.1f%% after costs, needs %+.1f%%: %s" % (100 * s[n], 100 * cfg["need"], words(cfg, day, int(m["i"][n]), t["k"], m["X"][n]))
         return log, T
+    if kind == "k5":
+        T = R.account(RS.trades(day, tuple(cfg["rule"]), 330 + cal.close_minute(d) - 5, lambda i, t: R.half(day, [i], [t])[0])); X = R.facts(d, day)
+        log.append((None, "day", "%d stocks up 30%%+, %d waiting bids were hit" % (day.n, len(T))))
+        for t in T: t["why_in"] = "a waiting bid %.1f%% under the last price was hit: %s" % (100 * t["dist"] / (1 + t["dist"]), words(cfg, day, t["i"], t["k"], X[t["i"], t["k"]]))
+        return log, T
     G = R.candles((d, cfg["slip"])); keep = lambda g: (cfg["rule"][0] == "any" or g["support"]) and (cfg["rule"][1] == "all" or g["leader"])
     if kind == "k2":
         s = C.unpacked(P, np.stack([g["X"] for g in G])) if G else []; ok = {id(g): v for g, v in zip(G, s)}; keep = lambda g: ok[id(g)] > cfg["need"]
@@ -68,7 +73,7 @@ def book_day(tr, d, day, log, T):
         if n < 1: tr.note(b, None, "no trade", "%s at %s: no room for one share" % (t["s"], hm(t["k"]))); continue
         money = n * t["e"]; pnl = money * t["r"] / t["w"]; gross = t["side"] * (t["px"] - t["e"]) * n if not t["why"].count("+") else pnl; b.s["equity"] += pnl; b.s["traded"] += 1; why = t["why"] or ("stop" if t["stopped"] else "target or time")
         rows.append(dict(id="%s-%s-%s-%s" % (BOOK, d, t["s"], hm(t["k"]).replace(":", "")), book=BOOK, mode=tr.mode, day=d, symbol=t["s"], side="long" if t["side"] > 0 else "short", shares=n, signal_time=hm(t["k"]), entry_time=hm(t["k"]), entry="%.4f" % t["e"], stop="%.4f" % t["stop"], why_in=t["why_in"],
-                         exit_time=hm(t["x"]), exit="%.4f" % t["px"], why_out=why, costs="%.2f" % max(gross - pnl, 0), pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / start), equity_after="%.2f" % b.s["equity"], config=tr.cfg["id"]))
+                         exit_time=hm(t["x"]), exit="%.4f" % t["px"], why_out=why, costs="%.2f" % (money * t["lost"] if "lost" in t else max(gross - pnl, 0)), pnl="%.2f" % pnl, pnl_pct="%.4f" % (100 * pnl / start), equity_after="%.2f" % b.s["equity"], config=tr.cfg["id"]))
         tr.note(b, None, "trade", "%s %s %d %s at %.2f, out at %s at %.2f (%s), P&L $%.2f" % (hm(t["k"]), "BUY" if t["side"] > 0 else "SHORT", n, t["s"], t["e"], hm(t["x"]), t["px"], why, pnl))
     for r in rows: tr.trade(r)
     first = min((r["entry_time"] for r in rows), default="09:30")

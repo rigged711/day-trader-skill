@@ -35,6 +35,6 @@ def trades(day, version, flat, half):
         free, outs = -1, 0
         for t in np.nonzero(F[i])[0]:
             if t <= free or t >= flat - 1 or outs >= OUTS: continue
-            e = float(L[i, t]); D = float(C[i, t]) - e; stop, target = e - D, np.ceil((e + back * D) * 100 - 1e-6) / 100; hf = float(half(i, t)); w = min(lab.RISK / (D / e), FL.MAX_SHARE); px, x, why = outcome(day.A[i], t, e, stop, target, flat, hf); p2 = outcome(day.A[i], t, e, stop, target, flat, hf, 2.0)[0]
-            free, outs = x, outs + (why == "stop"); out.append(dict(day=day.d, s=day.names[i], i=int(i), k=int(t), x=int(x), side=1, e=e, px=float(px), stop=stop, dist=D / e, up=target / e - 1, w=w, cost=0.0, r=w * (px / e - 1), r2=w * (p2 / e - 1), stopped=why == "stop", why=why, hf=hf))
+            e = float(L[i, t]); D = float(C[i, t]) - e; stop, target = e - D, np.ceil((e + back * D) * 100 - 1e-6) / 100; hf = float(half(i, t)); w = min(lab.RISK / (D / e), FL.MAX_SHARE); px, x, why = outcome(day.A[i], t, e, stop, target, flat, hf); p2 = outcome(day.A[i], t, e, stop, target, flat, hf, 2.0)[0]; slip = dict(stop=SMALL_STOP + hf, time=hf, target=0.0)[why]
+            free, outs = x, outs + (why == "stop"); out.append(dict(day=day.d, s=day.names[i], i=int(i), k=int(t), x=int(x), side=1, e=e, px=float(px), stop=stop, dist=D / e, up=target / e - 1, w=w, cost=0.0, r=w * (px / e - 1), r2=w * (p2 / e - 1), stopped=why == "stop", why=why, hf=hf, lost=px * slip / (1 - slip) / e))
     return out

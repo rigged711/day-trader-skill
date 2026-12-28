@@ -20,10 +20,10 @@ def coaches():
     old = dict(C.FIT); C.FIT.update(max_iter=15); r = np.random.default_rng(0); out = {n: C.pack(C.learn(r.normal(size=(1500, n)).astype(np.float32), r.normal(0, 0.05, 1500), 50)) for n in (len(C.NAMES), len(C.NAMES) + len(R.EXTRA))}; C.FIT.update(old); return out
 
 
-@pytest.fixture(params=["k1", "k2", "k3", "k4"])
+@pytest.fixture(params=["k1", "k2", "k3", "k4", "k5"])
 def cfg(request, tmp_path, monkeypatch, coaches):
     kind = request.param; np.savez(tmp_path / "coach.npz", **coaches[len(C.NAMES) + (len(R.EXTRA) if kind == "k2" else 0)])
-    c = dict(account=25000, idea=kind, rule=["any", "all"] if kind == "k1" else "profit", exit="2R", need=-1.0, slip=0.01, coach=None if kind == "k1" else str(tmp_path / "coach.npz")); (tmp_path / "c.json").write_text(json.dumps(c)); monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS.load_config: f(path))
+    c = dict(account=25000, idea=kind, rule=["any", "all"] if kind == "k1" else [1.5, "any", 1.0] if kind == "k5" else "profit", exit="2R", need=-1.0, slip=0.01, coach=None if kind in ("k1", "k5") else str(tmp_path / "coach.npz")); (tmp_path / "c.json").write_text(json.dumps(c)); monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS.load_config: f(path))
     monkeypatch.setattr(R, "W", {}); return c
 
 

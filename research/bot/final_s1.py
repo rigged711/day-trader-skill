@@ -9,7 +9,7 @@ warnings.simplefilter("ignore")
 
 def spy(days):
     """Buy and hold SPY with dividends over the same sessions."""
-    R = json.load(open(os.path.join(lab.DATA, "spy_tr.json"))); c = {r[0]: r[4] for r in R}; d = [r[0] for r in R]; i = d.index(days[0])
+    R = json.load(open(os.path.join(lab.DATA, "spy_tr.json"))); c = {r[0]: r[4] for r in R}; d = [r[0] for r in R]; i = d.index(days[0]); assert i > 0, "no prior close"
     p = np.array([c[d[i - 1]]] + [c[x] for x in days]); r = np.diff(p) / p[:-1]; pk = np.maximum.accumulate(p)
     return dict(ret=p[-1] / p[0] - 1, cagr=(p[-1] / p[0]) ** (252 / len(r)) - 1, sharpe=r.mean() / r.std(ddof=1) * 252 ** .5, maxdd=(p / pk - 1).min(), daily=r)
 

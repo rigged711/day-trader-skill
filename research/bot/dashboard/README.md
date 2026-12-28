@@ -20,7 +20,7 @@ python3 serve.py            # then open http://127.0.0.1:8750
 | `python3 serve.py --lan` | Also lets your phone see the page on your Wi-Fi. It prints the address. Phones can look but not press the controls. |
 | `python3 serve.py --state DIR` | Shows another bot folder, such as a practice run |
 
-**Small-cap account:** it books each day after the close (`python3 paper_small.py run`), so the page shows finished trades only, never an open one. Its charts are saved with the books and need no keys.
+**Small-cap account:** it books each day after the close (`python3 paper_small.py run`), so the page shows finished trades only, never an open one. Its charts are saved next to the books on this computer and need no keys. Git leaves them out, because price data may not be republished, so a fresh copy of the repo shows the trades without their charts.
 
 **Index account:** to see live data, run the bot in a second terminal: `cd research/bot && python3 paper.py run`. For prices on its Chart screen, set the Alpaca data keys in the terminal first (`APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`). They stay in
 the Python server and are never sent to the browser. Without them the other screens still work, and the chart says the keys are missing.

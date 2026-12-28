@@ -8,7 +8,7 @@
 Why after the close: full-market prices are free 15 minutes late, not live. So the bot takes the finished day, walks through it minute by minute, lets the rule see only what was public at that minute,
 and books each trade at the price it would have got, spread and slippage included. Same code as the backtest, on days nobody has seen when the rule was frozen (paper_small.json).
 Books and logs live in --state (default books/small next to this file, so they can be committed): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json,
-charts/ (the candles of each traded stock) and days/ (everything the bot saw that day; big, so git ignores it)."""
+charts/ (the candles of each traded stock) and days/ (everything the bot saw that day). Git ignores the last two: price data may not be republished."""
 import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
 import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, resting as RS, run_round3 as R, run_round4 as R4

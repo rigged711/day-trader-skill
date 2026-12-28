@@ -351,3 +351,57 @@ up 80%+ yesterday, usually under $1 million a day, under $5, $50 million+ traded
 As with `his_rules.py`, a sign only counts if the gap is at least 3 standard errors. It describes the past and doesn't make a new version.
 
 *Note:* these rules were saved to git a few minutes after the first run, because one of the project's tests needed an example for N1 first. Nothing in them was changed after the result was seen; the paragraph on the signs was written after N1's result and before the signs' own.
+
+# Round 6: his way, from his own articles
+
+Written on December 28, 2026, before any of these results. The owner asked to read all of Momentum's articles and learn his way. All 186 on trademomentum.org were downloaded: 38 were read in full, and in the
+other 148 every sentence in which he states a rule or a trade. The articles add things the videos didn't make clear, and that no earlier round tested.
+
+**What is new in the articles**
+
+| In the articles | In the old tests |
+|---|---|
+| He now puts trading after the bell first, because pre-market moves "pop and drop" | K1 to K3 also bought before the open |
+| The 90 EMA is his main support line, next to VWAP | 9, 20 and 50 EMA only |
+| A flush through the last lows down to VWAP or the 90 EMA, then the close back over it | K1 bought any one-candle dip under the 9 EMA |
+| The pre-market high breaks, comes back, holds, then he buys | Breakouts were bought at the break |
+| Never the first candle of the open. At least 2 to 1 room to the old high. Done after 3 losses, and by 11:00 | Not required |
+| Stop to the entry as soon as price breaks the last candle's high, part sold at the old high, the rest trailed under each 1-minute low, everything out at a topping tail | 2R, two pieces, or no target |
+
+**H1. His way after the bell (long).** Why it might work: people place their stops under obvious lows, and a flush there fills everyone who wanted to sell. If the price then closes back over a line that many traders watch, the sellers are done
+and the ones who were shaken out may buy back. His three main setups:
+- **Flush:** the lowest low of the last 5 candles is under the lowest low of the 10 candles before them, and at most 1% over (or anywhere under) VWAP or the 90 EMA. Then a green candle closes back over both that line and the broken low. The candle before had not,
+  or this candle made the flush itself. Stop: 1 cent under the low of those 5 candles.
+- **Pullback:** the high of the day is 2 to 20 candles old. Since then the low came to 1% over the 9 or 90 EMA or lower, and no candle closed under the 90 EMA. The first green candle that closes over the high of the candle before it is the signal.
+  Stop: 1 cent under the pullback's low.
+- **Retest:** a candle from 9:31 on closes over the pre-market high, on more volume than the candle before it and in the upper half of its range (the first one that does). In the 15 candles after it the low comes back to 1% over that line or lower, and no candle closes under it.
+  From the second candle after the break on, the first green candle that closes over the high of the candle before it is the signal. Stop: 1 cent under the lowest low since the break.
+
+**For all three, at the close of the signal candle**
+- Round 3's stocks: up 30%+ on yesterday's close, $1 to $20, 500,000+ shares since 4:00, not a fund, warrant, right or unit, yesterday's close under $20, delisted stocks included.
+- The front side: price over VWAP, and the 9 EMA over the 20 EMA.
+- The stop is at most 10% under the close. One that is closer than 1% is moved to 1%.
+- Room: for the flush and the pullback, the high of the day is at least twice the risk away. After a break of the pre-market high there is no old high to run into, so the retest has no room rule.
+- Buy at the open of the next candle, from 9:32 to 10:44, if there are trades in it and it opens over the stop and at most 2% over the signal candle's close. So the first candle of the day is never bought and never a signal.
+- One position a stock at a time, 3 tries a stock, and no new trades after 3 losing trades that day. Everything is sold at 11:00.
+
+**Exits**
+- *2R:* everything at twice the risk.
+- *His:* once a finished candle has traded over the high of the one before it and closed over the entry price, the stop moves to the entry price. Half is sold at the first level: the high of the day before the buy, or, if that is less than twice the risk away,
+  the first whole or half dollar that is. After that sale the stop follows 1 cent under the low of each finished candle and never moves down. A topping tail, which is a finished candle that made a new high of the day and closed in the lowest third of its range, sells everything at the
+  next open.
+
+Grid (12): flush, pullback, retest x every stock, only the leader (most dollars traded so far) x 2R, his. 182 versions in all six rounds.
+
+**Costs:** half the usual bid-ask spread (measured in round 3) on the buy. Stops: 1% worse than the stop, or than the open if it opens under it, plus half the spread. Limit sells pay no spread but need a trade 1 cent higher. Market sells pay half the spread. Double costs doubles all of it. In every candle the stop comes first.
+The result at perfect prices is shown too, so it is clear whether the idea or the costs decide. **Size:** 0.5% risk a trade, at most 40% of the account in one stock, no margin, 2% daily loss stop.
+
+**The 90 EMA** starts from yesterday's close and counts only minutes with trades, because the owner's chart also counts yesterday's candles and skips empty minutes. The other lines are round 3's.
+
+**Random entries:** each trade is replaced by a random minute of the same year, from 9:32 to 10:44, in which any stock was on the front side as above, with the same stop distance in %, the same exit and the same size.
+
+**Pass rules:** the same six, with a t-statistic of at least **3.0**. Anything that passes also needs rule 7 of round 3 (real fills). 2025-2026 is used up as a test, so even a pass would only earn a paper test.
+
+**Described, not tested as versions** (as in `his_rules.py`: a gap only counts if it is at least 3 standard errors): his filters one at a time on all these trades. The day's leader, before or after 10:00, under 20 million shares, today's volume already
+5 times a normal day's, at most 10% over VWAP, $2 to $10, 5%+ to the next old high on the daily chart, less volume on the pullback than on the way up, clean candles, and yesterday's gainers held up well (his "hot cycle").
+His news filter can't be tested: old headlines aren't free.

@@ -83,3 +83,10 @@ def test_the_flush_rule_asks_for_the_trades_and_the_others_dont(cfg, tmp_path, m
     import newday
     asked = []; x = built(prints=tape(market())); monkeypatch.setattr(newday, "build", lambda d, universe=None, ciks=None, tape=False, **k: asked.append(tape) or x); PS.run(str(tmp_path / "s"), None, at(D), quiet)
     assert asked == [PS.load_config()["idea"] in ("k1", "k2")]
+
+
+def test_a_stock_that_cant_be_borrowed_is_left_out_and_the_log_says_so(tmp_path, monkeypatch, coaches):
+    np.savez(tmp_path / "coach.npz", **coaches[len(C.NAMES)]); c = dict(account=25000, idea="k4", rule="top 2%", exit="none", need=-1.0, slip=0.0, last=420, borrow_check=True, coach=str(tmp_path / "coach.npz"), sides="short"); (tmp_path / "c.json").write_text(json.dumps(c))
+    monkeypatch.setattr(PS, "load_config", lambda path=str(tmp_path / "c.json"), f=PS.load_config: f(path)); monkeypatch.setattr(R, "W", {}); go = lambda n, **k: (PS.run(str(tmp_path / n), lambda d: dict(built(), **k), at(D), quiet), judge.read(str(tmp_path / n)))[1]
+    T, L, _ = go("all", threshold=set(), yesterday={}); assert T and all(t["entry_time"] < "11:00" for t in T); names = sorted({t["symbol"] for t in T}); a, b = names[0], names[-1]; assert a != b
+    T, L, _ = go("less", threshold={a}, yesterday={b: (0.8, 1.0)}); assert not {a, b} & {t["symbol"] for t in T}; why = [l["msg"] for l in L if l["what"] == "no trade"]; assert any(w.startswith(a) and "threshold" in w for w in why) and any(w.startswith(b) and "restriction" in w for w in why)

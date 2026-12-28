@@ -1,14 +1,16 @@
 """Freezes one round 3 idea for the paper account. The coach learns from 2016-2024 only, and the pass marks come from the backtest, both before the first paper trade.
 
-  python3 freeze.py k4 "top 2%" none          the idea, then the version exactly as run_round3.py prints it
+  python3 freeze.py k4 "top 2%" none                        the idea, then the version exactly as run_round3.py prints it
+  python3 freeze.py f1 "top 2%" "until 15:00" none          the same for round 4
 
 Writes paper_small.json (the rule), paper_small_coach.npz (the model, if the idea has one) and paper_small_limits.json (the pass marks)."""
 import json, os, pickle, sys, warnings
 from multiprocessing import Pool
 import numpy as np
-import coach as C, flush as FL, lab, limits, resting as RS, run_round3 as R
+import coach as C, flush as FL, lab, limits, resting as RS, run_round3 as R, run_round4 as R4
 
-HERE = os.path.dirname(os.path.abspath(__file__)); GRIDS = dict(k1=FL.GRID, k2=[(r, x) for r in ("profit", "top 2%") for x in ("2R", "pieces")], k3=C.GRID, k4=C.GRID, k5=RS.GRID, k6=[(z, b, r) for z in RS.DEPTHS for b in RS.BACKS for r in ("profit", "top 2%")])
+HERE = os.path.dirname(os.path.abspath(__file__)); GRIDS = dict(k1=FL.GRID, k2=[(r, x) for r in ("profit", "top 2%") for x in ("2R", "pieces")], k3=C.GRID, k4=C.GRID, k5=RS.GRID, k6=[(z, b, r) for z in RS.DEPTHS for b in RS.BACKS for r in ("profit", "top 2%")],
+                                                                                                f1=[("top %d%%" % n, l, x) for n, l, x in R4.GRID])
 PICK = {"profit": "every moment it expects to make money after costs", "top 2%": "only its best 2% of moments"}
 OUT = {"2R": "sells at twice the risk", "pieces": "sells half at 1 times the risk and the rest at 3 times", "none": "holds until 15:55 New York time"}
 
@@ -20,6 +22,8 @@ def text(kind, v):
     if kind == "k2": return who + " Between 8:00 and 9:59 a model scores every flush candle that gets bought back and buys %s, with the stop under that candle. It %s." % (PICK[v[0]], OUT[v[1]]) + tail
     if kind == "k3": return who + " Between 8:00 and 10:59 a model scores every minute and buys %s, with the stop under the last 5 candles. It %s." % (PICK[v[0]], OUT[v[1]] if v[1] == "none" else "sells at twice the risk or at 11:30") + tail
     if kind == "k4": return who + " Between 9:30 and 14:59 a model scores every fifth minute and bets on a fall (a short) at %s, with the stop at the day's high. It %s." % (PICK[v[0]], "takes profit at twice the risk" if v[1] == "2R" else "closes at 15:55 New York time") + tail
+    if kind == "f1": return who + " Every fifth minute from 9:30 to %s New York time a model scores each of them and bets on a fall (a short) at only its best %s of moments, with the stop at the day's high. It %s. Stocks that probably can't be borrowed are left out." % (
+        "10:55" if v[1] == "until 11:00" else "14:55", v[0][4:], "takes profit at twice the risk" if v[2] == "2R" else "buys back at 15:55") + tail
     if kind == "k6": return who + " From 8:00 to 14:59 a model decides, minute by minute, which buy orders wait %.1f average candles under the last price: %s. If a flush hits one, it sells %s, stops out as far below, and gives up after 10 minutes." % (v[0], "every one it expects to make money" if v[2] == "profit" else "only its best 2%", "halfway back up" if v[1] == 0.5 else "at the price before the flush") + tail
     return who + " From 8:00 to 14:59 a buy order waits %.1f average candles under the last price%s. If a flush hits it, it sells %s, stops out as far below, and gives up after 10 minutes." % (v[0], ", only in an uptrend over VWAP" if v[1] == "trend" else "", "halfway back up" if v[2] == 0.5 else "at the price before the flush") + tail
 
@@ -37,7 +41,7 @@ def lessons(kind, x):
 def coach(kind, rule, x):
     """The model trained on everything up to 2024, and the score a moment needs: like the backtest, measured on 2024 by a model that hadn't seen it."""
     X, y, year, use = lessons(kind, x); leaf = 50 if kind == "k2" else 200; need = 0.0
-    if rule != "profit": a = use & (year < 2024); need = C.bars_for(rule, C.expect(C.learn(X[a], y[a], leaf), X[year == 2024]))
+    if rule != "profit": a = use & (year < 2024); need = float(np.percentile(C.expect(C.learn(X[a], y[a], leaf), X[year == 2024]), 100 - int(rule[4:-1])))
     return C.pack(C.learn(X[use], y[use], leaf)), need, int(use.sum())
 
 
@@ -57,9 +61,10 @@ def marks(T, days, note):
 
 def main():
     warnings.simplefilter("ignore"); kind, v = sys.argv[1], sys.argv[2:]; grid = {tuple(map(str, g)): g for g in GRIDS[kind]}; g = grid[tuple(v)]; note = os.environ.get("NOTE", "")
-    cfg = dict(account=25000, idea=kind, rule=list(g) if kind in ("k1", "k5", "k6") else g[0], exit=g[-1] if kind not in ("k5", "k6") else "", need=0.0, slip=0.0, coach=None, sides="short" if kind == "k4" else "long", text=text(kind, g), note=note)
+    f1 = kind == "f1"; cfg = dict(account=25000, idea="k4" if f1 else kind, rule=list(g) if kind in ("k1", "k5", "k6") else g[0], exit=g[-1] if kind not in ("k5", "k6") else "", need=0.0, slip=0.0, coach=None, sides="short" if kind in ("k4", "f1") else "long", text=text(kind, g), note=note)
     if kind in ("k1", "k2"): cfg["slip"] = round(float(pickle.load(open(os.path.join(lab.DATA, kind + "_signals.pkl"), "rb"))["slip"]), 5)
-    if kind in ("k2", "k3", "k4", "k6"): P, need, n = coach(kind, g[2], g[:2]) if kind == "k6" else coach(kind, *g); cfg.update(need=round(need, 6), coach="paper_small_coach.npz"); np.savez_compressed(os.path.join(HERE, cfg["coach"]), **P); print("the coach learned from %d moments up to 2024; a moment needs a score over %+.2f%%" % (n, 100 * need))
+    if f1: cfg.update(last=R4.LASTS[g[1]], borrow_check=True)
+    if kind in ("k2", "k3", "k4", "k6", "f1"): P, need, n = coach(kind, g[2], g[:2]) if kind == "k6" else coach("k4", g[0], g[2]) if f1 else coach(kind, *g); cfg.update(need=round(need, 6), coach="paper_small_coach.npz"); np.savez_compressed(os.path.join(HERE, cfg["coach"]), **P); print("the coach learned from %d moments up to 2024; a moment needs a score over %+.2f%%" % (n, 100 * need))
     if kind == "k1": cfg["rule"] = list(g[:2])
     S = pickle.load(open(os.path.join(lab.DATA, kind + ".pkl"), "rb"))["R"]; T = [t for t in S[g if g in S else tuple(map(str, g))] if t["day"] >= "2019"]; lim = marks(T, [d for d in R.sessions() if d >= "2019"], note)
     for f, o in (("paper_small.json", cfg), ("paper_small_limits.json", lim)):

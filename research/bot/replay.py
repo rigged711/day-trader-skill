@@ -5,7 +5,7 @@
 import os, pickle, sys, warnings
 from multiprocessing import Pool
 import numpy as np
-import data_fetch as F, lab, market_calendar as cal, paper_small as PS, run_round3 as R
+import data_fetch as F, lab, market_calendar as cal, paper_small as PS, regsho, run_round3 as R, run_round4 as R4
 from final_s1 import spy
 warnings.simplefilter("ignore")
 SKIP = ("2026-12-09", "2026-12-10", "2026-12-11"); LAST = "2026-12-24"; B = {}
@@ -14,12 +14,14 @@ SKIP = ("2026-12-09", "2026-12-10", "2026-12-11"); LAST = "2026-12-24"; B = {}
 def start(last, final):
     """Each worker loads the stored facts and filings, and the frozen rule."""
     R.W.clear(); R.init(last); R.W["final"] = final; B.update({k: R.W[k] for k in ("daily", "heat", "prev", "who", "filed")}); B["cfg"] = PS.load_config(); B["P"] = PS.coach(B["cfg"])
+    if B["cfg"].get("borrow_check"): B["lists"], B["yesterday"] = pickle.load(open(regsho.PATH, "rb")), R4.yesterday(range(2016, last + 1))
 
 
 def one_day(d):
     """Hand a stored day to the paper account the way newday.build does after a close, and get its trades."""
     M = F.movers(d); y = int(d[:4]); p = "%s/prints/%s.pkl" % (lab.DATA, d); company = lambda s: B["who"].get((s, str(y))) or B["who"].get((s, str(y - 1)))
-    day = PS.prepare(d, dict(day=d, X=M, daily=B["daily"].get(d, {}), heat=B["heat"][d], filed={s: B["filed"].get(company(s)) for s in M}, prints=pickle.load(open(p, "rb")) if os.path.exists(p) else None)); return PS.signals(B["cfg"], d, day, B["P"])[1]
+    day = PS.prepare(d, dict(day=d, X=M, daily=B["daily"].get(d, {}), heat=B["heat"][d], filed={s: B["filed"].get(company(s)) for s in M}, prints=pickle.load(open(p, "rb")) if os.path.exists(p) else None,
+                             threshold=regsho.listed(B["lists"], d) if "lists" in B else None, yesterday={s: B["yesterday"][(d, s)] for s in M if (d, s) in B["yesterday"]} if "yesterday" in B else None)); return PS.signals(B["cfg"], d, day, B["P"])[1]
 
 
 def watched(d):
@@ -29,7 +31,9 @@ def watched(d):
     if k in ("k5", "k6"): return R.waiting((d, (c["rule"][0], c["rule"][1] if k == "k5" else "any", 1.0)))
     day = R.load(d)
     if not day.n: return []
-    i, t = R.times(k, day, 330 + cal.close_minute(d) - 5); return [(d, int(a), int(b), float(h)) for a, b, h in zip(i, t, R.half(day, i, t))] if len(i) else []
+    i, t = R.times(k, day, 330 + cal.close_minute(d) - 5); ok = t < c.get("last", 720)
+    if c.get("borrow_check") and len(i): R.W["lists"], R.W["yesterday"] = B["lists"], B["yesterday"]; ok &= R4.blocked_day((d, np.array([day.names[a] for a in i]), t)) == 0
+    i, t = i[ok], t[ok]; return [(d, int(a), int(b), float(h)) for a, b, h in zip(i, t, R.half(day, i, t))] if len(i) else []
 
 
 def chance(T, days, P, cfg):

@@ -10,7 +10,7 @@ and books each trade at the price it would have got, spread and slippage include
 Books and logs live in --state (default ~/momentum_small): trades.csv (every trade and why), decisions.jsonl (every signal, taken or not, and why), equity.csv, state.json."""
 import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
-import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, resting as RS, run_round3 as R
+import coach as C, feed, filings as FI, flush as FL, lab, market_calendar as cal, paper, resting as RS, run_round3 as R, run_round4 as R4
 
 HERE = os.path.dirname(os.path.abspath(__file__)); CONFIG = os.path.join(HERE, "paper_small.json"); BOOK = "small"; READY = datetime.time(16, 20); MAX_ERRORS = 3
 
@@ -30,7 +30,8 @@ def coach(cfg): return dict(np.load(os.path.join(HERE, cfg["coach"]))) if cfg.ge
 def prepare(d, x):
     """Hand a freshly built day (newday.build) to the backtest's own functions."""
     prev = cal.previous_sessions(d, 1)[0]; R.W.update({"new": {d: FL.Day(d, x["X"])}, "new prints": {d: x.get("prints")}, "b": json.load(open(C.SPREAD))["b"], "daily": {d: x["daily"]}, "heat": {d: tuple(x["heat"])}, "prev": {d: prev},
-                                                       "who": {(s, d[:4]): s for s in x["filed"]}, "filed": x["filed"]}); return R.W["new"][d]
+                                                       "who": {(s, d[:4]): s for s in x["filed"]}, "filed": x["filed"],
+                                                       "lists": {prev: x.get("threshold") or set()}, "yesterday": {(d, s): v for s, v in (x.get("yesterday") or {}).items()}}); return R.W["new"][d]
 
 
 def words(cfg, day, i, t, X):
@@ -47,8 +48,10 @@ def signals(cfg, d, day, P):
     if kind in ("k3", "k4"):
         m = R.moments((kind, d))
         if m is None: return log, []
-        s = C.unpacked(P, m["X"]); R.W["D"], R.W["S"] = {k: v for k, v in m.items() if k != "X"}, {x: s}; T = R.played((kind, d, x, cfg["need"], 0, len(s)))[0]; best = int(np.argmax(s)); at = {(str(a), int(b)): n for n, (a, b) in enumerate(zip(m["s"], m["t"]))}
-        log.append((None, "day", "%d stocks up 30%%+, %d moments looked at, best score %+.2f%% (%s at %s), needs %+.2f%%" % (len(set(m["s"])), len(s), 100 * s[best], m["s"][best], hm(m["t"][best]), 100 * cfg["need"])))
+        raw = C.unpacked(P, m["X"]); no = R4.blocked_day((d, m["s"], m["t"])) if cfg.get("borrow_check") else np.zeros(len(raw), int); in_time = m["t"] < cfg.get("last", 720); good = (raw > cfg["need"]) & in_time; s = np.where((no == 0) & in_time, raw, -np.inf); R.W["D"], R.W["S"] = {k: v for k, v in m.items() if k != "X"}, {x: s}; T = R.played((kind, d, x, cfg["need"], 0, len(s)))[0]; best = int(np.argmax(raw)); at = {(str(a), int(b)): n for n, (a, b) in enumerate(zip(m["s"], m["t"]))}
+        log.append((None, "day", "%d stocks up 30%%+, %d moments looked at, best score %+.2f%% (%s at %s), needs %+.2f%%" % (len(set(m["s"])), len(s), 100 * raw[best], m["s"][best], hm(m["t"][best]), 100 * cfg["need"])))
+        for code, why in ((1, "on Nasdaq's threshold list, so there's probably nothing to borrow"), (2, "under the short-sale restriction")):
+            for a in sorted(set(m["s"][good & (no == code)])): log.append((None, "no trade", "%s scored high enough, but it's %s" % (a, why)))
         for t in T: n = at[(t["s"], t["k"])]; t["why_in"] = "the model expects %+.1f%% after costs, needs %+.1f%%: %s" % (100 * s[n], 100 * cfg["need"], words(cfg, day, int(m["i"][n]), t["k"], m["X"][n]))
         return log, T
     if kind == "k6":
@@ -108,7 +111,7 @@ def due(last, now):
 
 def run(state, build=None, clock=lambda: datetime.datetime.now(feed.ET), out=print, mode="live"):
     import newday
-    cfg = load_config(); build = build or (lambda d: newday.build(d, tape=cfg["idea"] in ("k1", "k2"))); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
+    cfg = load_config(); build = build or (lambda d: newday.build(d, tape=cfg["idea"] in ("k1", "k2"), shorts=bool(cfg.get("borrow_check")))); tr = paper.Trader(state, cfg, mode, out); P = coach(cfg)
     if any(os.path.exists(os.path.join(tr.dir, f)) for f in ("KILL", "PAUSE")): out("Paused: nothing is traded until paper_small.py resume."); return tr
     todo = due(tr.st["last_day"], clock())
     if not todo: out("Nothing to do: no finished session since %s. Today's can run from 16:20 New York time." % (tr.st["last_day"] or "the start"))

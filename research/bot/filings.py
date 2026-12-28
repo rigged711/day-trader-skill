@@ -1,7 +1,7 @@
 """What a company had filed with the SEC by a given minute: deals to sell new shares, listing warnings, fresh reports, what kind of company it is. Public data, read only.
 Why it matters: a company with a prospectus ready to sell shares can sell them into a spike, and that is one of the main reasons these spikes fade.
 
-  python3 filings.py fetch      every company behind a big gainer (needs shares.py match) -> sec/filings.pkl = {company number: dict(sic, place, first, T: times accepted (UTC), K: kind)}"""
+  python3 filings.py fetch [last year]      every company behind a big gainer up to that year, 2024 if left out (needs shares.py match) -> sec/filings.pkl = {company number: dict(sic, place, first, T: times accepted (UTC), K: kind)}"""
 import datetime, json, os, pickle, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
@@ -52,10 +52,10 @@ def known(c, d, last_close, T=720):
     return out
 
 
-def fetch():
+def fetch(last=2024):
     import data_fetch as F
     who = pickle.load(open(D + "/sec/cik.pkl", "rb")); need = set()
-    for y in range(2016, 2025):
+    for y in range(2016, int(last) + 1):
         T = np.load("%s/table/%d.npy" % (D, y)); S = set(T[F.mover_mask(T)]["s"].tolist()) | {k[10:] for k in F.early_keys(y)}; need |= {who.get((s, str(y))) or who.get((s, str(y - 1))) for s in S}
     p = D + "/sec/filings.pkl"; out = pickle.load(open(p, "rb")) if os.path.exists(p) else {}; todo = sorted(c for c in need if c and c not in out); t = time.time()
     with ThreadPoolExecutor(6) as P:
@@ -65,4 +65,4 @@ def fetch():
     pickle.dump(out, open(p + ".tmp", "wb")); os.replace(p + ".tmp", p); print("filings DONE", len(out), "companies,", sum(x is None for x in out.values()), "not found")
 
 
-if __name__ == "__main__": globals()[sys.argv[1]]()
+if __name__ == "__main__": globals()[sys.argv[1]](*sys.argv[2:])

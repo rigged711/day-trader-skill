@@ -8,5 +8,5 @@
  "min_total": 0.0,
  "min_pf": 1.0,
  "min_without_best5": -7.1,
- "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 48% of the time, and one as good as the backtest about 65%."
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 48% of the time, and one as good as 2016-2024 about 65%. On 2025-2026 this bot made almost nothing, so don't use real money."
 }

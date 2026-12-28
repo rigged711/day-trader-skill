@@ -41,7 +41,7 @@ def main():
         for j, l in enumerate(("total %", "profit factor", "without best 5 %", "worst drop %", "sessions")): print("  %-8s %-18s %8.2f %8.2f %8.2f" % (n, l, q(X, j, 5), q(X, j, 50), q(X, j, 95)))
     lim = dict(min_trades=N, min_weeks=6, min_live=80, min_match=75, max_lag=0.015, max_drop=round(min(q(E, 3, 1), q(Z, 3, 5)) - 0.05, 1), min_total=0.0, min_pf=1.0, min_without_best5=round(q(E, 2, 10), 1))
     ok = lambda X: 100 * ((X[:, 0] >= lim["min_total"]) & (X[:, 1] >= lim["min_pf"]) & (X[:, 2] >= lim["min_without_best5"]) & (X[:, 3] >= lim["max_drop"])).mean(); e, z = ok(E), ok(Z); need = int(np.ceil((2.8 * a.std() / m) ** 2)) if m > 0 else 0
-    lim["pass_means"] = "But %d trades can't prove an edge: a bot with none would pass about %.0f%% of the time, and one as good as the backtest about %.0f%%." % (N, z, e)
+    lim["pass_means"] = "But %d trades can't prove an edge: a bot with none would pass about %.0f%% of the time, and one as good as 2016-2024 about %.0f%%. On 2025-2026 this bot made almost nothing, so don't use real money." % (N, z, e)
     print("\nchance to pass: backtest-size edge %.0f%%, no edge %.0f%%; trades needed to tell the two apart reliably (80%% power, 5%% level): about %d" % (e, z, need)); print(json.dumps(lim, indent=1))
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_limits.json"), "w") as f: json.dump(lim, f, indent=1); f.write("\n")
 

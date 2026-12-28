@@ -2,6 +2,9 @@
 
 These rules were set before the first live paper trade. Changing the strategy in `paper_config.json` starts a new test.
 
+**This bot has no proven edge.** On its final test, 2025-2026, it made 0.6% in two years while SPY made 29.2% ([REPORT.md](REPORT.md)). The
+paper test is for practice and for checking that the bot works. A pass is not a reason to use real money.
+
 ## What runs
 
 Three pretend $25,000 accounts trade the same idea (see [README.md](README.md)):
@@ -49,11 +52,11 @@ each about 1 time in 100. The other marks come from `results/limits.txt`.
 
 **A pass means the bot works as designed. It doesn't prove it makes money.** The edge per trade is small next to the luck in each trade:
 
-- A bot as good as the backtest would pass the profit marks about 65% of the time.
+- A bot as good as this one was in 2016-2024 would pass the profit marks about 65% of the time.
 - A bot with **no edge** would still pass them about 48% of the time.
 - Telling the two apart for sure takes about 2,400 trades.
 
-So after a pass, keep it on paper and keep counting. After a fail, stop and find out why. Don't change the settings and try again on the same trades.
+After a pass, keep it on paper and keep counting. After a fail, stop and find out why. Don't change the settings and try again on the same trades.
 
 ## Each week
 

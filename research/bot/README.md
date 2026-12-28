@@ -2,6 +2,9 @@
 
 Pretend money only. There is no order code and no broker login anywhere in this folder, so it can't place a real trade.
 
+**It has no proven edge.** It did well on 2016-2024 and then made only 0.6% on 2025-2026, the two years it had never seen. SPY made 29.2%.
+Run it to practice and to watch a careful bot work, not to make money.
+
 - [REPORT.md](REPORT.md): what was broken, what was fixed, every version tested, and what could still go wrong
 - [RULES.md](RULES.md): how the paper test passes or fails
 - [PROTOCOL.md](PROTOCOL.md): the test plan, written before any result

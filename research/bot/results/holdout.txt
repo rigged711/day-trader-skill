@@ -1,0 +1,9 @@
+HOLDOUT 2025-01-02 to 2026-12-24, 497 sessions, version 1.0 QQQ long 60
+bot, after costs                   n=  164 net $      159 (  +0.6%,  +0.3%/yr) win 45% avg win $    62 avg loss $   -49 PF 1.04 maxDD  -3.0% Sharpe +0.12 t +0.2
+bot, double costs                  n=  164 net $     -373 (  -1.5%,  -0.8%/yr) win 42% avg win $    62 avg loss $   -49 PF 0.92 maxDD  -4.0% Sharpe -0.24 t -0.3
+  2025                             n=   76 net $      373 (  +1.5%,  +1.5%/yr) win 46% avg win $    66 avg loss $   -47 PF 1.19 maxDD  -1.2% Sharpe +0.48 t +0.5
+  2026                             n=   88 net $     -211 (  -0.8%,  -0.9%/yr) win 44% avg win $    57 avg loss $   -50 PF 0.91 maxDD  -2.3% Sharpe -0.31 t -0.3
+bot without its 5 best trades      n=  159 net $    -1227 (  -4.9%,  -2.5%/yr) win 43% avg win $    44 avg loss $   -47 PF 0.71 maxDD  -5.9% Sharpe -1.17 t -1.6
+buy and hold SPY with dividends     +29.2% (+13.9%/yr), Sharpe +0.82, worst drop -18.8%
+random entries (1,000 runs): bot +0.72%, random mean -2.38%, 95th percentile +4.38%, bot beats 79.1%
+95% range for the true total, by resampling trades: -7.4% to +10.0%; chance the edge is zero or less: 46%

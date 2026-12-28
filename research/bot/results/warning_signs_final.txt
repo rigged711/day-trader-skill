@@ -1,0 +1,27 @@
+small caps up 30%+ on 500,000+ shares, $1 to $20, 2025-01-02 to 2026-12-24. Change from then to 15:55, before costs
+
+at 9:45 New York time: 2085 stock-days, average -2.2%, fell 64%
+  0 signs     311 stock-days   average change   -0.2%   middle   -2.4%   fell  58%   first rose 10%+ from there  45%
+  1 signs     462 stock-days   average change   -2.6%   middle   -5.2%   fell  65%   first rose 10%+ from there  53%
+  2 signs     552 stock-days   average change   -1.6%   middle   -5.5%   fell  64%   first rose 10%+ from there  55%
+  3 signs     519 stock-days   average change   -2.7%   middle   -7.5%   fell  65%   first rose 10%+ from there  58%
+  4 signs     204 stock-days   average change   -4.4%   middle   -8.1%   fell  66%   first rose 10%+ from there  55%
+  5 signs      37 stock-days   average change   -6.6%   middle  -15.0%   fell  78%   first rose 10%+ from there  54%
+  up 80% or more on the day                yes:  -6.1% (475)   no:  -1.1% (1610)
+  15% or more under the day's high         yes:  -2.0% (1110)   no:  -2.5% (975)
+  price under the 9 EMA                    yes:  -0.8% (959)   no:  -3.4% (1126)
+  usually trades under $1 million a day    yes:  -3.3% (802)   no:  -1.6% (1283)
+  under 10 million shares exist            yes:  -4.3% (778)   no:  -1.0% (1307)
+
+at 10:30 New York time: 2519 stock-days, average +0.1%, fell 59%
+  0 signs     382 stock-days   average change   +0.8%   middle   -0.3%   fell  53%   first rose 10%+ from there  39%
+  1 signs     629 stock-days   average change   +1.2%   middle   -1.8%   fell  59%   first rose 10%+ from there  46%
+  2 signs     653 stock-days   average change   +1.7%   middle   -2.7%   fell  58%   first rose 10%+ from there  56%
+  3 signs     536 stock-days   average change   -1.4%   middle   -3.7%   fell  59%   first rose 10%+ from there  57%
+  4 signs     265 stock-days   average change   -2.9%   middle   -5.7%   fell  64%   first rose 10%+ from there  55%
+  5 signs      54 stock-days   average change   -8.1%   middle  -15.1%   fell  81%   first rose 10%+ from there  54%
+  up 80% or more on the day                yes:  -3.3% (604)   no:  +1.1% (1915)
+  15% or more under the day's high         yes:  -1.5% (1296)   no:  +1.7% (1223)
+  price under the 9 EMA                    yes:  -0.4% (1179)   no:  +0.5% (1340)
+  usually trades under $1 million a day    yes:  +0.8% (950)   no:  -0.4% (1569)
+  under 10 million shares exist            yes:  -1.2% (844)   no:  +0.7% (1675)

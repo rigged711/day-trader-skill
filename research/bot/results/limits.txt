@@ -1,0 +1,28 @@
+books: main (1.0 QQQ long 60), test-qqq (1.0 QQQ both 30), test-spy (1.0 SPY both 30)
+5111 trades in 2249 sessions, 11.36 a week, average +0.0173% of the account a trade
+
+made-up 100-trade tests         5th pct   middle   95th pct
+  edge     total %               -5.04     1.58     9.12
+  edge     profit factor          0.57     1.17     2.22
+  edge     without best 5 %      -8.37    -2.67     3.77
+  edge     worst drop %          -6.84    -3.27    -1.52
+  edge     sessions              35.00    44.00    55.00
+  no edge  total %               -6.73    -0.23     7.38
+  no edge  profit factor          0.47     0.98     1.86
+  no edge  without best 5 %      -9.98    -4.37     2.10
+  no edge  worst drop %          -8.14    -4.02    -1.84
+  no edge  sessions              35.00    44.00    55.00
+
+chance to pass: backtest-size edge 65%, no edge 48%; trades needed to tell the two apart reliably (80% power, 5% level): about 2429
+{
+ "min_trades": 100,
+ "min_weeks": 6,
+ "min_live": 80,
+ "min_match": 75,
+ "max_lag": 0.015,
+ "max_drop": -8.9,
+ "min_total": 0.0,
+ "min_pf": 1.0,
+ "min_without_best5": -7.1,
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 48% of the time, and one as good as the backtest about 65%."
+}

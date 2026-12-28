@@ -1,5 +1,9 @@
 # Momentum (@KevOfMomentum / momentum.official): the method, as exact rules
 
+> **Audit, December 28, 2026:** the A+ long results in this log are wrong. The backtest dropped trades that hit the stop inside their entry
+> candle, and the stock list left out delisted stocks. After the fixes the long loses money, and the short's results are smaller than shown.
+> See [../bot/REPORT.md](../bot/REPORT.md). The rest is kept as a record of what was tried.
+
 Source: the user's TikTok video (3 setups) and X thread (5-filter screener). Kept separate
 from every other strategy tested. Each rule below is how the backtest codes it; where his
 wording was vague, the choice made is noted so it can be tuned.

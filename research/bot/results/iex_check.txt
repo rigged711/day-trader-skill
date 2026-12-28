@@ -2,3 +2,7 @@ QQQ both 30 min: full market 351 trades +8.14%, IEX 354 trades +8.03%, same entr
 QQQ long 60 min: full market 135 trades +4.10%, IEX 136 trades +3.39%, same entry 129 (96%), same exit too 124; empty IEX minutes 14589
 SPY both 30 min: full market 374 trades +3.00%, IEX 373 trades +1.93%, same entry 338 (90%), same exit too 311; empty IEX minutes 4313
 SPY long 60 min: full market 151 trades +1.05%, IEX 149 trades -0.28%, same entry 138 (91%), same exit too 133; empty IEX minutes 4313
+
+100-trade stretches of the paper test's three books, IEX signals against the full market:
+  % of the account a trade: 1st pct -0.0148, 5th -0.0106, middle -0.0019, 95th +0.0063
+  same entries: 1st pct 76%, 5th 79%, middle 86%

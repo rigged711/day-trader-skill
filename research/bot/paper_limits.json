@@ -1,0 +1,12 @@
+{
+ "min_trades": 100,
+ "min_weeks": 6,
+ "min_live": 80,
+ "min_match": 75,
+ "max_lag": 0.015,
+ "max_drop": -8.9,
+ "min_total": 0.0,
+ "min_pf": 1.0,
+ "min_without_best5": -7.1,
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 48% of the time, and one as good as the backtest about 65%."
+}

@@ -1,1 +1,8 @@
-{"account": 25000, "books": [{"name": "main", "symbol": "QQQ", "band": 1.0, "sides": "long", "every": 60}]}
+{
+ "account": 25000,
+ "books": [
+  {"name": "main", "symbol": "QQQ", "band": 1.0, "sides": "long", "every": 60},
+  {"name": "test-qqq", "symbol": "QQQ", "band": 1.0, "sides": "both", "every": 30},
+  {"name": "test-spy", "symbol": "SPY", "band": 1.0, "sides": "both", "every": 30}
+ ]
+}

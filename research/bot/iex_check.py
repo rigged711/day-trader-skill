@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import feed as F, lab, s1_noise as s1
 warnings.simplefilter("ignore")
 def main(d0="2023-07-01", d1="2024-12-31"):
+    pool = {}                                                                                 # {day: [trades, IEX result minus full-market result, trades in both]} over the paper test's books
     for sym in ("QQQ", "SPY"):
         d, B = s1.load(sym); d = [str(x) for x in d]; P = s1.prepare(B); idx = [i for i, x in enumerate(d) if d0 <= x <= d1]
         ch = [idx[i:i + 20] for i in range(0, len(idx), 20)]
@@ -23,6 +24,17 @@ def main(d0="2023-07-01", d1="2024-12-31"):
                 for t in s1.day_trades(B[i], P["o"][i], P["pc"][i], P["noise"][i], P["atr"][i], P["vwap"][i], P["last"][i], v[0], v[2], v[3]): sip[(d[i], t["k"], t["side"])] = t
                 for t in s1.day_trades(M, Q[0, 0], P["pc"][i], P["noise"][i], P["atr"][i], vw, P["last"][i], v[0], v[2], v[3]): iex[(d[i], t["k"], t["side"])] = t
             both = set(sip) & set(iex)
+            if v in ((1.0, "QQQ", "long", 60), (1.0, "QQQ", "both", 30), (1.0, "SPY", "both", 30)):
+                for i in idx:
+                    p = pool.setdefault(d[i], [0, 0.0, 0]); a = [t["r"] for k, t in iex.items() if k[0] == d[i]]; b = [t["r"] for k, t in sip.items() if k[0] == d[i]]
+                    p[0] += max(len(a), len(b)); p[1] += 100 * (sum(a) - sum(b)); p[2] += sum(k[0] == d[i] for k in both)
             print("%s %s %d min: full market %d trades %+.2f%%, IEX %d trades %+.2f%%, same entry %d (%.0f%%), same exit too %d; empty IEX minutes %d"
                   % (sym, v[2], v[3], len(sip), 100 * sum(t["r"] for t in sip.values()), len(iex), 100 * sum(t["r"] for t in iex.values()), len(both), 100 * len(both) / max(len(sip), 1), sum(sip[k]["x"] == iex[k]["x"] for k in both), gaps))
+    rng = np.random.default_rng(0); L = np.array(list(pool.values())); out = []
+    for _ in range(20000):
+        x = np.zeros(3)
+        while x[0] < 100: x += L[rng.integers(len(L))]
+        out.append((x[1] / x[0], 100 * x[2] / x[0]))
+    q = np.percentile(out, [1, 5, 50, 95], axis=0); print("\n100-trade stretches of the paper test's three books, IEX signals against the full market:")
+    print("  %% of the account a trade: 1st pct %+.4f, 5th %+.4f, middle %+.4f, 95th %+.4f\n  same entries: 1st pct %.0f%%, 5th %.0f%%, middle %.0f%%" % (*q[:, 0], *q[:3, 1]))
 if __name__ == "__main__": main(*sys.argv[1:])

@@ -19,7 +19,7 @@ def load(kind, d):
             A = S.ff(x["bars"][:S.O4 + end]); out[s] = dict(row=r, ff=A)
             if kind == "s4": out[s]["aplus"] = S.s4_setups(A, r["pc"])
         return out
-    return {s: S.ff(A[:end]) for s, A in X.items() if not np.isnan(A[0, 3])}
+    return {s: S.ff(A[:end]) for s, A in X.items() if not np.isnan(A[:5, 3]).all()}       # opened by 9:35, known before any entry
 def init(kind):
     W["kind"] = kind
     if kind in ("s2", "s5"): W["choices"] = pickle.load(open(lab.DATA + "/choices.pkl", "rb"))

@@ -9,6 +9,7 @@ It has no broker login and no order code, so it can't place a real trade.
   python3 paper.py kill                  emergency stop: closes everything and blocks entries
   python3 paper.py resume                undo pause and kill
   python3 paper.py status | report       today's books | results so far against the pass/fail rules (RULES.md)
+  python3 paper.py compare               replay every live day with the full market's prices and check the live trades against it (run before report)
 
 Books and logs live in --state (default ~/momentum_paper): trades.csv (every trade and why), decisions.jsonl (every check, trade or no
 trade, and why), equity.csv (account value every 5 minutes), heartbeat.json (what the bot sees right now), state.json. The dashboard
@@ -298,6 +299,23 @@ def run_live(state, clock=lambda: datetime.datetime.now(F.ET), sleep=time.sleep,
     finally: os.remove(lock)
 
 
+def compare(state, cfg, out=print):
+    """Did live trading do what the backtest would have done on the same days? Each day starts from the live book's own equity, in a throwaway folder."""
+    import tempfile
+    import judge
+    T, L, _ = judge.read(state); T = [t for t in T if t["mode"] == "live"]; days = sorted({x["day"] for x in L if x["what"] == "day done" and x["mode"] == "live"}); names = [b["name"] for b in cfg["books"]]; live, back = {}, {}
+    today = datetime.datetime.now(F.ET).date().isoformat(); days = [d for d in days if d < today]                       # full-market prices of a day are free from the next day on
+    for d in days:
+        with tempfile.TemporaryDirectory() as tmp:
+            tr = Trader(tmp, cfg, mode="practice", out=lambda *a: None); replay_day(tr, d, {s: F.day_bars(s, [d], "sip")[d] for s in symbols(cfg)}, history(cfg, d)); R = judge.read(tmp)[0]
+        for t in R: back[(t["book"], d, t["entry_time"], t["side"])] = t["pnl_pct"]
+        for t in T:
+            if t["day"] == d and t["book"] in names: live[(t["book"], d, t["entry_time"], t["side"])] = t["pnl_pct"]
+        out("%s: %d live trades, %d in the replay" % (d, sum(k[1] == d for k in live), sum(k[1] == d for k in back)))
+    res = dict(days=len(days), live=len(live), replay=len(back), same=len(set(live) & set(back)), live_total=sum(live.values()), replay_total=sum(back.values()), last=days[-1] if days else None)
+    write_json(os.path.join(state, "compare.json"), res); out("%(same)d of %(live)d live trades match the replay (%(replay)d trades). Live total %(live_total)+.2f%%, replay total %(replay_total)+.2f%%." % res); return res
+
+
 def cmd_check():
     ok = True; now = datetime.datetime.now(F.ET); day = now.date().isoformat()
     print("New York time %s; %s" % (now.strftime("%a %Y-%m-%d %H:%M"), "session today, closes %s" % hm(cal.close_minute(day)) if cal.is_session(day) else "market closed today"))
@@ -311,7 +329,7 @@ def cmd_check():
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("check", "run", "catchup", "replay", "pause", "kill", "resume", "status", "report"))
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("cmd", choices=("check", "run", "catchup", "replay", "pause", "kill", "resume", "status", "report", "compare"))
     ap.add_argument("--state", default="~/momentum_paper"); ap.add_argument("--from", dest="d0"); ap.add_argument("--to", dest="d1"); a = ap.parse_args(argv)
     d = os.path.abspath(os.path.expanduser(a.state)); kill = os.path.join(d, "KILL")
     if a.cmd == "check": sys.exit(0 if cmd_check() else 1)
@@ -330,6 +348,7 @@ def main(argv=None):
         if not last: sys.exit("nothing on the books yet: use run first")
         today = datetime.datetime.now(F.ET).date(); d0 = (datetime.date.fromisoformat(last) + datetime.timedelta(days=1)).isoformat()
         _, n = run_replay(d, d0, (today - datetime.timedelta(days=1)).isoformat(), "replay"); print("%d missed sessions replayed" % n); return
+    if a.cmd == "compare": compare(d, load_config()); return
     import judge
     print(judge.status(d) if a.cmd == "status" else judge.report(d, load_config()))
 

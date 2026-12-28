@@ -36,7 +36,7 @@ def status(d):
     return "\n".join(out)
 
 
-def checks(T, L, lim, account):
+def checks(T, L, lim, account, cmp=None):
     """[(rule, what happened, True / False / None when it is too early)]. Hard rules fail at any time; the rest wait for enough trades."""
     live = [t for t in T if t["mode"] == "live"]; done = len(T) >= lim["min_trades"] and len({t["day"][:4] + str(cal.datetime.date.fromisoformat(t["day"]).isocalendar()[1]) for t in T}) >= lim["min_weeks"]
     by = {}; worst = 0.0
@@ -54,6 +54,8 @@ def checks(T, L, lim, account):
             ("total loss never past %.1f%%" % lim["max_drop"], "worst drop %.2f%%" % dd, dd >= lim["max_drop"]),
             ("data errors on at most 5% of days", "%d of %d days" % (err, nd), err / nd <= 0.05 if nd >= 20 else None),
             ("at least %d%% of trades taken live" % lim["min_live"], "%d of %d" % (len(live), len(T)), 100 * len(live) / len(T) >= lim["min_live"] if done else None),
+            ("at least %d%% of live trades match the replay" % lim["min_match"], "%d of %d" % (cmp["same"], max(cmp["live"], cmp["replay"])) if cmp else "run compare", 100 * cmp["same"] / max(cmp["live"], cmp["replay"], 1) >= lim["min_match"] if done and cmp else None),
+            ("live no more than %.3f%% a trade behind the replay" % lim["max_lag"], "%+.3f%%" % ((cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1)) if cmp else "run compare", (cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1) >= -lim["max_lag"] - 1e-9 if done and cmp else None),
             ("total result at least %+.1f%%" % lim["min_total"], "%+.2f%%" % tot, tot >= lim["min_total"] if done else None),
             ("profit factor at least %.2f" % lim["min_pf"], "%.2f" % pf if T else "-", pf >= lim["min_pf"] if done else None),
             ("still not losing much without the 5 best trades (%+.1f%%)" % lim["min_without_best5"], "%+.2f%%" % best5, best5 >= lim["min_without_best5"] if done else None)]
@@ -64,7 +66,7 @@ def report(d, cfg, limits=LIMITS):
     if not S: return "Nothing here yet. Start with: python3 paper.py run"
     days = sessions(L); out = ["Paper test since %s: %d sessions, %d of %d trades" % (S["started"], len(days), len(T), lim["min_trades"])]
     for b in cfg["books"]: out.append(summary(b["name"], [t for t in T if t["book"] == b["name"]], days, cfg["account"]))
-    C = checks(T, L, lim, cfg["account"]); out.append("")
+    p = os.path.join(d, "compare.json"); C = checks(T, L, lim, cfg["account"], json.load(open(p)) if os.path.exists(p) else None); out.append("")
     for r, v, ok in C: out.append("  %-62s %-18s %s" % (r, v, "PASS" if ok else "too early" if ok is None else "FAIL"))
     hard = any(ok is False for _, _, ok in C[:4]); early = any(ok is None for _, _, ok in C)
     out.append("\nVERDICT: " + ("FAIL. Stop and find out why." if hard or (not early and any(not ok for _, _, ok in C)) else "too early to say. Keep going." if early else

@@ -1,7 +1,7 @@
 """Downloads for the clean backtests, stage by stage (Alpaca market data, read only; SEC fails-to-deliver files).
 
   python3 data_fetch.py ftd       every ticker the SEC saw, 2016-2026, delisted ones included -> ftd_symbols.json
-  python3 data_fetch.py index     SPY and QQQ 1-minute bars -> idx/
+  python3 data_fetch.py index     SPY and QQQ 1-minute bars -> idx/, SPY daily with dividends -> spy_tr.json
   python3 data_fetch.py daily     daily bars, raw and split-adjusted, by year (asof = July 1 of that year) -> daily/
   python3 data_fetch.py table     one table a year with everything known before the open -> table/
   python3 data_fetch.py gappers   1-minute bars from 4:00 for small caps up 30%+ -> gap/
@@ -63,6 +63,57 @@ def grid(blist, h0, n):
         t = datetime.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(ET); k = int((t.hour - h0) * 60 + t.minute)
         if 0 <= k < n: A[k] = [x["o"], x["h"], x["l"], x["c"], x["v"]]
     return A
+
+
+def stage_ftd(years):
+    """{ticker: [first seen, last seen, rows, name]} from the SEC's half-month fails-to-deliver files: a list made at the time, so stocks that died later are in it."""
+    def web(u):
+        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": SEC_UA}), timeout=60) as r: return r.read()
+    page = web("https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data").decode("utf-8", "replace"); os.makedirs(D + "/ftd", exist_ok=True); sym = {}
+    L = sorted(set(re.findall(r'href="([^"]*cnsfails(\d{6})[ab]?[^"]*\.zip)"', page)), key=lambda x: x[1]); L = [x for x in L if "%d12" % (years[0] - 1) <= x[1] <= "%d12" % years[-1]]
+    for u, _ in L:
+        p = D + "/ftd/" + os.path.basename(u)
+        if not os.path.exists(p):
+            z = web(u if u.startswith("http") else "https://www.sec.gov" + u); open(p + ".tmp", "wb").write(z); os.replace(p + ".tmp", p); time.sleep(0.2)
+        with zipfile.ZipFile(p) as z: t = z.read(z.namelist()[0]).decode("latin1")
+        for ln in t.splitlines()[1:]:
+            x = ln.split("|")
+            if len(x) < 6 or not x[0].isdigit(): continue
+            d = "%s-%s-%s" % (x[0][:4], x[0][4:6], x[0][6:]); r = sym.setdefault(x[2].strip(), [d, d, 0, ""]); r[0] = min(r[0], d); r[2] += 1
+            if d >= r[1]: r[1], r[3] = d, x[4].strip()
+    json.dump(sym, open(D + "/ftd_symbols.json", "w")); print("ftd", len(L), "files,", len(sym), "symbols", flush=True)
+
+
+def stage_index(years):
+    """SPY and QQQ 1-minute regular-session bars, and SPY daily bars with dividends for the buy-and-hold comparison."""
+    os.makedirs(D + "/idx", exist_ok=True); today = datetime.datetime.now(ET).date(); last = lambda a: min(a, today - datetime.timedelta(days=1)).isoformat()
+    def month(a):
+        s, y, m = a; end = datetime.date(y + (m == 12), m % 12 + 1, 1) - datetime.timedelta(days=1); out = []
+        if datetime.date(y, m, 1) >= today: return out
+        for x in bars([s], "1Min", "%d-%02d-01" % (y, m), last(end) + "T23:59:00Z").get(s, []):
+            t = datetime.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(ET); k = (t.hour - 9) * 60 + t.minute - 30
+            if 0 <= k < 390: out.append((t.date().isoformat(), k, x["o"], x["h"], x["l"], x["c"], x["v"], x.get("vw", x["c"])))
+        return out
+    with ThreadPoolExecutor(6) as P:
+        for s in ("SPY", "QQQ"):
+            rows = [r for rs in P.map(month, [(s, y, m) for y in years for m in range(1, 13)]) for r in rs]; days = sorted({r[0] for r in rows}); ix = {d: i for i, d in enumerate(days)}; A = np.full((len(days), 390, 6), np.nan)
+            for r in rows: A[ix[r[0]], r[1]] = r[2:]
+            np.savez_compressed("%s/idx/%s.npz" % (D, s), days=np.array(days), bars=A); print(s, len(days), "days", days[0], days[-1], flush=True)
+    b = bars(["SPY"], "1Day", "%d-01-01" % years[0], last(datetime.date(years[-1], 12, 31)), adj="all")["SPY"]; json.dump([[x["t"][:10], x["o"], x["h"], x["l"], x["c"], x["v"]] for x in b], open(D + "/spy_tr.json", "w"))
+
+
+def stage_daily(years):
+    """Daily bars, raw and split-adjusted, of every ticker the SEC saw that year. asof maps a ticker to whoever used it that July."""
+    S = json.load(open(D + "/ftd_symbols.json")); p = D + "/extra_symbols.json"; extra = json.load(open(p)) if os.path.exists(p) else []; os.makedirs(D + "/daily", exist_ok=True)      # extra: tickers from another list, 2024 on
+    with ThreadPoolExecutor(16) as P:
+        for y in years:
+            syms = {s for s, r in S.items() if s.isalpha() and len(s) <= 5 and s.isupper() and r[0] <= "%d-12-31" % y and r[1] >= "%d-01-01" % y} | ({s for s in extra if s.isalpha()} if y >= 2024 else set()); syms = sorted(syms)
+            for adj in ("raw", "split"):
+                p = "%s/daily/%d_%s.pkl" % (D, y, adj); out = {}
+                if os.path.exists(p): continue
+                for r in P.map(lambda c: bars(sorted(c), "1Day", "%d-01-01" % y, "%d-12-31" % y, adj=adj, asof="%d-07-01" % y), [c for c in (syms[i::60] for i in range(60)) if c]):
+                    for s, b in r.items(): out[s] = [(x["t"][:10], x["o"], x["h"], x["l"], x["c"], x["v"], x.get("vw", 0)) for x in b]
+                pickle.dump(out, open(p + ".tmp", "wb")); os.replace(p + ".tmp", p); print("daily", y, adj, "asked", len(syms), "got", len(out), flush=True)
 
 
 def load_daily(y, adj):
@@ -146,8 +197,8 @@ def stage_first5(years):
 
 
 def spy_gap():
-    z = np.load(D + "/idx/SPY.npz"); o = z["bars"][:, 0, 0]; c = [z["bars"][i][cal.close_minute(str(d)) - 1, 3] for i, d in enumerate(z["days"])]
-    return {str(d): float(o[i] / c[i - 1] - 1) for i, d in enumerate(z["days"]) if i}
+    z = np.load(D + "/idx/SPY.npz"); days, B = z["days"], z["bars"]; o = B[:, 0, 0]; c = [B[i][cal.close_minute(str(d)) - 1, 3] for i, d in enumerate(days)]
+    return {str(d): float(o[i] / c[i - 1] - 1) for i, d in enumerate(days) if i}
 
 
 def choose(years):
@@ -157,7 +208,8 @@ def choose(years):
         T = np.load("%s/table/%d.npy" % (D, y)); B = by_day(T)
         for d in sorted(B):
             if d not in sg: continue
-            t = B[d]; U = t[(t["n"] >= 14) & np.isfinite(t["atr"])]; f5 = pickle.load(open("%s/first5/%s.pkl" % (D, d), "rb")); fac = dict(zip(t["s"].tolist(), t["f"].tolist())); a = []
+            t = B[d]; U = t[(t["n"] >= 14) & np.isfinite(t["atr"])]; p5 = "%s/first5/%s.pkl" % (D, d); warm = not len(liquid(t, True))       # the first 14 sessions have no averages yet, so no file
+            f5 = {} if warm else pickle.load(open(p5, "rb")); fac = dict(zip(t["s"].tolist(), t["f"].tolist())); a = []
             for r in liquid(U):
                 s = str(r["s"]); b = f5.get(s); h = [v * r["f"] for v in hist[s][-14:]]
                 if b and len(h) >= 10 and b[4] >= np.mean(h) > 0: a.append(dict(s=s, rel=float(b[4] / np.mean(h)), o=b[0], h=b[1], l=b[2], c=b[3], atr=float(r["atr"])))

@@ -11,9 +11,10 @@ Not financial advice. A strategy that passes here can still lose money live.
 
 ```
 research/backtest/   the data downloaders and every test (shared helpers in events.py)
-research/momentum/   Momentum's method (@KevOfMomentum), kept separate. Start with README.md
-                     (the best version, its results and the signal bot); METHOD.md is the
-                     round-by-round research log
+research/bot/        START HERE. The audited rebuild: clean data, five ideas tested, the paper
+                     trading bot, its dashboard and its pass/fail rules
+research/momentum/   Momentum's method (@KevOfMomentum), kept as a record. Retired: the audit
+                     in research/bot/REPORT.md found its long has no edge
 ```
 
 ## How to run

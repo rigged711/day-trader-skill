@@ -27,6 +27,15 @@ CFG = dict(id="t", account=25000.0, books=[dict(name="main", symbol="QQQ", band=
 def at(day, hhmm): return datetime.datetime.fromisoformat("%sT%s:00" % (day, hhmm)).replace(tzinfo=F.ET).timestamp()
 
 
+class Log(unittest.TestCase):
+    def test_errors_are_in_plain_words_and_repeats_are_one_line(self):
+        """The first paper run was refused three times, and the app showed three lines of raw server text."""
+        e = lambda m, d="2026-12-28": dict(day=d, time="", book="", what="error", msg=m, mode="live"); raw = "RuntimeError: 403 b'{\"message\":\"subscription does not permit querying recent SIP data\"}\\n'"; done = dict(day="2026-12-28", time="", book="small", what="day done", msg="0 trades", mode="live")
+        got = D.said([e(raw, "2026-12-24"), e(raw), e(raw), e(raw), done, dict(done), e("KeyError: 'x'")]); self.assertEqual([x["what"] for x in got], ["error", "day done", "day done", "error", "error"])
+        self.assertEqual(got[0]["msg"], "KeyError: 'x'"); self.assertTrue(got[3]["msg"].endswith("(3 times)") and "15 minutes" in got[3]["msg"] and "403" not in got[3]["msg"]); self.assertEqual((got[4]["day"], got[4]["msg"][-1]), ("2026-12-24", "."))
+        self.assertEqual(set(got[0]), {"day", "time", "what", "msg", "mode"})
+
+
 class WithDemo(unittest.TestCase):
     @classmethod
     def setUpClass(cls): cls.d = demo.Demo(CFG); cls.s = D.state(cls.d.dir, cls.d.cfg, source="demo")

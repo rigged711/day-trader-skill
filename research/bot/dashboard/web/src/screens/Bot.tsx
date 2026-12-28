@@ -61,7 +61,7 @@ export function Bot({ s, reload, offline }: { s: BotState; reload: () => void; o
             ["Win rate", x.win === null ? "None yet" : `${x.win.toFixed(0)}%`, x.avg_win !== null ? <>Average win <b className={tone(x.avg_win)}>{signedMoney(x.avg_win)}</b></> : ""],
             ["Profit factor", x.no_losses ? "No losses" : x.pf === null ? "None yet" : x.pf.toFixed(2), "Above 1.00 makes money"],
             ["Max drawdown", x.maxdd === null ? "None yet" : `${x.maxdd < 0 ? "\u2212" : ""}${Math.abs(x.maxdd).toFixed(1)}%`, "Worst drop from a high"],
-            ["Trades", String(x.trades), x.avg_loss !== null ? <>Average loss <b className={tone(x.avg_loss)}>{signedMoney(x.avg_loss)}</b></> : `${x.sessions} sessions`],
+            ["Trades", String(x.trades), x.avg_loss !== null ? <>Average loss <b className={tone(x.avg_loss)}>{signedMoney(x.avg_loss)}</b></> : `${x.sessions} ${x.sessions === 1 ? "session" : "sessions"}`],
           ] as const).map(([k, v, note]) => <div key={k} className="bg-navy px-4 py-3.5"><dt className="text-xs text-soft">{k}</dt><dd className="mt-0.5 font-display text-2xl font-bold">{v}</dd><dd className="mt-0.5 text-xs text-soft">{note}</dd></div>)}
         </dl>
         {x.trades > 0 && x.trades < 100 && <p className="mt-2.5 text-xs leading-relaxed text-faint">{x.trades} {x.trades === 1 ? "trade is" : "trades are"} too few to judge the bot by. The test needs at least 100.</p>}

@@ -74,7 +74,7 @@ def checks(T, L, lim, account, cmp=None):
 def report(d, cfg, limits=LIMITS):
     T, L, S = read(d); lim = json.load(open(limits))
     if not S: return "Nothing here yet. Start with: python3 paper.py run"
-    days = sessions(L); out = ["Paper test since %s: %d sessions, %d of %d trades" % (S["started"], len(days), len(T), lim["min_trades"])]
+    days = sessions(L); out = ["Paper test since %s: %d session%s, %d of %d trades" % (S["started"], len(days), "" if len(days) == 1 else "s", len(T), lim["min_trades"])]
     for b in cfg["books"]: out.append(summary(b["name"], [t for t in T if t["book"] == b["name"]], days, cfg["account"]))
     p = os.path.join(d, "compare.json"); C = checks(T, L, lim, cfg["account"], json.load(open(p)) if os.path.exists(p) else None); out.append("")
     for r, v, ok in C: out.append("  %-62s %-18s %s" % (r, v, "PASS" if ok else "too early" if ok is None else "FAIL"))

@@ -66,6 +66,22 @@ def trade_out(t):
                 why_in=t["why_in"], why_out=t["why_out"], pnl=t["pnl"], pnl_pct=t["pnl_pct"], costs=t["costs"], mode=t["mode"])
 
 
+PLAIN = (("recent SIP data", "The price service said no: its free plan holds back the last 15 minutes. Nothing was booked on that try."), ("Too Many Requests", "Too many requests to the price service at once. Nothing was booked on that try."),
+         ("timed out", "The price service didn't answer in time. Nothing was booked on that try."), ("isn't complete", "The day's prices weren't complete yet. Nothing was booked on that try."))
+
+
+def said(L):
+    """The log for people, newest line first. An error that came several times in a row is one line, and the usual ones are in plain words. The full text stays in decisions.jsonl."""
+    out = []
+    for x in reversed(L):
+        r = {k: x[k] for k in ("day", "time", "what", "msg", "mode")}
+        if x["what"] == "error":
+            r["msg"] = next((b for a, b in PLAIN if a in x["msg"]), x["msg"])
+            if out and out[-1][0] == r: out[-1][1] += 1; continue
+        out.append([r, 1])
+    return [{**r, "msg": r["msg"] if n == 1 else "%s (%d times)" % (r["msg"], n)} for r, n in out]
+
+
 def state(d, cfg, book=None, now=None, source="bot"):
     now = now or time.time(); T, L, S = judge.read(d); names = [b["name"] for b in cfg["books"] if b["name"] in S["books"]]; book = book if book in names else names[0]
     conf = next(b for b in cfg["books"] if b["name"] == book); s = S["books"][book]; hb = read_json(os.path.join(d, "heartbeat.json")); sym = conf["symbol"]
@@ -96,7 +112,7 @@ def state(d, cfg, book=None, now=None, source="bot"):
                 stats=dict(trades=len(T), sessions=len(days), win=100 * m["win"] if m else None, pf=(m["pf"] if m["pf"] != float("inf") else None) if m else None, no_losses=bool(m) and m["pf"] == float("inf"), maxdd=100 * m["maxdd"] if m else None,
                            avg_win=m["avg_win"] if m and m["avg_win"] == m["avg_win"] else None, avg_loss=m["avg_loss"] if m and m["avg_loss"] == m["avg_loss"] else None),
                 limit=dict(lost=lost, limit=limit, used=min(100.0, 100 * lost / limit) if limit else 0.0, pct=100 * DAY_STOP), positions=pos, orders=orders, closed=[trade_out(t) for t in reversed(T)][:200],
-                history=[dict(day=x["day"], time=x["time"], what=x["what"], msg=x["msg"], mode=x["mode"]) for x in reversed(L)][:300], waiting=wait)
+                history=said(L)[:300], waiting=wait)
     return small_state(d, cfg, out, S, T, now) if is_small(cfg) else out
 
 

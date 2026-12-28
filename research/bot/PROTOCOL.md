@@ -333,3 +333,21 @@ reported and nothing is changed after it. The old project looked at small caps i
 - The first try, at 4:20 PM New York time, was refused. A request for "today" reaches into the last 15 minutes, and the free data plan doesn't sell those. Nothing was booked. Requests on the day itself now end 16 minutes earlier, and the second try went through.
 - 23 big gainers, 8 of them inside the rule's limits before 11:00. The best score was +5.56% (COOT at 9:40), and a trade needs +11.00%, so there was no trade. The refused try counts as a day with data errors in the pass/fail rules.
 - Six minutes later the day's open, high, low and close were the same for all 23 stocks. Only the volume grows with trades after the close, and no entry or exit uses that.
+
+# Round 5: the night plan
+
+Written on December 28, 2026, before its result. The owner picks up to three stocks each evening and wants the entry and the exit drawn on the chart the night before. So the plan has to be known the night before, and it should be tested before anyone trades it.
+C2 already showed that buying the day after a big day loses money, least so for stocks that were up 40%+ and break yesterday's high. This round tests that same idea with lines that can be drawn in the evening.
+
+**N1. The night plan (long).** The stocks are C2's: small caps at $1 to $20 that closed up 20%+ or 40%+ yesterday, in the top quarter of their range, on 5 times their normal volume and 1 million+ shares. The three with the most dollar volume.
+Buy when the price passes yesterday's high by a cent, from 9:30 to 11:00, at most 2% over that line. If it opens more than 2% over the line, there's no trade. If it jumps over the line later, the order waits at the 2% limit. Stop: 5% or 10% under the entry.
+Sell at 1.5 or 3 times the risk, or at 3:50 PM (Trade The Pool closes everything ten minutes before the bell). One try a stock.
+Grid (8): up 20%, 40% x stop 5%, 10% x target 1.5R, 3R.
+
+Costs, size and pass rules are round 2's, but the t-statistic must be at least **3.0**, because this is a fifth round of tries. 2025-2026 is used up as a test, so even a pass would only earn a paper test. 170 versions in all five rounds.
+
+**What the result is used for:** the owner's evening page shows this plan with its real track record next to it. `night_signs.py` then looks at what separated the better trades from the worse ones, at ten things known by the open and written down here first:
+up 80%+ yesterday, usually under $1 million a day, under $5, $50 million+ traded yesterday, closed within 5% of the high, up on the day before that too, a reverse split in the last year, opens over yesterday's close, passes the line in the first 15 minutes, and SPY up on the day before.
+As with `his_rules.py`, a sign only counts if the gap is at least 3 standard errors. It describes the past and doesn't make a new version.
+
+*Note:* these rules were saved to git a few minutes after the first run, because one of the project's tests needed an example for N1 first. Nothing in them was changed after the result was seen; the paragraph on the signs was written after N1's result and before the signs' own.

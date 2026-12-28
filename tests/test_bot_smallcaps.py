@@ -41,6 +41,16 @@ class Known(unittest.TestCase):
         self.assertGreaterEqual(a["e"], 10.21); self.assertGreaterEqual(b["e"], 10.51); self.assertLess(a["k"], b["k"])
         self.assertAlmostEqual(a["stop"], a["e"] * 0.97 if a["e"] * 0.97 < 9.9 else 9.9); self.assertEqual(C.c2([x], (1.4, "first 5", "close"), FLAT), [])
 
+    def test_the_night_plan(self):
+        """Round 5: the line, the stop and the target are all known the evening before."""
+        x = stock({0: 10, 20: 10.2, 40: 11.2, 60: 12.0, 389: 12}, 10.0, yh=10.49, up=1.3); t, = C.n1([x], (1.2, 0.05, 1.5), FLAT)
+        self.assertAlmostEqual(t["e"], 10.5, places=6); self.assertAlmostEqual(t["stop"], 10.5 * 0.95); self.assertAlmostEqual(t["tg"], 0.075); self.assertFalse(t["stopped"]); self.assertGreaterEqual(t["px"], 10.5 * 1.075 - 1e-9)     # +1.5 times the risk
+        self.assertAlmostEqual(t["w"], lab.RISK / 0.05); self.assertEqual(C.n1([x], (1.4, 0.05, 1.5), FLAT), []); self.assertEqual(C.n1([dict(x, yh=13.0)], (1.2, 0.05, 1.5), FLAT), [])            # not up enough, never got there
+        self.assertEqual(C.n1([dict(x, yh=9.7)], (1.2, 0.05, 1.5), FLAT), [])                                                 # opened 3% over the line
+        late = stock({0: 10, 91: 10, 95: 11, 389: 11}, 10.0, yh=10.49, up=1.3); self.assertEqual(C.n1([late], (1.2, 0.05, 1.5), FLAT), [])                         # got there after 11:00
+        gap = stock({0: 10, 29: 10, 30: 11, 40: 11, 50: 10.6, 60: 12, 389: 12}, 10.0, yh=10.49, up=1.3); t, = C.n1([gap], (1.2, 0.10, 1.5), FLAT); self.assertAlmostEqual(t["e"], 10.5 * 1.02); self.assertGreater(t["k"], O4 + 40)   # jumped over it: filled at the limit, on the way back
+        four = [dict(x, s=s) for s in "ABCD"]; self.assertEqual([t["s"] for t in C.n1(four, (1.2, 0.10, 1.5), FLAT)], list("ABC")); last = stock({0: 10, 20: 10.6, 389: 10.6}, 10.0, yh=10.49, up=1.3); self.assertEqual(C.n1([last], (1.2, 0.05, 1.5), FLAT)[0]["x"], O4 + 380)   # out at 3:50
+
     def test_panic_bounce_waits_for_the_drop_and_the_turn(self):
         x = stock({0: 9, 40: 7, 60: 7.6, 389: 7.6}, 10.0)
         t, = C.c3([x], (0.25, "early", "close"), FLAT); self.assertGreater(t["k"], O4 + 40); self.assertLessEqual(t["k"], O4 + 50); self.assertEqual((t["k"] - O4) % 5, 0)
@@ -67,7 +77,7 @@ class NoPeeking(unittest.TestCase):
             m = O4 + 390; start = rng.uniform(4, 12); p = start * np.exp(np.cumsum(rng.normal(0, 0.012, m))); o = np.concatenate([[start], p[:-1]]); w = np.abs(rng.normal(0, 0.004, (2, m)))
             A = np.stack([o, np.maximum(o, p) * (1 + w[0]), np.minimum(o, p) * (1 - w[1]), p, np.full(m, 3e4)], 1)
             for kind, fn in C.FN.items():
-                pc = dict(c1=0.7, c2=1, c3=1.45, c4=0.97)[kind] * A[O4, 0]; x = dict(s="A", pc=pc, yh=A[O4, 0] * 1.01, up=1.5, run=2.5, A=A)
+                pc = dict(c1=0.7, c2=1, c3=1.45, c4=0.97, n1=1)[kind] * A[O4, 0]; x = dict(s="A", pc=pc, yh=A[O4, 0] * 1.01, up=1.5, run=2.5, A=A)
                 for v in C.GRID[kind]:
                     for t in fn([x], v, FLAT):
                         B = A.copy(); k = t["k"]; f = rng.uniform(0.7, 1.4); B[k + 1:, :4] *= f; B[k, 3] *= f       # everything after the entry minute, and its close

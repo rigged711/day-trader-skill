@@ -9,7 +9,9 @@ from stocks import O4, BORROW, SMALL, SMALL_STOP, account, ride, trade
 GRID = dict(c1=list(itertools.product(("12:00", "1:00"), (0.80, 0.90), ("2R", "close"))),
             c2=list(itertools.product((1.2, 1.4), ("first 5", "yesterday"), ("2R", "close"))),
             c3=list(itertools.product((0.25, 0.40), ("early", "midday"), ("2R", "close"))),
-            c4=list(itertools.product((1.5, 2.0), ("any", "gap up"), ("2R", "close"))))
+            c4=list(itertools.product((1.5, 2.0), ("any", "gap up"), ("2R", "close"))),
+            n1=list(itertools.product((1.2, 1.4), (0.05, 0.10), (1.5, 3.0))))
+STOCKS = dict(n1="c2")                                                      # an idea that trades another one's list of stocks
 MIN_PRICE, MAX_SHARE = 2.0, 0.4
 
 
@@ -87,4 +89,30 @@ def finish(T, day, most):
     T = sorted((t for t in T if t), key=lambda t: t["k"])[:most]; return account(T, {x["s"]: x["A"] for x in day}) if T else []
 
 
-FN = dict(c1=c1, c2=c2, c3=c3, c4=c4)
+def n1(day, v, flat, c=1.0, setups=None):
+    """The night plan (round 5): every line is known the evening before. Buy a cent over yesterday's high, at most 2% over it, with a fixed stop and target."""
+    up, far, times = v; T = []; end = O4 + 90
+    for x in [x for x in day if x["up"] >= up][:3]:
+        t = night(x, far, times, flat - 5, c)
+        if not np.isnan(x["A"][O4, 3]) and x["A"][O4, 0] <= CHASE * (x["yh"] + 0.01): note(setups, x, O4, end)
+        if t: T.append(t)
+    return finish(T, day, 3)
+
+
+CHASE = 1.02
+def night(x, far, times, flat, c=1.0, drawn=False):
+    """One stock's night plan on one day, or None if it never triggered. The stop and target are measured from the price paid; drawn: from the buy line, as they're drawn on the chart the evening before."""
+    A = x["A"]; line = x["yh"] + 0.01; most = CHASE * line
+    if np.isnan(A[O4, 3]) or A[O4, 0] > most: return None                    # it opened too far over the line
+    k = first(A[O4:O4 + 90, 1] >= line, O4)
+    if k is None: return None
+    e = max(line, A[k, 0])
+    if e > most:                                                             # it jumped over the line: the order waits at the limit
+        k = first(A[k:O4 + 90, 2] <= most, k); e = most
+        if k is None: return None
+    if e < MIN_PRICE: return None
+    b = line if drawn else e; stop = b * (1 - far); goal = b * (1 + times * far); xx, px, st = ride(A, k, 1, e, stop, O4 + flat, goal, SMALL_STOP * c)
+    return dict(trade(x["s"], k, 1, e, stop, xx, px, st, min(lab.RISK / far, MAX_SHARE), cost(e, c)), tg=goal / e - 1)
+
+
+FN = dict(c1=c1, c2=c2, c3=c3, c4=c4, n1=n1)

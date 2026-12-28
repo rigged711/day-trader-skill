@@ -1,11 +1,11 @@
-"""Round 2: backtest C1 to C4 (small-cap stocks) or C5 (the S1 rule on IWM) on 2016-2024. Never loads the holdout.
-  python3 run_small.py c1|c2|c3|c4|c5"""
+"""Round 2: backtest C1 to C4 (small-cap stocks) or C5 (the S1 rule on IWM) on 2016-2024. Round 5: N1, the night plan. Never loads the holdout.
+  python3 run_small.py c1|c2|c3|c4|c5|n1"""
 import os, pickle, sys, warnings
 from multiprocessing import Pool
 import numpy as np
 import lab, market_calendar as cal, s1_noise as s1, smallcaps as C, stocks as S
 warnings.simplefilter("ignore")
-W = {}; RUNS = 1000; MIN_T = 2.0
+W = {}; RUNS = 1000; MIN_T = dict(n1=3.0)                       # 2.0 for round 2, 3.0 for round 5
 GRID5 = [(m, "IWM", sides, every) for m in (0.75, 1.0, 1.25) for sides in ("both", "long") for every in (30, 60)]
 
 
@@ -18,7 +18,7 @@ def load(kind, d):
     if kind == "c1":
         R = {s: x["row"] for s, x in X.items()}
         return [dict(s=s, pc=float(r["pc"]), A=S.ff(X[s]["bars"][:end])) for s, r in R.items() if r["rawpc"] <= 20 and r["dv14"] < 1e8 and r["n"] >= 10 and r["av14"] > 0 and not r["etf"]]     # av14 0: a placeholder price from before an IPO
-    return [dict(p, A=S.ff(X[p["s"]][:end])) for p in W["choices"].get(d, {}).get(kind, []) if p["s"] in X]
+    return [dict(p, A=S.ff(X[p["s"]][:end])) for p in W["choices"].get(d, {}).get(C.STOCKS.get(kind, kind), []) if p["s"] in X]
 
 
 def init(kind):
@@ -85,5 +85,5 @@ if __name__ == "__main__":
         res = pool.map(rnd, parts); tot = np.concatenate(res) if kind == "c5" else sum(res); real = sum(t["r"] for t in wf); pct = 100 * float((tot < real).mean())
         print("\nRANDOM ENTRIES (%d runs): real sum of returns %+.1f%%, random mean %+.1f%%, 95th percentile %+.1f%%, real beats %.1f%%" % (RUNS, 100 * real, 100 * tot.mean(), 100 * np.percentile(tot, 95), pct))
         print("\nPASS RULES")
-        for name, v, ok in lab.grade(wf, R, wfd, days, dbl, pct, MIN_T): print("  %-34s %-18s %s" % (name, v, "PASS" if ok else "FAIL"))
+        for name, v, ok in lab.grade(wf, R, wfd, days, dbl, pct, MIN_T.get(kind, 2.0)): print("  %-34s %-18s %s" % (name, v, "PASS" if ok else "FAIL"))
         pickle.dump(dict(R=R, wf=wf, picks=picks), open(os.path.join(lab.DATA, kind + ".pkl"), "wb"))

@@ -53,6 +53,18 @@ def test_the_trades_are_the_backtests_trades(cfg, tmp_path):
     for t, b in zip(T, sorted(B, key=lambda t: t["k"])): assert t["pnl_pct"] / 100 == pytest.approx(b["r"], rel=0.02, abs=2e-5)                                                     # whole shares only
 
 
+def test_a_power_cut_while_booking_never_books_a_trade_twice(cfg, tmp_path, monkeypatch):
+    """The plug is pulled after the trades are written and before the day is marked as done. The next run ends with the same books as a run without trouble."""
+    x = built(prints=tape(market())); good, cut = str(tmp_path / "good"), str(tmp_path / "cut"); PS.run(good, lambda _: x, at(D), quiet); real, left = PS.paper.Trader.save, []
+    def save(tr):
+        if tr.st["last_day"] == D: left.append(1); raise KeyboardInterrupt
+        real(tr)
+    monkeypatch.setattr(PS.paper.Trader, "save", save); pytest.raises(KeyboardInterrupt, PS.run, cut, lambda _: x, at(D), quiet); monkeypatch.setattr(PS.paper.Trader, "save", real); read = lambda d, f: open(os.path.join(d, f)).read()
+    assert left and read(cut, "trades.csv") == read(good, "trades.csv")                                     # the trades are there, the day isn't marked as done
+    with open(os.path.join(cut, "trades.csv"), "a") as f: f.write("small-half-a-line,sma")
+    PS.run(cut, lambda _: x, at(D), quiet); assert all(read(cut, f) == read(good, f) for f in ("trades.csv", "equity.csv")) and json.loads(read(cut, "state.json"))["books"] == json.loads(read(good, "state.json"))["books"]
+
+
 def test_two_kinds_of_trouble(cfg, tmp_path):
     n = []; PS.run(str(tmp_path / "s"), lambda d: n.append(d) or 1 / 0, at(D), quiet); T, L, S = judge.read(str(tmp_path / "s")); assert len(n) == 3 and not T and sum(l["what"] == "error" for l in L) == 3 and (S is None or S["last_day"] is None)
     (tmp_path / "s" / "KILL").write_text("on"); PS.run(str(tmp_path / "s"), lambda d: pytest.fail("traded while stopped"), at(D), quiet)

@@ -75,9 +75,24 @@ def signals(cfg, d, day, P):
     return log, T
 
 
+def take_back(folder, d):
+    """A run that died while booking day d left some of it behind. Takes that out, so the day can be booked again. Returns how many trades it took out."""
+    n = 0
+    for f in ("trades.csv", "equity.csv"):
+        p = os.path.join(folder, f)
+        if not os.path.exists(p): continue
+        with open(p, newline="") as h: L = list(csv.reader(h))
+        i = L[0].index("day"); keep = [r for r in L if len(r) == len(L[0]) and r[i] != d]
+        if len(keep) < len(L):
+            with open(p + ".new", "w", newline="") as h: csv.writer(h).writerows(keep)
+            os.replace(p + ".new", p); n += (len(L) - len(keep)) * (f == "trades.csv")
+    return n
+
+
 def book_day(tr, d, day, log, T):
-    """Whole shares, then the books."""
-    b = tr.books[0]; b.s.update(day=d, open_equity=b.s["equity"], traded=0); start = b.s["equity"]; tr.day = d; rows = []
+    """Whole shares, then the books. The day counts as done only when the state is saved at the very end."""
+    b = tr.books[0]; b.s.update(day=d, open_equity=b.s["equity"], traded=0); start = b.s["equity"]; tr.day = d; rows = []; n = take_back(tr.dir, d)
+    if n: tr.note(b, None, "note", "the last run stopped while booking this day, so its %d trades were taken back and are booked again" % n)
     for k, what, msg in log: tr.note(b, None, what, msg)
     for t in sorted(T, key=lambda t: t["k"]):
         n = int(t["w"] * start / t["e"])

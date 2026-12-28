@@ -291,8 +291,8 @@ FACTS = ("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", 
 
 
 def chart(B, d, f):
-    """The first 8 FACTS from the split-adjusted daily bars before day d (a stock's 260 last sessions with trades), in that day's prices."""
-    a = np.array([x[1:6] for x in [x for x in B if x[0] < d and x[5] > 0][-260:]], float).reshape(-1, 5); n = len(a); hi = lambda k: float(a[-k:, 1].max() / f) if n else np.nan
+    """The first 8 FACTS from the split-adjusted daily bars before day d (a stock's 260 last sessions with trades, at most 400 days back), in that day's prices."""
+    old = (datetime.date.fromisoformat(d) - datetime.timedelta(days=400)).isoformat(); a = np.array([x[1:6] for x in [x for x in B if old <= x[0] < d and x[5] > 0][-260:]], float).reshape(-1, 5); n = len(a); hi = lambda k: float(a[-k:, 1].max() / f) if n else np.nan
     return hi(5), hi(20), hi(60), hi(250), hi(1), float(a[-1, 3] / a[-2, 3] - 1) if n > 1 else np.nan, float(a[-1, 3] / a[-6, 3] - 1) if n > 5 else np.nan, float(n)
 
 

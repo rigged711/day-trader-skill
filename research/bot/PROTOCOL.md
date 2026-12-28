@@ -78,3 +78,14 @@ Grid (8): N 5, 10 x gap at least 2%, 4% x sides both, long only.
 
 If several pass, the final pick is the one with the best walk-forward Sharpe. If none passes, the report says so, the best failure
 may still be paper traded as a data-gathering exercise, and it is labelled as unproven.
+
+## After the plan: what changed, and the pick
+
+Written before opening 2025-2026.
+
+- Before any S2 or S5 result was seen, stocks that open a minute or two late were let in. The first code dropped them by mistake.
+- S2 and S5 were compared with 200 random runs, not 1,000, because they have over 10,000 trades each.
+- **Results: S1 passes all six rules. S2, S3, S4 and S5 fail.**
+- **Final pick: S1, version "1.0 QQQ long 60"**: band width 1.0, QQQ, buys only, checks every 60 minutes. It has the best Sharpe of S1's 24
+  versions on all of 2016-2024, which is the same rule the walk-forward test used each year.
+- It gets one run on January 2025 to December 24, 2026. Whatever that shows is reported, and nothing is changed after it.

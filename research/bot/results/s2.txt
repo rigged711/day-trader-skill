@@ -1,0 +1,60 @@
+S2, tuning data 2016-01-04 to 2024-12-31, 2264 sessions (15 without a candidate)
+
+EVERY VERSION, 2016-2024
+5 10% ATR both                     n= 8682 net $   -24964 ( -99.9%, -51.8%/yr) win  7% avg win $    32 avg loss $    -6 PF 0.46 maxDD -99.9% Sharpe -6.16 t -18.5
+5 10% ATR long                     n= 4244 net $   -24109 ( -96.4%, -31.0%/yr) win  7% avg win $    50 avg loss $   -10 PF 0.40 maxDD -96.4% Sharpe -5.18 t -15.5
+5 25% ATR both                     n= 8680 net $   -23339 ( -93.4%, -26.0%/yr) win 23% avg win $    66 avg loss $   -23 PF 0.85 maxDD -93.6% Sharpe -1.55 t -4.7
+5 25% ATR long                     n= 4243 net $   -21662 ( -86.6%, -20.1%/yr) win 23% avg win $    66 avg loss $   -26 PF 0.75 maxDD -86.8% Sharpe -1.92 t -5.8
+5 candle both                      n= 8680 net $    55147 (+220.6%, +13.8%/yr) win 44% avg win $   213 avg loss $  -158 PF 1.07 maxDD -24.0% Sharpe +0.92 t +2.8
+5 candle long                      n= 4244 net $      115 (  +0.5%,  +0.1%/yr) win 43% avg win $   115 avg loss $   -87 PF 1.00 maxDD -33.0% Sharpe +0.06 t +0.2
+10 10% ATR both                    n=17433 net $   -24900 ( -99.6%, -45.9%/yr) win  9% avg win $    17 avg loss $    -3 PF 0.51 maxDD -99.6% Sharpe -7.00 t -21.0
+10 10% ATR long                    n= 8661 net $   -23378 ( -93.5%, -26.2%/yr) win  9% avg win $    27 avg loss $    -6 PF 0.47 maxDD -93.5% Sharpe -5.43 t -16.3
+10 25% ATR both                    n=17428 net $   -22999 ( -92.0%, -24.5%/yr) win 24% avg win $    35 avg loss $   -13 PF 0.86 maxDD -92.3% Sharpe -1.96 t -5.9
+10 25% ATR long                    n= 8660 net $   -20471 ( -81.9%, -17.3%/yr) win 24% avg win $    37 avg loss $   -15 PF 0.79 maxDD -82.3% Sharpe -2.06 t -6.2
+10 candle both                     n=17413 net $    61256 (+245.0%, +14.8%/yr) win 44% avg win $   163 avg loss $  -121 PF 1.05 maxDD -26.9% Sharpe +0.92 t +2.8
+10 candle long                     n= 8661 net $      992 (  +4.0%,  +0.4%/yr) win 43% avg win $    77 avg loss $   -58 PF 1.00 maxDD -31.7% Sharpe +0.10 t +0.3
+20 10% ATR both                    n=35066 net $   -24847 ( -99.4%, -43.3%/yr) win 10% avg win $     8 avg loss $    -2 PF 0.51 maxDD -99.4% Sharpe -9.43 t -28.3
+20 10% ATR long                    n=17676 net $   -22921 ( -91.7%, -24.2%/yr) win 10% avg win $    14 avg loss $    -3 PF 0.51 maxDD -91.7% Sharpe -6.74 t -20.2
+20 25% ATR both                    n=35062 net $   -23317 ( -93.3%, -25.9%/yr) win 26% avg win $    14 avg loss $    -6 PF 0.85 maxDD -93.5% Sharpe -3.01 t -9.0
+20 25% ATR long                    n=17675 net $   -19539 ( -78.2%, -15.6%/yr) win 26% avg win $    19 avg loss $    -8 PF 0.81 maxDD -78.7% Sharpe -2.39 t -7.2
+20 candle both                     n=35050 net $     1806 (  +7.2%,  +0.8%/yr) win 43% avg win $    40 avg loss $   -29 PF 1.00 maxDD -37.2% Sharpe +0.12 t +0.4
+20 candle long                     n=17676 net $    -9308 ( -37.2%,  -5.1%/yr) win 42% avg win $    29 avg loss $   -22 PF 0.96 maxDD -47.6% Sharpe -0.45 t -1.3
+
+Upper bound: the same versions if the entry bar could never stop us out (too kind)
+5 10% ATR both                     n= 8669 net $   -13722 ( -54.9%,  -8.5%/yr) win 13% avg win $   147 avg loss $   -25 PF 0.93 maxDD -66.0% Sharpe -0.39 t -1.2
+5 10% ATR long                     n= 4241 net $   -16697 ( -66.8%, -11.5%/yr) win 13% avg win $   122 avg loss $   -23 PF 0.80 maxDD -70.4% Sharpe -1.03 t -3.1
+5 25% ATR both                     n= 8664 net $    -3143 ( -12.6%,  -1.5%/yr) win 25% avg win $   161 avg loss $   -56 PF 0.99 maxDD -59.5% Sharpe +0.03 t +0.1
+5 25% ATR long                     n= 4237 net $   -14393 ( -57.6%,  -9.1%/yr) win 25% avg win $   104 avg loss $   -39 PF 0.89 maxDD -66.2% Sharpe -0.69 t -2.1
+5 candle both                      n= 8680 net $    61596 (+246.4%, +14.8%/yr) win 44% avg win $   223 avg loss $  -165 PF 1.08 maxDD -24.0% Sharpe +0.98 t +2.9
+5 candle long                      n= 4244 net $     1133 (  +4.5%,  +0.5%/yr) win 43% avg win $   118 avg loss $   -89 PF 1.01 maxDD -32.7% Sharpe +0.10 t +0.3
+10 10% ATR both                    n=17432 net $    -9111 ( -36.4%,  -4.9%/yr) win 14% avg win $    86 avg loss $   -15 PF 0.96 maxDD -42.9% Sharpe -0.34 t -1.0
+10 10% ATR long                    n= 8661 net $   -10329 ( -41.3%,  -5.8%/yr) win 14% avg win $    73 avg loss $   -13 PF 0.90 maxDD -44.1% Sharpe -0.65 t -1.9
+10 25% ATR both                    n=17428 net $     -990 (  -4.0%,  -0.4%/yr) win 26% avg win $    96 avg loss $   -34 PF 1.00 maxDD -36.9% Sharpe +0.05 t +0.1
+10 25% ATR long                    n= 8660 net $   -11618 ( -46.5%,  -6.7%/yr) win 26% avg win $    61 avg loss $   -23 PF 0.92 maxDD -49.6% Sharpe -0.63 t -1.9
+10 candle both                     n=17414 net $    67899 (+271.6%, +15.7%/yr) win 44% avg win $   171 avg loss $  -126 PF 1.05 maxDD -26.5% Sharpe +0.97 t +2.9
+10 candle long                     n= 8661 net $     1553 (  +6.2%,  +0.7%/yr) win 43% avg win $    78 avg loss $   -58 PF 1.01 maxDD -30.8% Sharpe +0.12 t +0.3
+20 10% ATR both                    n=35066 net $   -16221 ( -64.9%, -11.0%/yr) win 15% avg win $    28 avg loss $    -5 PF 0.90 maxDD -65.5% Sharpe -1.36 t -4.1
+20 10% ATR long                    n=17676 net $   -12015 ( -48.1%,  -7.0%/yr) win 15% avg win $    31 avg loss $    -6 PF 0.87 maxDD -48.5% Sharpe -1.18 t -3.5
+20 25% ATR both                    n=35063 net $   -14811 ( -59.2%,  -9.5%/yr) win 27% avg win $    28 avg loss $   -11 PF 0.95 maxDD -61.1% Sharpe -0.89 t -2.7
+20 25% ATR long                    n=17675 net $   -12425 ( -49.7%,  -7.4%/yr) win 27% avg win $    27 avg loss $   -11 PF 0.91 maxDD -50.9% Sharpe -0.95 t -2.9
+20 candle both                     n=35050 net $     2757 ( +11.0%,  +1.2%/yr) win 43% avg win $    40 avg loss $   -30 PF 1.00 maxDD -36.5% Sharpe +0.15 t +0.5
+20 candle long                     n=17676 net $    -9107 ( -36.4%,  -4.9%/yr) win 42% avg win $    29 avg loss $   -22 PF 0.96 maxDD -47.1% Sharpe -0.43 t -1.3
+
+WALK-FORWARD picks: {2019: '10 candle both', 2020: '10 candle both', 2021: '5 candle both', 2022: '10 candle both', 2023: '10 candle both', 2024: '10 candle both'}
+walk-forward 2019-2024             n=10833 net $    11391 ( +45.6%,  +6.5%/yr) win 43% avg win $    89 avg loss $   -66 PF 1.03 maxDD -26.9% Sharpe +0.45 t +1.1
+  2019                             n= 1944 net $     -906 (  -3.6%,  -3.6%/yr) win 43% avg win $    59 avg loss $   -45 PF 0.98 maxDD -19.1% Sharpe -0.18 t -0.2
+  2020                             n= 1984 net $    -3583 ( -14.3%, -14.3%/yr) win 43% avg win $    77 avg loss $   -60 PF 0.95 maxDD -22.3% Sharpe -0.79 t -0.8
+  2021                             n= 1023 net $     3340 ( +13.4%, +13.4%/yr) win 43% avg win $   126 avg loss $   -91 PF 1.06 maxDD -17.6% Sharpe +0.84 t +0.8
+  2022                             n= 1989 net $     8542 ( +34.2%, +34.3%/yr) win 44% avg win $   105 avg loss $   -74 PF 1.10 maxDD -11.9% Sharpe +1.64 t +1.6
+  2023                             n= 1994 net $     1007 (  +4.0%,  +4.1%/yr) win 44% avg win $    78 avg loss $   -61 PF 1.01 maxDD -12.0% Sharpe +0.31 t +0.3
+  2024                             n= 1899 net $     2857 ( +11.4%, +11.4%/yr) win 43% avg win $    82 avg loss $   -59 PF 1.04 maxDD  -9.8% Sharpe +0.72 t +0.7
+
+RANDOM ENTRIES (200 runs): real sum of returns +46.4%, random mean -169.5%, 95th percentile -124.6%, real beats 100.0%
+
+PASS RULES
+  1. PF >= 1.10 and t >= 1.5         PF 1.03, t 1.1     FAIL
+  2. profitable in 4+ of 6 years     4 of 6             PASS
+  3. 60%+ of versions profitable     5 of 18            FAIL
+  4. profitable without best 5       $5083              PASS
+  5. beats 95% of random entries     100.0%             PASS
+  6. profitable at double costs      $-19624            FAIL

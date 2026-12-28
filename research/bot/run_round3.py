@@ -6,7 +6,7 @@
 import json, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
-import coach as C, data_fetch as F, flush as FL, lab, market_calendar as cal
+import coach as C, data_fetch as F, filings as FI, flush as FL, lab, market_calendar as cal
 from stocks import SMALL_STOP, account
 warnings.simplefilter("ignore")
 W = {}; RUNS = 1000; MIN_T = 2.5; CPUS = int(os.environ.get("BOT_CPUS", 4)); FIRST = 2018          # first year with out-of-sample scores to compare against
@@ -27,7 +27,16 @@ def init():
     for y in range(2016, 2025):
         o, h = pickle.load(open("%s/facts/%d.pkl" % (lab.DATA, y), "rb")); H.update(h)
         for (d, s), v in o.items(): W["daily"].setdefault(d, {})[s] = v
-    W["heat"] = C.heat_before(H, sessions())
+    S = sessions(); W["heat"] = C.heat_before(H, S); W["who"], W["filed"], W["prev"] = pickle.load(open(lab.DATA + "/sec/cik.pkl", "rb")), pickle.load(open(lab.DATA + "/sec/filings.pkl", "rb")), dict(zip(S[1:], S))
+
+
+def facts(d, day):
+    """What the coach may see on day d."""
+    filed = {}
+    if W.get("prev", {}).get(d):
+        closed = FI.minute(W["prev"][d], 330 + cal.close_minute(W["prev"][d])); y = int(d[:4])
+        for s in day.names: filed[s] = FI.known(W["filed"].get(W["who"].get((s, str(y))) or W["who"].get((s, str(y - 1)))), d, closed)
+    return C.facts(day, W["daily"].get(d, {}), W["heat"][d], filed)
 
 
 def half(day, i, t):
@@ -42,7 +51,7 @@ def moments(a):
     side = 1 if kind == "k3" else -1; lo, hi, step = C.HOURS[kind]; end = 330 + cal.close_minute(d) - 5; flats = {"2R": min(450, end) if side > 0 else end, "none": end}
     k = np.arange(day.c.shape[1]); i, t = np.nonzero(day.q & (day.v > 0) & ((k >= lo) & (k < min(hi, end - 5)) & ((k - lo) % step == 0))[None])
     if not len(i): return None
-    hf = half(day, i, t); dist = np.array([C.risk(day, a, b, side) for a, b in zip(i, t)]); out = dict(d=np.array([d] * len(i)), s=np.array([day.names[a] for a in i], "U5"), i=i.astype(np.int16), t=t.astype(np.int16), X=C.facts(day, W["daily"].get(d, {}), W["heat"][d])[i, t],
+    hf = half(day, i, t); dist = np.array([C.risk(day, a, b, side) for a, b in zip(i, t)]); out = dict(d=np.array([d] * len(i)), s=np.array([day.names[a] for a in i], "U5"), i=i.astype(np.int16), t=t.astype(np.int16), X=facts(d, day)[i, t],
         dist=dist, hf=hf, e=day.o[i, t])
     for x in C.EXITS:
         R = [C.outcome(day.A[a], b, side, z, x, flats[x]) for a, b, z in zip(i, t, dist)]; r, xm, px, st = map(np.array, zip(*R))
@@ -74,7 +83,7 @@ def random_moments(a):
 def candles(a):
     d, slip = a; p = "%s/prints/%s.pkl" % (lab.DATA, d); day = load(d)
     if not day.n or not os.path.exists(p): return []
-    P = pickle.load(open(p, "rb")); X = C.facts(day, W["daily"].get(d, {}), W["heat"][d]); out = []; n = {}
+    P = pickle.load(open(p, "rb")); X = facts(d, day); out = []; n = {}
     for i, j, _, _ in sorted(day.candles(), key=lambda c: c[1]):
         pr = P.get((day.names[i], j))
         if pr is None or not len(pr[0]): continue

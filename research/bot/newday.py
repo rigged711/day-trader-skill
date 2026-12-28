@@ -53,7 +53,7 @@ def build(d, universe=None, ciks=None, **kw):
     ciks = ciks if ciks is not None else {x["ticker"]: x["cik_str"] for x in json.loads(SH.web("https://www.sec.gov/files/company_tickers.json")).values()}; facts = {}
     for s, x in X.items():
         fac = {a[0]: a[4] / r[4] for a, r in zip(H[s], HR[s]) if r[4]}; f_of = lambda e: ([fac[k] for k in sorted(fac) if k <= e][-1:] or [fac[min(fac)]])[0]
-        facts[s] = F.chart(H[s], d, float(x["row"]["f"])) + (shares_now(s, d, ciks, f_of),)
+        f = float(x["row"]["f"]); facts[s] = F.chart(H[s], d, f) + (shares_now(s, d, ciks, f_of), F.merged(sorted(fac.items()), d, f))
     w = [heat[x] for x in past[-5:] if x in heat]; y = heat.get(past[-1], (0, np.nan, 0)); return dict(day=d, X=X, daily=facts, heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
 
 

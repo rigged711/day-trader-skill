@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.ins
 import coach as C, flush as FL  # noqa: E402
 from test_bot_flush import stock  # noqa: E402
 
-DAILY = {"S%d" % k: (3 + k, 4 + k, 5 + k, np.nan, 2 + k, 0.1, 0.2, 200.0, 5e6 * (k + 1)) for k in range(6)}
+DAILY = {"S%d" % k: (3 + k, 4 + k, 5 + k, np.nan, 2 + k, 0.1, 0.2, 200.0, 5e6 * (k + 1), 1.0 * (k == 2)) for k in range(6)}
 B = [np.log(0.02), -0.4, -0.1, 0.3]
 
 
@@ -83,3 +83,8 @@ def test_it_learns_a_real_pattern_and_ignores_noise():
     r = np.random.default_rng(0); X = r.normal(size=(6000, 5)).astype(np.float32); y = 0.02 * X[:, 0] + r.normal(0, 0.05, 6000); m = C.learn(X[:4000], y[:4000]); p = C.expect(m, X[4000:])
     assert np.corrcoef(p, X[4000:, 0])[0, 1] > 0.8
     assert (C.years_before(2019, ["2018-12-31", "2019-01-02"]) == [True, False]).all()
+
+
+def test_a_saved_coach_gives_the_same_answers(tmp_path):
+    r = np.random.default_rng(2); X = r.normal(size=(5000, 8)).astype(np.float32); X[r.random(X.shape) < 0.15] = np.nan; y = np.nan_to_num(0.03 * X[:, 0] - 0.02 * X[:, 3] * X[:, 1]) + r.normal(0, 0.05, 5000)
+    m = C.learn(X[:4000], y[:4000]); np.savez(tmp_path / "coach.npz", **C.pack(m)); P = dict(np.load(tmp_path / "coach.npz")); np.testing.assert_allclose(C.unpacked(P, X[4000:]), C.expect(m, X[4000:]), rtol=1e-9)

@@ -2,7 +2,7 @@
 the ticker had that year (from the fails-to-deliver files). About 3 in 4 tickers can be matched; the rest count as unknown.
 
   python3 shares.py fetch      SEC tables -> sec/
-  python3 shares.py match      -> sec/shares.pkl = {(ticker, year): {date on the report: shares}}"""
+  python3 shares.py match      -> sec/shares.pkl = {(ticker, year): {date on the report: shares}}, sec/cik.pkl = {(ticker, year): the SEC's company number}"""
 import collections, glob, json, os, pickle, re, sys, time, urllib.error, urllib.request, zipfile
 import lab
 
@@ -58,7 +58,7 @@ def score(q, k, cut):
 
 
 def match():
-    V = collections.defaultdict(dict); names = collections.defaultdict(set); T = {}; out = {}
+    V = collections.defaultdict(dict); names = collections.defaultdict(set); T = {}; out = {}; who = {}
     for p in glob.glob(D + "/sec/f*.json"):
         for r in json.load(open(p))["data"]: V[r["cik"]][r["end"]] = r["val"]; names[r["cik"]].add(r["entityName"])
     for ln in open(D + "/sec/names.txt", encoding="latin1"):                # every name a company ever filed under
@@ -78,8 +78,8 @@ def match():
         for cik, k in ix.get(q[0][:3], ()): best[cik] = max(best.get(cik, 0), score(q, k, len(n) >= 29))
         top = max(best.values(), default=0); C = [c for c, v in best.items() if v >= max(0.7, top - 0.02)]
         if len(C) > 1: C = [c for c in C if any(abs(int(e[:4]) - int(y)) <= 1 for e in V[c])]          # the one still reporting then
-        if len(C) == 1: out[(s, y)] = dict(V[C[0]])
-    pickle.dump(out, open(D + "/sec/shares.pkl", "wb")); print(len(V), "companies,", len(T), "ticker-years,", len(out), "matched")
+        if len(C) == 1: out[(s, y)] = dict(V[C[0]]); who[(s, y)] = C[0]
+    pickle.dump(who, open(D + "/sec/cik.pkl", "wb")); pickle.dump(out, open(D + "/sec/shares.pkl", "wb")); print(len(V), "companies,", len(T), "ticker-years,", len(out), "matched")
 
 
 if __name__ == "__main__": globals()[sys.argv[1]]()

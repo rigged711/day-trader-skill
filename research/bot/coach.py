@@ -3,12 +3,12 @@ known when the candle before it closes. The model for a year is trained only on 
 import bisect, itertools, json, os
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view as windows
-import flush as FL, lab
+import filings as FI, flush as FL, lab
 from stocks import BORROW, SMALL_STOP
 
-NAMES = ("minute price up vs_vwap vs_ema9 vs_ema20 vs_ema50 ema9_20 ema20_50 slope_ema9 slope_vwap from_high since_high from_low r1 r3 r5 r10 r30 range5 range15 range60 body upper lower upper5 lower5 greens higher_lows "
+NAMES = tuple(("minute price up vs_vwap vs_ema9 vs_ema20 vs_ema50 ema9_20 ema20_50 slope_ema9 slope_vwap from_high since_high from_low r1 r3 r5 r10 r30 range5 range15 range60 body upper lower upper5 lower5 greens higher_lows "
          "dollars rel_volume vol1 vol5 buy_share pullback_volume vs_premarket_high vs_open vs_yesterday_high vs_high20 vs_high60 vs_high250 room change1 change5 listed shares rotation cap usual_volume usual_dollars usual_range "
-         "movers rank dollar_share yesterday_movers yesterday_held week_held to_dollar quiet30").split()
+         "movers rank dollar_share yesterday_movers yesterday_held week_held to_dollar quiet30 merged").split()) + FI.NAMES
 EXITS = ("2R", "none"); GRID = list(itertools.product(("profit", "top 2%"), EXITS)); TOP = 98
 HOURS = dict(k3=(240, 420, 1), k4=(330, 660, 5))             # first minute, end, step
 SPREAD = os.path.join(lab.HERE, "results", "spread.json")
@@ -26,8 +26,8 @@ def ago(a, n): return np.concatenate([np.full((len(a), n), np.nan), a[:, :-n]], 
 def mean(a, n): return roll(a, n, np.sum, 0.0) / n
 
 
-def facts(day, daily, heat):
-    """[stock, minute, fact] as float32. daily: {ticker: FACTS from data_fetch}; heat: (movers yesterday, how well they held, the same over five days)."""
+def facts(day, daily, heat, filed=None):
+    """[stock, minute, fact] as float32. daily: {ticker: FACTS from data_fetch}; heat: (movers yesterday, how well they held, the same over five days); filed: {ticker: filings.known()}."""
     o, h, l, c, v, n, T = day.o, day.h, day.l, day.c, day.v, day.n, day.c.shape[1]; k = np.arange(T)[None, :]; F = {}
     with np.errstate(all="ignore"):
         up = np.where(np.isnan(h), -np.inf, h); H = np.maximum.accumulate(up, 1); at = np.maximum.accumulate(np.where((up >= H) & (v > 0), k, -1), 1); Lo = np.minimum.accumulate(np.where(np.isnan(l), np.inf, l), 1)
@@ -44,17 +44,19 @@ def facts(day, daily, heat):
         cv0 = np.concatenate([np.zeros((n, 1)), day.cv], 1); a = np.maximum(at, 0); since = (day.cv - np.take_along_axis(day.cv, a, 1)) / np.maximum(k - a, 1); push = (np.take_along_axis(cv0, a + 1, 1) - np.take_along_axis(cv0, np.maximum(a - 9, 0), 1)) / 10
         F["pullback_volume"] = np.where(k > a, since / push, np.nan)
         pm = np.where(k < 330, H, H[:, min(329, T - 1)][:, None]); F["vs_premarket_high"] = c / pm - 1; F["vs_open"] = np.where(k < 330, np.nan, c / (o[:, 330][:, None] if T > 330 else np.nan) - 1)
-        D = np.array([daily.get(s, [np.nan] * 9) for s in day.names], float); D = {x: D[:, i][:, None] for i, x in enumerate(("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", "shares"))}
+        D = np.array([daily.get(s, [np.nan] * 10) for s in day.names], float); D = {x: D[:, i][:, None] for i, x in enumerate(("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", "shares", "merged"))}
         F["vs_yesterday_high"] = c / D["yday_high"] - 1; F["vs_high20"] = c / D["hi20"] - 1; F["vs_high60"] = c / D["hi60"] - 1; F["vs_high250"] = c / D["hi250"] - 1
         over = np.stack([np.where(x > c, x / c - 1, np.inf) for x in (H, *(np.broadcast_to(D[x], c.shape) for x in ("yday_high", "hi5", "hi20", "hi60", "hi250")))]).min(0); F["room"] = np.where(np.isinf(over), 9.0, over)      # 9: nothing overhead in a year
         one = np.ones((n, T)); F["change1"] = D["chg1"] * one; F["change5"] = D["chg5"] * one; F["listed"] = D["listed"] * one; F["shares"] = np.log10(D["shares"]) * one; F["rotation"] = np.log((day.cv + 1) / D["shares"]); F["cap"] = np.log10(D["shares"] * c)
-        F["usual_volume"] = np.log10(av) * one; F["usual_dollars"] = np.log10(np.array([float(r["dv14"]) for r in day.rows])[:, None] + 1) * one; F["usual_range"] = np.array([float(r["atr"]) for r in day.rows])[:, None] / day.pc * one
+        F["merged"] = D["merged"] * one; F["usual_volume"] = np.log10(av) * one; F["usual_dollars"] = np.log10(np.array([float(r["dv14"]) for r in day.rows])[:, None] + 1) * one; F["usual_range"] = np.array([float(r["atr"]) for r in day.rows])[:, None] / day.pc * one
         F["to_dollar"] = (np.floor(c + 1e-9) + 1 - c) / c; F["quiet30"] = mean((v == 0).astype(float), 30)
         X = np.full((n, T, len(NAMES)), np.nan, np.float32); X[:, :, 0] = k
         q = day.q; u = np.where(q, FL.last(day.usd), 0.0); tot = u.sum(0); now = dict(movers=q.sum(0) * one, rank=(u[:, None, :] < u[None, :, :]).sum(1) + 1.0, dollar_share=u / np.maximum(tot, 1), yesterday_movers=heat[0] * one, yesterday_held=heat[1] * one, week_held=heat[2] * one)
         for i, x in enumerate(NAMES):
             if x in F: X[:, 1:, i] = np.where(np.isfinite(F[x]), F[x], np.nan)[:, :-1]          # shown when the minute before closed
             elif x in now: X[:, :, i] = now[x]
+    for i, s in enumerate(day.names):
+        if filed and s in filed: X[i, :, -len(FI.NAMES):] = filed[s][:, :T].T
     return X
 
 
@@ -110,6 +112,26 @@ def learn(X, y, leaf=200):
 
 
 def expect(models, X): return np.mean([m.predict(X) for m in models], 0)
+
+
+def pack(models):
+    """The trees as plain arrays, so a saved coach gives the same answers whatever scikit-learn version is installed (or none)."""
+    N = [p[0].nodes for m in models for p in m._predictors]; size = np.array([len(n) for n in N]); at = np.concatenate([[0], np.cumsum(size)[:-1]]); A = np.concatenate(N); up = np.repeat(at, size)
+    return dict(root=at.astype(np.int32), feature=A["feature_idx"].astype(np.int16), limit=A["num_threshold"], left=(A["left"] + up).astype(np.int32), right=(A["right"] + up).astype(np.int32), blank_left=A["missing_go_to_left"].astype(bool), leaf=A["is_leaf"].astype(bool),
+                value=A["value"], base=np.array([float(np.ravel(m._baseline_prediction)[0]) for m in models]))
+
+
+def unpacked(P, X):
+    """expect() for a packed coach."""
+    X = np.asarray(X, np.float64); row = np.arange(len(X)); out = np.full(len(X), P["base"].sum())
+    for r in P["root"]:
+        at = np.full(len(X), r)
+        while True:
+            go = ~P["leaf"][at]
+            if not go.any(): break
+            x = X[row, P["feature"][at]]; left = np.where(np.isnan(x), P["blank_left"][at], x <= P["limit"][at]); at = np.where(go, np.where(left, P["left"][at], P["right"][at]), at)
+        out += P["value"][at]
+    return out / len(P["base"])
 
 
 def bars_for(rule, last_year):

@@ -286,13 +286,18 @@ def stage_spread(years, seed=7):
 def mover_mask(T): return (T["h"] >= np.maximum(1.0, 1.3 * T["pc"])) & (T["v"] >= 5e5) & ~T["etf"] & (T["rawpc"] >= 0.05) & (T["rawpc"] < 20)
 
 
-FACTS = ("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", "shares")
+FACTS = ("hi5", "hi20", "hi60", "hi250", "yday_high", "chg1", "chg5", "listed", "shares", "merged")
 
 
 def chart(B, d, f):
     """The first 8 FACTS from the split-adjusted daily bars before day d (a stock's 260 last sessions with trades), in that day's prices."""
     a = np.array([x[1:6] for x in [x for x in B if x[0] < d and x[5] > 0][-260:]], float).reshape(-1, 5); n = len(a); hi = lambda k: float(a[-k:, 1].max() / f) if n else np.nan
     return hi(5), hi(20), hi(60), hi(250), hi(1), float(a[-1, 3] / a[-2, 3] - 1) if n > 1 else np.nan, float(a[-1, 3] / a[-6, 3] - 1) if n > 5 else np.nan, float(n)
+
+
+def merged(hist, d, f):
+    """How far shares were merged (reverse split) in the year before d: 1.0 means 1 for 10, 0 none, below 0 a normal split. hist: [(day, split factor)], oldest first."""
+    old = (datetime.date.fromisoformat(d) - datetime.timedelta(days=365)).isoformat(); x = [v for e, v in hist if old <= e <= d and v > 0]; return float(np.log10(x[0] / f)) if x else np.nan
 
 
 def held(r):
@@ -325,7 +330,7 @@ def facts_year(y):
             e = max(past)
             if (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(e)).days <= 400:
                 q = [x[1] for x in byd[s] if x[0] <= e][-1:] or [x[1] for x in byd[s]][:1]; sh = rep[e] * f / q[0] if q and q[0] > 0 else np.nan        # splits since then
-        out[(d, s)] = chart(O + S, d, f) + (sh,)
+        out[(d, s)] = chart(O + S, d, f) + (sh, merged(byd[s], d, f))
     os.makedirs(D + "/facts", exist_ok=True); pickle.dump((out, heat), open("%s/facts/%d.pkl" % (D, y), "wb")); print("facts", y, len(out), "stock-days, shares known for", sum(np.isfinite(v[-1]) for v in out.values()), flush=True)
 
 

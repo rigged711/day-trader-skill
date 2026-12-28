@@ -210,7 +210,7 @@ are the real one. If nothing passes, those years stay closed, and the best versi
 - A buy counts only if the highest print in the next second is what we pay. If the stop is hit while still buying, the loss counts in full.
 - Each tree split looks at a random half of the facts, otherwise the 3 random seeds would give 3 copies of the same model.
 - K3 learns from every third minute (neighbouring minutes are nearly the same trade) but scores and trades every minute. K4 learns, scores and trades every fifth minute.
-- The coach sees 59 facts (`NAMES` in coach.py), plus 8 about the flush candle for K2. Each one is known when the candle before the buy closes; a test changes the future and checks that no fact moves.
+- The coach sees 76 facts (`NAMES` in coach.py), plus 8 about the flush candle for K2. Each one is known when the candle before the buy closes; a test changes the future and checks that no fact moves.
 - Shares outstanding come from SEC filings and are known for about 7 in 10 of these stock-days. Where they're missing the model is told so. That is all shares, not the float: the real float isn't free.
 - Spread: a line in logs on price, dollars traded in the last 5 minutes, and before or after the open, fitted to 1,600 random quotes so that the average cost is right. Never under half a cent a side.
 - "Top 2%" of 2018 is measured on the scores for 2017, and so on. The score for a year never uses that year's results.
@@ -220,3 +220,6 @@ are the real one. If nothing passes, those years stay closed, and the best versi
   Rounds 1 and 2 only traded after 9:30, so they aren't affected. The spread sample was drawn before this fix.
 - When several moments come in the same minute and there isn't money for all of them, the highest score goes first.
 - Warrants, rights and units are out (five-letter tickers ending in W, R or U, 3% of the list). They aren't shares, he never trades them, and many brokers don't offer them.
+- 17 of the 76 facts come from SEC filings and split records, added before any result: deals to sell new shares in the last 30 and 365 days, prospectuses for resale, registrations, listing warnings, late reports,
+  fresh 8-K or 6-K reports by the minute they became public, foreign or Chinese company, biotech, blank-check company, years public, and reverse splits in the last year. Why: a company that is ready to sell shares
+  can sell them into a spike, and that is one of the main reasons spikes fade. Historical news isn't available for free, so there is no news fact. No version is added by this, the count stays at 20.

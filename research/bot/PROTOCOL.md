@@ -203,3 +203,14 @@ before. Trades from 2018 on are therefore all out of sample.
 
 **Final test:** if anything passes, the version with the best Sharpe up to 2024 gets one run on small caps from January 2025 to December 24, 2026, without December 9 to 11, 2026. As in round 2, that is a weaker check, and live paper trades
 are the real one. If nothing passes, those years stay closed, and the best version may still be paper traded, labelled as unproven.
+
+**Settled while writing the code, before any K1 to K4 result was seen**
+- Stocks that closed between $0.05 and $1 the day before are in (he often trades those). Rounds 1 and 2 needed $1. A stock with no trading in the 14 sessions before is out: there is no real "yesterday's close" to compare with.
+- The candle before a signal must have had trades, so a signal never uses a stale candle from before a halt.
+- A buy counts only if the highest print in the next second is what we pay. If the stop is hit while still buying, the loss counts in full.
+- Each tree split looks at a random half of the facts, otherwise the 3 random seeds would give 3 copies of the same model.
+- K3 learns from every third minute (neighbouring minutes are nearly the same trade) but scores and trades every minute. K4 learns, scores and trades every fifth minute.
+- The coach sees 59 facts (`NAMES` in coach.py), plus 8 about the flush candle for K2. Each one is known when the candle before the buy closes; a test changes the future and checks that no fact moves.
+- Shares outstanding come from SEC filings and are known for about 7 in 10 of these stock-days. Where they're missing the model is told so. That is all shares, not the float: the real float isn't free.
+- Spread: a line in logs on price, dollars traded in the last 5 minutes, and before or after the open, fitted to 1,600 random quotes so that the average cost is right. Never under half a cent a side.
+- "Top 2%" of 2018 is measured on the scores for 2017, and so on. The score for a year never uses that year's results.

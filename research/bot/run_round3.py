@@ -1,0 +1,191 @@
+"""Round 3 on 2016-2024 (rules in PROTOCOL.md). Never loads the holdout.
+  python3 run_round3.py k1      the flush candle, on real trade prints
+  python3 run_round3.py k2      the coach picks flush candles
+  python3 run_round3.py k3      the coach buys at any minute
+  python3 run_round3.py k4      the coach shorts at any minute"""
+import json, os, pickle, sys, time, warnings
+from multiprocessing import Pool
+import numpy as np
+import coach as C, data_fetch as F, flush as FL, lab, market_calendar as cal
+from stocks import SMALL_STOP, account
+warnings.simplefilter("ignore")
+W = {}; RUNS = 1000; MIN_T = 2.5; CPUS = int(os.environ.get("BOT_CPUS", 4)); FIRST = 2018          # first year with out-of-sample scores to compare against
+EXTRA = ("second", "flush_depth", "stop_distance", "chase", "support", "leader", "minute_volume", "tries")
+
+
+def sessions(): return [d for d in map(str, np.load(lab.DATA + "/idx/SPY.npz")["days"]) if d < lab.HOLDOUT]
+
+
+def load(d):
+    if d >= lab.HOLDOUT: raise lab.HoldoutLocked(d)
+    return FL.Day(d, F.movers(d))
+
+
+def init():
+    if W.get("heat"): return
+    W["b"] = json.load(open(C.SPREAD))["b"]; W["daily"] = {}; H = {}
+    for y in range(2016, 2025):
+        o, h = pickle.load(open("%s/facts/%d.pkl" % (lab.DATA, y), "rb")); H.update(h)
+        for (d, s), v in o.items(): W["daily"].setdefault(d, {})[s] = v
+    W["heat"] = C.heat_before(H, sessions())
+
+
+def half(day, i, t):
+    """Half the usual spread of stock i at minute t, from what was known a minute earlier."""
+    i, t = np.asarray(i), np.asarray(t); return C.half(day.c[i, t - 1], np.array([(day.v[a, b - 5:b] * day.c[a, b - 5:b]).sum() for a, b in zip(i, t)]), t, W["b"])
+
+
+# ---- K3 and K4: every moment, and what a trade from there would have made
+def moments(a):
+    kind, d = a; day = load(d)
+    if not day.n: return None
+    side = 1 if kind == "k3" else -1; lo, hi, step = C.HOURS[kind]; end = 330 + cal.close_minute(d) - 5; flats = {"2R": min(450, end) if side > 0 else end, "none": end}
+    k = np.arange(day.c.shape[1]); i, t = np.nonzero(day.q & (day.v > 0) & ((k >= lo) & (k < min(hi, end - 5)) & ((k - lo) % step == 0))[None])
+    if not len(i): return None
+    hf = half(day, i, t); dist = np.array([C.risk(day, a, b, side) for a, b in zip(i, t)]); out = dict(d=np.array([d] * len(i)), s=np.array([day.names[a] for a in i], "U5"), i=i.astype(np.int16), t=t.astype(np.int16), X=C.facts(day, W["daily"].get(d, {}), W["heat"][d])[i, t],
+        dist=dist, hf=hf, e=day.o[i, t])
+    for x in C.EXITS:
+        R = [C.outcome(day.A[a], b, side, z, x, flats[x]) for a, b, z in zip(i, t, dist)]; r, xm, px, st = map(np.array, zip(*R))
+        worse = np.where(st, SMALL_STOP * px / (1 - side * SMALL_STOP) / day.o[i, t], 0)                         # the stop's slip, once more
+        out["r " + x] = r - C.costs(side, hf); out["r2 " + x] = r - worse - C.costs(side, hf, 2); out["x " + x] = xm.astype(np.int16); out["px " + x] = px; out["st " + x] = st
+    return out
+
+
+def played(a):
+    """One day of one version: go through its moments in order, then the account's limits. Returns the trades at normal and at double costs."""
+    kind, d, x, need, lo, hi = a; D, S = W["D"], W["S"][x]; side = 1 if kind == "k3" else -1; at = {(int(D["t"][n]), int(D["i"][n])): n for n in range(lo, hi) if S[n] > need}
+    if not at: return [], []
+    day = load(d); bars = {s: day.A[i] for i, s in enumerate(day.names)}; res = []
+    for c in ("", "2"):
+        def go(i, t):
+            n = at[(t, i)]; z = float(D["dist"][n]); e = float(D["e"][n]); w = min(lab.RISK / z, FL.MAX_SHARE)
+            return dict(day=d, s=str(D["s"][n]), k=t, x=int(D["x " + x][n]), side=side, e=e, px=float(D["px " + x][n]), stop=e * (1 - side * z), dist=z, w=w, cost=float(C.costs(side, D["hf"][n], 2 if c else 1)), r=float(w * D["r%s %s" % (c, x)][n]), stopped=bool(D["st " + x][n]), why="", score=float(S[n]))
+        T = C.choose([(t, i, float(S[n])) for (t, i), n in at.items()], need, go); res.append(account(T, bars) if T else [])
+    return res
+
+
+def random_moments(a):
+    kind, d, rows = a; day = load(d); side = 1 if kind == "k3" else -1; end = 330 + cal.close_minute(d) - 5; res = np.zeros(RUNS)
+    for run, i, t, hf, dist, x, w in rows: res[run] += w * (C.outcome(day.A[i], t, side, dist, x, min(450, end) if x == "2R" and side > 0 else end)[0] - C.costs(side, hf))
+    return res
+
+
+# ---- K1 and K2: flush candles, from the prints
+def candles(a):
+    d, slip = a; p = "%s/prints/%s.pkl" % (lab.DATA, d); day = load(d)
+    if not day.n or not os.path.exists(p): return []
+    P = pickle.load(open(p, "rb")); X = C.facts(day, W["daily"].get(d, {}), W["heat"][d]); out = []; n = {}
+    for i, j, _, _ in sorted(day.candles(), key=lambda c: c[1]):
+        pr = P.get((day.names[i], j))
+        if pr is None or not len(pr[0]): continue
+        g = FL.play(day, i, j, pr, slip, float(half(day, [i], [j])[0]))
+        if g is None: continue
+        lev = max(day.l[i, j - 1], day.e9[i, j - 1]); g.update(day=d, i=i, X=np.concatenate([X[i, j], [g["ms"] / 1000, (g["stop"] + 0.01) / lev - 1, g["dist"], g["e"] / lev - 1, g["support"], g["leader"], g["shares"] / max(day.v[i, max(j - 10, 0):j].mean(), 1), n.get(i, 0)]]).astype(np.float32)); n[i] = n.get(i, 0) + 1; out.append(g)
+    return out
+
+
+def flush_trades(G, x, keep, c=""):
+    """The trades of one version: up to 3 tries a stock, one position a stock at a time, then the account's limits."""
+    by = {}; out = []
+    for g in G:
+        if keep(g): by.setdefault(g["day"], []).append(g)
+    for d, L in by.items():
+        def go(i, t): g = at[(t, i)]; o = g["out"][x]; w = FL.weight(g); return dict(day=d, s=g["s"], k=t, x=o["x"], side=1, e=g["e"], px=o["sold"][-1][1], stop=g["stop"], dist=g["dist"], w=w, cost=0.0, r=w * o["r" + c], stopped=o["sold"][-1][2].startswith("stop"), why=" + ".join(p[2] for p in o["sold"]), tg=x)
+        at = {(g["t"], g["i"]): g for g in L}; out += account(C.choose([(t, i, 1.0) for t, i in at], 0.0, go))
+    return out
+
+
+def random_flush(a):
+    d, rows, slip = a; day = load(d); end = min(FL.FLAT, 330 + cal.close_minute(d) - 5); res = np.zeros(RUNS)
+    for run, i, t, hf, dist, x, w in rows:
+        o = day.o[i, t]; e = o * (1 + hf); g = dict(e=e, trig=o, stop=e * (1 - dist)); sold, _ = FL.later(day.A[i], t - 1, g, x, [], 1.0, g["stop"], slip, end, hf); res[run] += w * FL.result(g, sold)
+    return res
+
+
+def watched(d):
+    """Every minute K1 was waiting for a flush candle in: (day, stock, minute, half the spread)."""
+    day = load(d)
+    if not day.n: return []
+    i, t = np.nonzero(day.trend & (day.v > 0)); k = (t >= FL.OPEN_AT) & (t < FL.NO_NEW); i, t = i[k], t[k]; return [(d, int(a), int(b), float(h)) for a, b, h in zip(i, t, half(day, i, t))] if len(i) else []
+
+
+def draws(wf, pool_of, exit_of, seed=1):
+    """Every real trade replaced by a random moment of the same year that the idea was watching, with the same stop distance, exit and size. {day: rows}"""
+    rng = np.random.default_rng(seed); by = {}
+    for t in wf:
+        U = pool_of(t["day"][:4])
+        for run, u in enumerate(rng.integers(0, len(U), RUNS).tolist()): d, i, k, h = U[u]; by.setdefault(d, []).append((run, i, k, h, t["dist"], exit_of(t), t["w"]))
+    return by
+
+
+def report(kind, R, R2, days, rand, notes=""):
+    print("%s, tuning data %s to %s, %d sessions%s\n\nEVERY VERSION, %s-2024" % (kind.upper(), days[0], days[-1], len(days), notes, days[0][:4]))
+    for v in R: print(lab.line(" ".join(v), lab.metrics(lab.compound(R[v]), days)))
+    wf, picks = lab.walk_forward(R, days); wfd = [d for d in days if d >= "2019"]
+    print("\nWALK-FORWARD picks:", {y: " ".join(p) if p else None for y, p in picks.items()}); print(lab.line("walk-forward 2019-2024", lab.metrics(lab.compound(wf), wfd)))
+    for y in lab.WF_YEARS: print(lab.line("  %d" % y, lab.metrics(lab.compound([t for t in wf if t["day"][:4] == str(y)]), [d for d in wfd if d[:4] == str(y)])))
+    dbl = [t for y, p in picks.items() if p for t in R2[p] if t["day"][:4] == str(y)]; pct = float("nan")
+    if wf: tot = rand(wf, picks); real = sum(t["r"] for t in wf); pct = 100 * float((tot < real).mean()); print("\nRANDOM ENTRIES (%d runs): real sum of returns %+.1f%%, random mean %+.1f%%, 95th percentile %+.1f%%, real beats %.1f%%" % (RUNS, 100 * real, 100 * tot.mean(), 100 * np.percentile(tot, 95), pct))
+    print("\nPASS RULES")
+    for name, v, ok in lab.grade(wf, R, wfd, days, dbl, pct, MIN_T): print("  %-34s %-18s %s" % (name, v, "PASS" if ok else "FAIL"))
+    pickle.dump(dict(R=R, wf=wf, picks=picks), open(os.path.join(lab.DATA, kind + ".pkl"), "wb"))
+
+
+def exits(T): return {(t["day"], t["s"], t["k"]): t for t in T}
+
+
+def score_by_year(X, Y, year, train, leaf):
+    """Each year scored by models that saw only earlier years."""
+    out = np.full(len(year), np.nan)
+    for y in range(2017, 2025):
+        te = year == y; tr = train & (year < y)
+        if te.any(): out[te] = C.expect(C.learn(X[tr], Y[tr], leaf), X[te]); print("  model for %d: learned from %d moments" % (y, tr.sum()), file=sys.stderr, flush=True)
+    return out
+
+
+def run_moments(kind):
+    days = sessions(); t0 = time.time()
+    with Pool(CPUS, init) as P: L = [x for x in P.imap(moments, [(kind, d) for d in days], chunksize=8) if x]
+    D = {k: np.concatenate([x[k] for x in L]) for k in L[0]}; del L; year = np.array([int(d[:4]) for d in D["d"]]); print("  %d moments, %.0f s" % (len(year), time.time() - t0), file=sys.stderr, flush=True)
+    thin = (D["t"] % 3 == 0) if kind == "k3" else np.ones(len(year), bool); W["S"] = {x: score_by_year(D["X"], D["r " + x], year, thin, 200) for x in C.EXITS}; W["D"] = {k: v for k, v in D.items() if k != "X"}; init()
+    cutd = np.concatenate([[0], np.nonzero(D["d"][1:] != D["d"][:-1])[0] + 1, [len(year)]]); parts = [(str(D["d"][a]), int(a), int(b)) for a, b in zip(cutd[:-1], cutd[1:])]; dev = [d for d in days if d >= str(FIRST)]; R, R2 = {}, {}
+    with Pool(CPUS) as P:
+        for v in C.GRID:
+            rule, x = v; need = {y: C.bars_for(rule, W["S"][x][year == y - 1]) for y in range(FIRST, 2025)}; res = P.map(played, [(kind, d, x, need[int(d[:4])], a, b) for d, a, b in parts if d >= str(FIRST)], chunksize=16)
+            R[v], R2[v] = [t for r in res for t in r[0]], [t for r in res for t in r[1]]
+        def rand(wf, picks):
+            ix = {y: np.nonzero(year == y)[0] for y in lab.WF_YEARS}; U = {str(y): [(str(D["d"][n]), int(D["i"][n]), int(D["t"][n]), float(D["hf"][n])) for n in np.random.default_rng(y).choice(ix[y], min(len(ix[y]), 60000), replace=False)] for y in ix}
+            by = draws(wf, U.get, lambda t: picks[int(t["day"][:4])][1]); return sum(P.map(random_moments, [(kind, d, r) for d, r in by.items()], chunksize=8))
+        report(kind, R, R2, dev, rand, ", %d moments scored" % (year >= FIRST).sum())
+    pickle.dump(dict(S=W["S"], D=W["D"]), open(os.path.join(lab.DATA, kind + "_scores.pkl"), "wb"))
+
+
+def flush_candles(days, P):
+    """All signals, with stops after the entry minute filled worse by the average slip seen on real prints."""
+    G = [g for L in P.imap(candles, [(d, SMALL_STOP) for d in days], chunksize=8) for g in L]; S = [1 - p[1] / p[3] for g in G for p in g["out"]["2R"]["sold"] if p[2] == "stop" and g["out"]["2R"]["x"] < g["j"] + 1]; slip = float(np.mean(S))
+    return [g for L in P.imap(candles, [(d, slip) for d in days], chunksize=8) for g in L], slip, S
+
+
+def run_flush(kind):
+    days = sessions(); init()
+    with Pool(CPUS) as P:
+        G, slip, S = flush_candles(days, P); buy = np.array([g["e"] / g["trig"] - 1 for g in G]); notes = ", %d signals\nreal prints: buys filled %.2f%% over the signal price on average, stops sold %.2f%% under the stop (%d stops)" % (len(G), 100 * buy.mean(), 100 * slip, len(S)); R, R2 = {}, {}
+        if kind == "k1":
+            dev = days
+            for v in FL.GRID: keep = lambda g: (v[0] == "any" or g["support"]) and (v[1] == "all" or g["leader"]); R[v], R2[v] = flush_trades(G, v[2], keep), flush_trades(G, v[2], keep, "2")
+        else:
+            X = np.stack([g["X"] for g in G]); year = np.array([int(g["day"][:4]) for g in G]); dev = [d for d in days if d >= str(FIRST)]
+            for x in ("2R", "pieces"):
+                sc = score_by_year(X, np.array([g["out"][x]["r"] for g in G]), year, np.ones(len(G), bool), 50)
+                for rule in ("profit", "top 2%"):
+                    need = {y: C.bars_for(rule, sc[year == y - 1]) for y in range(FIRST, 2025)}; ok = {id(g) for g, s, y in zip(G, sc, year) if y >= FIRST and s > need[y]}; keep = lambda g: id(g) in ok; R[(rule, x)], R2[(rule, x)] = flush_trades(G, x, keep), flush_trades(G, x, keep, "2")
+        def rand(wf, picks):
+            U = {}
+            for L in P.imap(watched, [d for d in days if d >= "2019"], chunksize=16):
+                for u in L: U.setdefault(u[0][:4], []).append(u)
+            by = draws(wf, U.get, lambda t: t["tg"]); return sum(P.map(random_flush, [(d, r, slip) for d, r in by.items()], chunksize=8))
+        report(kind, R, R2, dev, rand, notes)
+    pickle.dump(dict(G=G, slip=slip), open(os.path.join(lab.DATA, kind + "_signals.pkl"), "wb"))
+
+
+if __name__ == "__main__": (run_flush if sys.argv[1] in ("k1", "k2") else run_moments)(sys.argv[1])

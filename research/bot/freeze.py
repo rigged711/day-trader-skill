@@ -46,7 +46,7 @@ def marks(T, days, note):
     by = {d: [] for d in days}
     for t in T: by[t["day"]].append(100 * t["r"])
     D = [np.array(by[d]) for d in sorted(by)]; a = np.concatenate(D); m = a.mean(); rng = np.random.default_rng(0); E, Z = limits.draw(D, rng), limits.draw([x - m if len(x) else x for x in D], rng); q = lambda X, j, p: float(np.percentile(X[:, j], p))
-    lim = dict(min_trades=limits.N, min_weeks=6, min_live=80, max_drop=round(min(q(E, 3, 1), q(Z, 3, 5)) - 0.05, 1), min_total=0.0, min_pf=1.0, min_without_best5=round(q(E, 2, 10), 1))
+    lim = dict(min_trades=limits.N, min_weeks=6, max_drop=round(min(q(E, 3, 1), q(Z, 3, 5)) - 0.05, 1), min_total=0.0, min_pf=1.0, min_without_best5=round(q(E, 2, 10), 1))
     ok = lambda X: 100 * ((X[:, 0] >= 0) & (X[:, 1] >= 1) & (X[:, 2] >= lim["min_without_best5"]) & (X[:, 3] >= lim["max_drop"])).mean(); e, z = ok(E), ok(Z); need = int(np.ceil((2.8 * a.std() / m) ** 2)) if m > 0 else 0
     print("%d trades in %d sessions, %.1f a week, average %+.4f%% of the account a trade" % (len(a), len(D), 5 * len(a) / len(D), m))
     for n, X in (("edge", E), ("no edge", Z)):

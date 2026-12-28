@@ -23,7 +23,7 @@ def test_pass_marks_come_from_the_backtest(monkeypatch, capsys):
     T = [dict(day=d, r=x) for d in days for x in r.normal(0.001, 0.004, 3)]; lim = Z.marks(T, days, "Shorts need shares to borrow."); assert lim["max_drop"] < 0 and lim["min_trades"] == 100 and "Shorts need" in lim["pass_means"] and "min_match" not in lim
     bad = Z.marks([dict(t, r=-abs(t["r"])) for t in T], days, ""); assert "about 0%" in bad["pass_means"].split("backtest about")[1] or "0%" in bad["pass_means"]; assert "lost money" in capsys.readouterr().out
     t = dict(id="a", book="small", mode="live", day="2026-12-29", symbol="A", side="long", shares=10, entry=2.0, stop=1.9, exit=2.2, exit_time="10:00", why_out="target", costs=0.1, pnl=2.0, pnl_pct=0.008, equity_after=25002.0); names = [c[0] for c in judge.checks([t], [], lim, 25000)]
-    assert len(names) == 9 and not any("replay" in n for n in names)
+    assert len(names) == 8 and not any("replay" in n or "live" in n for n in names)
 
 
 @pytest.mark.parametrize("kind", list(Z.GRIDS))

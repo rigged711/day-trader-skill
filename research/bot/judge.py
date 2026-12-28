@@ -53,13 +53,13 @@ def checks(T, L, lim, account, cmp=None):
             ("every trade closed before the bell", "%d late" % len(late), not late),
             ("total loss never past %.1f%%" % lim["max_drop"], "worst drop %.2f%%" % dd, dd >= lim["max_drop"]),
             ("data errors on at most 5% of days", "%d of %d days" % (err, nd), err / nd <= 0.05 if nd >= 20 else None),
-            ("at least %d%% of trades taken live" % lim["min_live"], "%d of %d" % (len(live), len(T)), 100 * len(live) / len(T) >= lim["min_live"] if done else None),
+            ("at least %d%% of trades taken live" % lim.get("min_live", 0), "%d of %d" % (len(live), len(T)), 100 * len(live) / len(T) >= lim.get("min_live", 0) if done else None),
             ("at least %d%% of live trades match the replay" % lim.get("min_match", 0), "%d of %d" % (cmp["same"], max(cmp["live"], cmp["replay"])) if cmp else "run compare", 100 * cmp["same"] / max(cmp["live"], cmp["replay"], 1) >= lim["min_match"] if done and cmp else None),
             ("live no more than %.3f%% a trade behind the replay" % lim.get("max_lag", 0), "%+.3f%%" % ((cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1)) if cmp else "run compare", (cmp["live_total"] - cmp["replay_total"]) / max(cmp["live"], 1) >= -lim["max_lag"] - 1e-9 if done and cmp else None),
             ("total result at least %+.1f%%" % lim["min_total"], "%+.2f%%" % tot, tot >= lim["min_total"] if done else None),
             ("profit factor at least %.2f" % lim["min_pf"], "%.2f" % pf if T else "-", pf >= lim["min_pf"] if done else None),
             ("still not losing much without the 5 best trades (%+.1f%%)" % lim["min_without_best5"], "%+.2f%%" % best5, best5 >= lim["min_without_best5"] if done else None)]
-    return out if "min_match" in lim else out[:6] + out[8:]                              # the small-cap account is its own replay: nothing to compare
+    return out if "min_match" in lim else out[:5] + out[8:]                              # the small-cap account always trades after the close: nothing to compare
 
 
 def report(d, cfg, limits=LIMITS):

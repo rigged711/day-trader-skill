@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "@fontsource-variable/red-hat-display/wght.css";
+@import "@fontsource-variable/red-hat-text/wght.css";
+
+@theme {
+  --font-display: "Red Hat Display Variable", system-ui, sans-serif;
+  --font-sans: "Red Hat Text Variable", system-ui, sans-serif;
+  --color-deep: #070b1f;
+  --color-navy: #0b1230;
+  --color-raise: #121b45;
+  --color-lift: #1b2659;
+  --color-line: #212d63;
+  --color-ink: #eef2ff;
+  --color-soft: #a9b5de;
+  --color-faint: #8290c2;
+  --color-foam: #b9ccff;
+  --color-gain: #3ccf91;
+  --color-loss: #ff7583;
+  --color-warn: #f5b84e;
+  --ease-calm: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+@layer base {
+  html { background: var(--color-deep); -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--font-sans); color: var(--color-ink); min-height: 100dvh; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(130% 520px at 50% -120px, #20307a 0%, #101a47 46%, transparent 100%) no-repeat, linear-gradient(#0b1230, #070b1f 900px) no-repeat, var(--color-deep);
+  }
+  button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-foam); outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+}
+
+@utility num { font-variant-numeric: tabular-nums; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
+@keyframes breathe { 50% { opacity: 0.45; } }
+@utility rise { animation: rise 260ms var(--ease-calm); }
+
+dialog.sheet { max-height: 86dvh; }
+dialog.sheet[open] { animation: sheet 240ms var(--ease-calm); }
+dialog.sheet::backdrop { background: rgb(4 7 20 / 0.72); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .hold-fill { transition-duration: var(--hold) !important; }
+}

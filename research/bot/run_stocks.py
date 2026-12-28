@@ -48,7 +48,7 @@ def rnd(a):
     return res
 if __name__ == "__main__":
     kind = sys.argv[1]; grid = FN[kind][1]; days = [str(x) for x in np.load(os.path.join(lab.DATA, "idx", "SPY.npz"))["days"]]; days = [d for d in days if d < lab.HOLDOUT]
-    with Pool(4, init, (kind,)) as pool:
+    with Pool(int(os.environ.get("BOT_CPUS", 4)), init, (kind,)) as pool:
         R = {v: [] for v in grid}; R2 = {v: [] for v in grid}; RL = {v: [] for v in grid}; miss = 0
         for d, out in pool.imap(day, days, chunksize=16):
             miss += not out

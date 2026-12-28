@@ -23,7 +23,7 @@ def day_with(changes, **k):
 
 def test_the_order_is_known_before_the_minute():
     X = market(); full = FL.Day("2020-01-02", X); r = np.random.default_rng(4); L, C = RS.orders(full, 1.5, "any"); assert (~np.isnan(L)).sum() > 500
-    for t in (250, 331, 400, 600):
+    for t in (260, 331, 400, 600):
         Y = {k: dict(x, bars=x["bars"].copy()) for k, x in X.items()}
         for y in Y.values(): y["bars"][t:, :4] *= np.float32(r.uniform(0.3, 3))
         np.testing.assert_allclose(RS.orders(FL.Day("2020-01-02", Y), 1.5, "any")[0][:, :t + 1], L[:, :t + 1], rtol=1e-5)

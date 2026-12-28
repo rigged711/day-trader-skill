@@ -10,7 +10,7 @@ NAMES = tuple(("minute price up vs_vwap vs_ema9 vs_ema20 vs_ema50 ema9_20 ema20_
          "dollars rel_volume vol1 vol5 buy_share pullback_volume vs_premarket_high vs_open vs_yesterday_high vs_high20 vs_high60 vs_high250 room change1 change5 listed shares rotation cap usual_volume usual_dollars usual_range "
          "movers rank dollar_share yesterday_movers yesterday_held week_held to_dollar quiet30 merged").split()) + FI.NAMES
 EXITS = ("2R", "none"); GRID = list(itertools.product(("profit", "top 2%"), EXITS)); TOP = 98
-HOURS = dict(k3=(240, 420, 1), k4=(330, 660, 5))             # first minute, end, step
+HOURS = dict(k3=(FL.OPEN_AT, 420, 1), k4=(330, 660, 5))      # first minute, end, step
 SPREAD = os.path.join(lab.HERE, "results", "spread.json")
 FIT = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, max_features=0.5); SEEDS = 3
 

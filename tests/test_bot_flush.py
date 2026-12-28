@@ -166,9 +166,9 @@ def test_prints_only_asks_for_minutes_it_does_not_have(monkeypatch, tmp_path):
 
 def test_his_rules_table_finds_a_rule_that_works_and_reads_the_right_facts():
     import coach as C, his_rules as H, run_round3 as R
-    r = np.random.default_rng(0); n = 3000; X = r.normal(size=(n, len(C.NAMES) + len(R.EXTRA))).astype(np.float32); X[:, H.N["minute"]] = r.integers(240, 360, n); X[:, H.N["leader"]] = r.random(n) < 0.3; res = r.normal(-0.005, 0.03, n) + 0.02 * (X[:, H.N["leader"]] > 0)
+    r = np.random.default_rng(0); n = 3000; X = r.normal(size=(n, len(C.NAMES) + len(R.EXTRA))).astype(np.float32); X[:, H.N["minute"]] = r.integers(256, 360, n); X[:, H.N["leader"]] = r.random(n) < 0.3; res = r.normal(-0.005, 0.03, n) + 0.02 * (X[:, H.N["leader"]] > 0)
     G = [dict(day="2020-%02d-%02d" % (1 + i % 12, 1 + i % 28), X=X[i], e=5.0, out={"2R": dict(r=res[i], sold=[(1.0, 5.0, "stop", 5.0)])}) for i in range(n)]; T = {a: (k, w, m, e) for a, k, w, m, e, _ in H.table(G)}
-    every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:00 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1
+    every, lead = T["every flush candle"], T["the day's leader (most dollars traded)"]; assert every[0] == n and abs(lead[2] - 1.5) < 0.4 and lead[2] - lead[3] > 0 and T["before the open (8:16 to 9:29)"][0] + T["9:30 to 9:59"][0] == n and 0 < lead[3] < 1
 
 
 def test_a_new_ticker_keeps_the_companys_past(monkeypatch, tmp_path):

@@ -10,7 +10,7 @@ N = {x: i for i, x in enumerate(C.NAMES + R.EXTRA)}
 def rules(X):
     """[(his rule in plain words, which candles follow it)]"""
     f = lambda n: X[:, N[n]]; clock = f("minute")
-    return [("before the open (8:00 to 9:29)", clock < 330), ("9:30 to 9:59", clock >= 330), ("the day's leader (most dollars traded)", f("leader") > 0), ("something under it (VWAP or a broken old high)", f("support") > 0),
+    return [("before the open (8:16 to 9:29)", clock < 330), ("9:30 to 9:59", clock >= 330), ("the day's leader (most dollars traded)", f("leader") > 0), ("something under it (VWAP or a broken old high)", f("support") > 0),
             ("not more than 10% over VWAP", f("vs_vwap") <= 0.10), ("under 20 million shares", f("shares") < np.log10(20e6)), ("room to run: 5%+ to the next old high", f("room") >= 0.05), ("up 100%+ on the day", f("up") >= np.log(2)),
             ("$2 to $10", (f("price") >= np.log(2)) & (f("price") <= np.log(10))), ("less volume on the pullback than on the way up", f("pullback_volume") < 0.7), ("first flush of the day in that stock", f("tries") < 1), ("clean candles (small upper wicks)", f("upper5") < np.nanmedian(f("upper5"))),
             ("yesterday's gainers held up well", f("yesterday_held") > np.nanmedian(f("yesterday_held"))), ("new high of the day in the last 10 minutes", f("since_high") <= 10), ("company hasn't sold new shares in a year", f("offers365") < 1), ("no reverse split in a year", f("merged") < 0.1)]

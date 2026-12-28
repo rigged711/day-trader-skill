@@ -6,7 +6,7 @@ import lab
 from stocks import ff
 
 GRID = list(itertools.product(("any", "support"), ("all", "leader"), ("2R", "pieces")))
-OPEN_AT, NO_NEW, FLAT = 240, 360, 420                       # 8:00, 10:00, 11:00
+OPEN_AT, NO_NEW, FLAT = 256, 360, 420                       # 8:16 (until 8:15 the candles hold old off-exchange trades that are reported late, see late_reports.py), 10:00, 11:00
 UP, SHARES, LOW, HIGH = 1.3, 5e5, 1.0, 20.0                 # up 30%+, 500,000 shares since 4:00, $1 to $20
 MAX_STOP, MAX_SHARE, TRIES, NEAR = 0.10, 0.40, 3, 0.02
 SKIP = set("CHIMNQRUVW79ZP4LG")                             # sale conditions that don't make the official high and low, or are reported late

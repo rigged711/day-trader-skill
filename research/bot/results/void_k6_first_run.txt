@@ -42,3 +42,15 @@ walk-forward 2019-2024             n=  831 net $   143259 (+573.0%, +37.5%/yr) w
   2022                             n=   80 net $    10000 ( +40.0%, +40.2%/yr) win 95% avg win $   140 avg loss $  -161 PF 16.51 maxDD  -0.9% Sharpe +6.56 t +6.5
   2023                             n=  174 net $    13583 ( +54.3%, +54.9%/yr) win 77% avg win $   145 avg loss $  -146 PF 3.33 maxDD  -1.5% Sharpe +6.59 t +6.6
   2024                             n=  302 net $    31663 (+126.7%, +126.7%/yr) win 78% avg win $   177 avg loss $  -160 PF 4.05 maxDD  -2.1% Sharpe +9.54 t +9.5
+
+RANDOM ENTRIES (1000 runs): real sum of returns +191.7%, random mean -31.8%, 95th percentile -23.3%, real beats 100.0%
+
+TWO-WEEK STRETCHES: 88% of 1330 runs of 10 sessions ended in profit, typical +1.00%, worst -1.0% (after an average edge of zero it would be about half)
+
+PASS RULES
+  1. PF >= 1.10 and t >= 2.5         PF 3.90, t 14.0    PASS
+  2. profitable in 4+ of 6 years     6 of 6             PASS
+  3. 60%+ of versions profitable     7 of 8             PASS
+  4. profitable without best 5       $137954            PASS
+  5. beats 95% of random entries     100.0%             PASS
+  6. profitable at double costs      $132980            PASS

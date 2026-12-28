@@ -242,6 +242,16 @@ are the real one. If nothing passes, those years stay closed, and the best versi
   fresh 8-K or 6-K reports by the minute they became public, foreign or Chinese company, biotech, blank-check company, years public, and reverse splits in the last year. Why: a company that is ready to sell shares
   can sell them into a spike, and that is one of the main reasons spikes fade. Historical news isn't available for free, so there is no news fact. No version is added by this.
 
+**K6 passed all six rules, and it was fake. The mistake, the fix, and what is run again** (December 28, 2026, after K3 to K6 were seen)
+- The first run of K6 made +573% in the walk-forward test with a profit factor of 3.90. That is too good, so before believing it the real trades behind its fills were downloaded (`late_reports.py`).
+- 835 of the 1,069 trades of its best version were between 8:00 and 8:15. In 55 of 60 of those picked at random, nothing traded under the bid on any exchange. The low of the candle came from off-exchange trades that were made
+  earlier, at another price, and reported late: until March 2026 those systems were closed overnight, and FINRA let firms report the trades of the night until 8:15. From 8:16 on the fills were real (13 of 13 before the open, 58 of 60 after).
+- Measured on 70 stock-days: up to half of the off-exchange reports from 8:00 to 8:14 are more than 1% away from every exchange price of that minute. From 8:15 on it is about 0%.
+- So the model had learned to spot reporting errors, not trades. **The first runs of K3, K5 and K6 are void.** K4, and everything in rounds 1 and 2, only trades after 9:30 and isn't affected.
+- **Fix, for K1, K2, K3, K5 and K6: nothing is bought, stopped out or sold before 8:16.** Facts and candles before that stay as they are, because a live chart shows the same thing. Nothing else changes. K1 and K2 have not been run yet.
+- The versions stay the same 36. Because this kind of mistake can hide in candles, **a K idea that passes now also has to pass rule 7** (real fills): every trade is replayed on the trades made on exchanges only. A bid counts as hit when one of them is at
+  least 1 cent under it, a target when one is at least 1 cent over it, a stop sells at the lowest price of the second after it's hit, a time exit at the lowest price of the first second. The sell order counts from 1 second after the buy. The profit factor must still be at least 1.10.
+
 # Round 4: the model's best shorts, made as real as free data allows
 
 Written on December 28, 2026, after K3, K4 and K5 were seen (K6, K1 and K2 were still running) and before anything in this part was run.

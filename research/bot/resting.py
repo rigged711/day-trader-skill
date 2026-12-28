@@ -4,7 +4,7 @@ import numpy as np
 import flush as FL, lab
 from stocks import SMALL_STOP
 
-DEPTHS, BACKS = (1.5, 2.5), (0.5, 1.0); GRID = list(itertools.product(DEPTHS, ("any", "trend"), BACKS)); FIRST, LAST, HOLD, MIN_DEPTH, OUTS = 240, 660, 10, 0.01, 2
+DEPTHS, BACKS = (1.5, 2.5), (0.5, 1.0); GRID = list(itertools.product(DEPTHS, ("any", "trend"), BACKS)); FIRST, LAST, HOLD, MIN_DEPTH, OUTS = FL.OPEN_AT, 660, 10, 0.01, 2
 
 
 def orders(day, k, trend):

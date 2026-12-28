@@ -331,7 +331,7 @@ def facts_year(y):
             if (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(e)).days <= 400:
                 q = [x[1] for x in byd[s] if x[0] <= e][-1:] or [x[1] for x in byd[s]][:1]; sh = rep[e] * f / q[0] if q and q[0] > 0 else np.nan        # splits since then
         out[(d, s)] = chart(O + S, d, f) + (sh, merged(byd[s], d, f))
-    os.makedirs(D + "/facts", exist_ok=True); pickle.dump((out, heat), open("%s/facts/%d.pkl" % (D, y), "wb")); print("facts", y, len(out), "stock-days, shares known for", sum(np.isfinite(v[-1]) for v in out.values()), flush=True)
+    os.makedirs(D + "/facts", exist_ok=True); pickle.dump((out, heat), open("%s/facts/%d.pkl" % (D, y), "wb")); print("facts", y, len(out), "stock-days, shares known for", sum(np.isfinite(v[8]) for v in out.values()), flush=True)
 
 
 def stage_facts(years):

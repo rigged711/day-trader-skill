@@ -2,11 +2,12 @@
   python3 run_round3.py k1      the flush candle, on real trade prints
   python3 run_round3.py k2      the coach picks flush candles
   python3 run_round3.py k3      the coach buys at any minute
-  python3 run_round3.py k4      the coach shorts at any minute"""
+  python3 run_round3.py k4      the coach shorts at any minute
+  python3 run_round3.py k5      the waiting bid"""
 import json, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
-import coach as C, data_fetch as F, filings as FI, flush as FL, lab, market_calendar as cal
+import coach as C, data_fetch as F, filings as FI, flush as FL, lab, market_calendar as cal, resting as RS
 from stocks import SMALL_STOP, account
 warnings.simplefilter("ignore")
 W = {}; RUNS = 1000; MIN_T = 2.5; CPUS = int(os.environ.get("BOT_CPUS", 4)); FIRST = 2018          # first year with out-of-sample scores to compare against
@@ -130,9 +131,10 @@ def draws(wf, pool_of, exit_of, seed=1):
 
 def report(kind, R, R2, days, rand, notes=""):
     print("%s, tuning data %s to %s, %d sessions%s\n\nEVERY VERSION, %s-2024" % (kind.upper(), days[0], days[-1], len(days), notes, days[0][:4]))
-    for v in R: print(lab.line(" ".join(v), lab.metrics(lab.compound(R[v]), days)))
+    each = lambda T: "  average trade %+.2f%% of the money put in" % (100 * np.mean([t["r"] / t["w"] for t in T])) if T else ""
+    for v in R: print(lab.line(" ".join(v), lab.metrics(lab.compound(R[v]), days)) + each(R[v]))
     wf, picks = lab.walk_forward(R, days); wfd = [d for d in days if d >= "2019"]
-    print("\nWALK-FORWARD picks:", {y: " ".join(p) if p else None for y, p in picks.items()}); print(lab.line("walk-forward 2019-2024", lab.metrics(lab.compound(wf), wfd)))
+    print("\nWALK-FORWARD picks:", {y: " ".join(p) if p else None for y, p in picks.items()}); print(lab.line("walk-forward 2019-2024", lab.metrics(lab.compound(wf), wfd)) + each(wf))
     for y in lab.WF_YEARS: print(lab.line("  %d" % y, lab.metrics(lab.compound([t for t in wf if t["day"][:4] == str(y)]), [d for d in wfd if d[:4] == str(y)])))
     dbl = [t for y, p in picks.items() if p for t in R2[p] if t["day"][:4] == str(y)]; pct = float("nan")
     if wf: tot = rand(wf, picks); real = sum(t["r"] for t in wf); pct = 100 * float((tot < real).mean()); print("\nRANDOM ENTRIES (%d runs): real sum of returns %+.1f%%, random mean %+.1f%%, 95th percentile %+.1f%%, real beats %.1f%%" % (RUNS, 100 * real, 100 * tot.mean(), 100 * np.percentile(tot, 95), pct))
@@ -142,7 +144,13 @@ def report(kind, R, R2, days, rand, notes=""):
     pickle.dump(dict(R=R, wf=wf, picks=picks), open(os.path.join(lab.DATA, kind + ".pkl"), "wb"))
 
 
-def exits(T): return {(t["day"], t["s"], t["k"]): t for t in T}
+def groups(name, s, r, year):
+    """Did higher scores do better in years the model had never seen? Results after costs, as % of the money put in."""
+    k = (year >= FIRST) & np.isfinite(s) & np.isfinite(r); s, r, y = s[k], r[k], year[k]; rank = np.zeros(len(s))
+    for u in np.unique(y): m = y == u; rank[m] = s[m].argsort().argsort() / m.sum()
+    out = ["%s, scores on unseen years: rank correlation %.3f" % (name, np.corrcoef(rank, r.argsort().argsort())[0, 1])]
+    for a, b in ((0, .5), (.5, .9), (.9, .98), (.98, .995), (.995, 1.01)): m = (rank >= a) & (rank < b); out.append("  %5.1f%% to %5.1f%%  n=%7d  expected %+6.2f%%  got %+6.2f%%" % (100 * a, min(100 * b, 100), m.sum(), 100 * s[m].mean(), 100 * r[m].mean()))
+    return "\n".join(out)
 
 
 def score_by_year(X, Y, year, train, leaf):
@@ -167,7 +175,7 @@ def run_moments(kind):
         def rand(wf, picks):
             ix = {y: np.nonzero(year == y)[0] for y in lab.WF_YEARS}; U = {str(y): [(str(D["d"][n]), int(D["i"][n]), int(D["t"][n]), float(D["hf"][n])) for n in np.random.default_rng(y).choice(ix[y], min(len(ix[y]), 60000), replace=False)] for y in ix}
             by = draws(wf, U.get, lambda t: picks[int(t["day"][:4])][1]); return sum(P.map(random_moments, [(kind, d, r) for d, r in by.items()], chunksize=8))
-        report(kind, R, R2, dev, rand, ", %d moments scored" % (year >= FIRST).sum())
+        report(kind, R, R2, dev, rand, ", %d moments scored" % (year >= FIRST).sum() + "".join("\n" + groups(x, W["S"][x], D["r " + x], year) for x in C.EXITS))
     pickle.dump(dict(S=W["S"], D=W["D"]), open(os.path.join(lab.DATA, kind + "_scores.pkl"), "wb"))
 
 
@@ -188,6 +196,7 @@ def run_flush(kind):
             X = np.stack([g["X"] for g in G]); year = np.array([int(g["day"][:4]) for g in G]); dev = [d for d in days if d >= str(FIRST)]
             for x in ("2R", "pieces"):
                 sc = score_by_year(X, np.array([g["out"][x]["r"] for g in G]), year, np.ones(len(G), bool), 50)
+                notes += "\n" + groups(x, sc, np.array([g["out"][x]["r"] for g in G]), year)
                 for rule in ("profit", "top 2%"):
                     need = {y: C.bars_for(rule, sc[year == y - 1]) for y in range(FIRST, 2025)}; ok = {id(g) for g, s, y in zip(G, sc, year) if y >= FIRST and s > need[y]}; keep = lambda g: id(g) in ok; R[(rule, x)], R2[(rule, x)] = flush_trades(G, x, keep), flush_trades(G, x, keep, "2")
         def rand(wf, picks):
@@ -199,4 +208,39 @@ def run_flush(kind):
     pickle.dump(dict(G=G, slip=slip), open(os.path.join(lab.DATA, kind + "_signals.pkl"), "wb"))
 
 
-if __name__ == "__main__": (run_flush if sys.argv[1] in ("k1", "k2") else run_moments)(sys.argv[1])
+# ---- K5: bids that are already waiting when the flush comes
+def bids(d):
+    """{version: trades of the day at normal costs}, {version: at double costs}."""
+    day = load(d); end = 330 + cal.close_minute(d) - 5; h = lambda i, t: half(day, [i], [t])[0]; A, B = {}, {}
+    for v in RS.GRID: T = RS.trades(day, v, end, h); A[v] = account(T) if T else []; B[v] = account([dict(t, r=t["r2"]) for t in T]) if T else []
+    return A, B
+
+
+def waiting(a):
+    """The minutes in which a version had an order out: (day, stock, minute, half the spread)."""
+    d, v = a; day = load(d)
+    if not day.n: return []
+    L, _ = RS.orders(day, v[0], v[1]); i, t = np.nonzero(~np.isnan(L) & (day.v > 0)); k = t < 330 + cal.close_minute(d) - 6; i, t = i[k], t[k]; return [(d, int(x), int(y), float(h)) for x, y, h in zip(i, t, half(day, i, t))] if len(i) else []
+
+
+def random_bids(a):
+    d, rows = a; day = load(d); end = 330 + cal.close_minute(d) - 5; res = np.zeros(RUNS)
+    for run, i, t, hf, dist, up, w in rows: e = float(day.o[i, t]) * (1 + hf); res[run] += w * (RS.outcome(day.A[i], t, e, e * (1 - dist), e * (1 + up), end, hf, waited=False)[0] / e - 1)
+    return res
+
+
+def run_resting(kind):
+    days = sessions(); init(); R, R2 = {v: [] for v in RS.GRID}, {v: [] for v in RS.GRID}
+    with Pool(CPUS) as P:
+        for A, B in P.imap(bids, days, chunksize=8):
+            for v in RS.GRID: R[v] += A[v]; R2[v] += B[v]
+        def rand(wf, picks):
+            U = {}
+            for L in P.imap(waiting, [(d, picks[int(d[:4])]) for d in days if d >= "2019" and picks[int(d[:4])]], chunksize=16):
+                for u in L: U.setdefault(u[0][:4], []).append(u)
+            by = draws(wf, U.get, lambda t: t["up"]); return sum(P.map(random_bids, list(by.items()), chunksize=8))
+        why = lambda T: ", ".join("%s %.0f%%" % (x, 100 * np.mean([t["why"] == x for t in T])) for x in ("target", "stop", "time"))
+        report(kind, {tuple(map(str, v)): T for v, T in R.items()}, {tuple(map(str, v)): T for v, T in R2.items()}, days, lambda wf, picks: rand(wf, {y: next((v for v in RS.GRID if tuple(map(str, v)) == p), None) for y, p in picks.items()}), "\nhow the trades end: " + "; ".join("%s: %s" % (" ".join(map(str, v)), why(T)) for v, T in R.items() if T))
+
+
+if __name__ == "__main__": (run_flush if sys.argv[1] in ("k1", "k2") else run_resting if sys.argv[1] == "k5" else run_moments)(sys.argv[1])

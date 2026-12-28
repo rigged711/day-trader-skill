@@ -183,7 +183,17 @@ Grid (4): expects a profit, top 2% x 2R (flat by 11:30), no target (flat by the 
 Stop: the high of the day so far, 5% to 25% away. 3% borrow a trade. Shares to borrow may not exist in real life, so a pass here would still need that checked.
 Grid (4): expects a profit, top 2% x 2R, no target (flat by the close).
 
-20 versions, 134 with rounds 1 and 2.
+**K5. The waiting bid (long).** Added after K1 to K4 were written but before any result of this round was seen. Why it might work: K1 to K3 pay the spread to get in and again to get out, about 0.75% a trade, which is
+more than most of these moves. A flush is a crowd of stop orders that have to sell at any price, and the ones who are paid for it are the bids already waiting underneath. So wait there instead of chasing the bounce.
+- Every minute from 8:00 to 14:59, for each stock on the list with no open trade: a buy limit order for that minute only, at the last close minus a multiple of the average 1-minute range (high minus low of the last 10 candles), rounded down
+  to the cent, at least 1% under the last close. Filled only if a trade prints at least 1 cent lower than the order, and then at the order's price, never better.
+- Stop: as far under the buy as the buy was under the last close. Target: a sell limit part of the way back to the last close, filled at that price only if a trade prints 1 cent higher, and not in the minute of the buy.
+  Still open after 10 minutes: sold at the market. Stop first when a candle touches both, the minute of the buy included. After two stop-outs a stock is dropped for the day (his rule).
+- Limit fills pay no spread. Stops pay 1% slippage and half the spread, time exits half the spread. Double costs doubles both.
+- Random entries: a market buy at the open of a random minute in which that version had an order waiting, same stop, target and time limit in %, same size, half the spread to get in.
+- Grid (8): 1.5 or 2.5 ranges down x any stock or only in his uptrend (9 EMA over 20 EMA, price over VWAP) x target halfway back or all the way back.
+
+28 versions, 142 with rounds 1 and 2.
 
 **The model (K2 to K4):** gradient-boosted trees from scikit-learn, one fixed setting, no tuning: 300 trees, learning rate 0.05, at most 31 leaves, at least 200 examples a leaf (50 for K2), the average of 3 random seeds.
 It predicts the trade's result after costs, in percent of the money put in, cut off at plus or minus 50%. For each year from 2017 on it is trained on all earlier years. "Top 2%" is measured on the predictions for the year
@@ -222,4 +232,4 @@ are the real one. If nothing passes, those years stay closed, and the best versi
 - Warrants, rights and units are out (five-letter tickers ending in W, R or U, 3% of the list). They aren't shares, he never trades them, and many brokers don't offer them.
 - 17 of the 76 facts come from SEC filings and split records, added before any result: deals to sell new shares in the last 30 and 365 days, prospectuses for resale, registrations, listing warnings, late reports,
   fresh 8-K or 6-K reports by the minute they became public, foreign or Chinese company, biotech, blank-check company, years public, and reverse splits in the last year. Why: a company that is ready to sell shares
-  can sell them into a spike, and that is one of the main reasons spikes fade. Historical news isn't available for free, so there is no news fact. No version is added by this, the count stays at 20.
+  can sell them into a spike, and that is one of the main reasons spikes fade. Historical news isn't available for free, so there is no news fact. No version is added by this.

@@ -61,3 +61,8 @@ def test_two_week_stretches():
     days = ["2020-01-%02d" % d for d in range(1, 13)]; T = [dict(day=days[0], r=-0.01), dict(day=days[5], r=0.02), dict(day=days[5], r=0.01), dict(day=days[11], r=-0.05)]
     good, mid, worst, n = lab.stretches(T, days); assert n == 3 and good == pytest.approx(2 / 3) and mid == pytest.approx(0.02) and worst == pytest.approx(-0.02)      # days 1-10: +2%, 2-11: +3%, 3-12: -2%
     assert lab.stretches([], days)[3] == 0
+
+
+def test_score_groups_show_whether_the_model_knows_anything():
+    r = np.random.default_rng(0); year = np.repeat([2017, 2018, 2019], 4000); s = r.normal(0, 0.01, 12000); good = R.groups("x", s, s + r.normal(0, 0.05, 12000), year); noise = R.groups("x", s, r.normal(0, 0.05, 12000), year)
+    corr = lambda t: float(t.split("correlation ")[1].split()[0]); top = lambda t: float(t.splitlines()[-1].split("got")[1].strip(" %")); assert corr(good) > 0.15 and top(good) > 1 and abs(corr(noise)) < 0.03 and "n=   4000" in good

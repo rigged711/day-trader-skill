@@ -143,3 +143,63 @@ because the old project looked at small caps in those years. The paper test woul
 Outputs: `results/c1.txt` to `results/c5.txt`, and `results/why_small.txt`.
 
 The random-entry check was fixed in this round, for both rounds: it now draws from every stock an idea was watching, not only from those that later triggered.
+
+# Round 3: Momentum's way, as he says it
+
+Written on December 28, 2026, before any of these results. The owner asked to go back to every video and learn the method properly. All 29 videos were
+transcribed; 13 of them had only been looked at before, never listened to. The trades he shows from December 9 to 11, 2026 were matched to real
+candles. They were used to understand the rule, not to test it, so those three days are left out of any final test.
+
+**What he does that rounds 1 and 2 didn't test**
+
+| In the videos | In the old tests |
+|---|---|
+| Buys inside the flush candle, as soon as it is back over the last candle's low and the 9 EMA | Bought one to three candles later |
+| Trades 8:00 to 10:00 ET, half of it before the open | 9:30 to 10:30 |
+| Picks from the day's top gainers, many of which closed under $1 the day before | Needed a close of $1 or more |
+| Wants something under the flush: VWAP, or an old high that price has since broken | Not tested on clean data |
+| Sells in pieces on the way up | One exit |
+
+**Stocks:** not a fund, yesterday's close under $20. At the time of the signal: up 30%+ on yesterday's close, $1 to $20, and 500,000+ shares traded since 4:00.
+Delisted stocks are included.
+
+**K1. The flush candle (long).** Why it might work: a dip under the last low sets off a crowd of stop orders at once. If buyers take all of that and price comes back
+inside the same minute, the sellers are used up, and the ones who just sold may have to buy back higher.
+On 1-minute candles, 8:00 to 9:59: at the last close the 9 EMA is over the 20 EMA and price is over VWAP. This minute trades under both the last candle's low and the
+9 EMA, then back over both. Buy at that moment. Stop: 1 cent under this minute's low so far, at most 10% away. Up to 3 tries a stock. Everything is sold by 11:00.
+Grid (8): any flush candle, only with support (VWAP or a broken old swing high within 2% of the low) x every stock, only the leader (most dollars traded so far) x sell all at 2R,
+sell in pieces (half at 1R, then stop at the entry price, rest at 3R).
+
+**K2. The coach (long).** Why it might work: he says he skips most flush candles, and that knowing which ones to skip is the skill. A model can learn that from thousands of past ones.
+It scores every K1 flush candle with what the chart shows at that moment: trend, distances to VWAP, the EMAs and old highs, volume on the way up and down, wicks, the daily chart, shares outstanding,
+time, and how well yesterday's gainers held up. It learns only from years before the one it trades.
+Grid (4): buy when it expects a profit after costs, buy its top 2% x 2R, pieces.
+
+**K3. The coach, any minute (long).** The same model, but free to buy at any minute from 8:00 to 10:59, not only on a flush candle. Stop: the low of the last 5 candles, 2% to 10% away.
+This is the widest test of buying these stocks from the chart alone: if it finds nothing, no simple chart rule will.
+Grid (4): expects a profit, top 2% x 2R (flat by 11:30), no target (flat by the close).
+
+**K4. The coach, short.** Shorting big gainers is the only small-cap idea so far that made money before costs. The model picks the minute, 9:30 to 2:59.
+Stop: the high of the day so far, 5% to 25% away. 3% borrow a trade. Shares to borrow may not exist in real life, so a pass here would still need that checked.
+Grid (4): expects a profit, top 2% x 2R, no target (flat by the close).
+
+20 versions, 134 with rounds 1 and 2.
+
+**The model (K2 to K4):** gradient-boosted trees from scikit-learn, one fixed setting, no tuning: 300 trees, learning rate 0.05, at most 31 leaves, at least 200 examples a leaf (50 for K2), the average of 3 random seeds.
+It predicts the trade's result after costs, in percent of the money put in, cut off at plus or minus 50%. For each year from 2017 on it is trained on all earlier years. "Top 2%" is measured on the predictions for the year
+before. Trades from 2018 on are therefore all out of sample.
+
+**Fills and costs**
+- K1 and K2 use every real trade print of the entry minute. Buy at the highest print in the second after the signal. A stop in that minute sells at the lowest print in the second after it is hit.
+  Prints that don't count for the official high and low (odd lots, late reports) are ignored.
+- After the entry minute, 1-minute candles: stop first, stops filled worse by the average slip measured on real prints. A limit sell fills only if price trades 1 cent past it.
+- K3, K4 and random entries pay half the usual bid-ask spread on each side, measured on real quotes for a random sample of these stocks at these times before any result, plus 1% extra on stops.
+- No buying in a minute without trades (halts).
+- Double costs means twice the slip and twice the spread.
+
+**Size:** as in round 2: 0.5% risk a trade, at most 40% of the account in one stock, no margin, 2% daily loss stop.
+
+**Pass rules:** the same six, except that the t-statistic must be at least **2.5**, because this is the third round. For K2 to K4, "60% of versions profitable" counts 2018 to 2024.
+
+**Final test:** if anything passes, the version with the best Sharpe up to 2024 gets one run on small caps from January 2025 to December 24, 2026, without December 9 to 11, 2026. As in round 2, that is a weaker check, and live paper trades
+are the real one. If nothing passes, those years stay closed, and the best version may still be paper traded, labelled as unproven.

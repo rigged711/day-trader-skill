@@ -1,21 +1,30 @@
 # Report: does this bot have an edge?
 
-**Maybe a small one, and only by betting against small caps, not by buying them.** December 28, 2026.
+**Maybe a small one, mostly by betting against small caps that have shot up.** Updated December 28, 2026, after round 7.
 
-Nineteen ideas and 182 versions were tested, in six rounds. Two of them passed every test on 2016-2024, and each then got a single final run over 2025 and 2026, two years it had never seen.
-The first, buying QQQ on a breakout, made just 0.6%. The second, shorting small caps that have shot up, made **+10.4% after costs, +8.3% at the prices really paid.** Read these four things with it:
+24 ideas and 230 versions were tested, in seven rounds. Four ideas passed every test on 2016-2024. The first was buying QQQ on a breakout. In its single final run over 2025 and 2026, two years it had never seen, it made just 0.6%.
+The other three trade small caps, and each now has a paper account of its own:
 
-- **It didn't beat holding SPY, which made 29.2%.** Its worst drop was smaller, 6% against 19%.
-- **All of the profit came in 2025** (+11.0%). 2026 was flat (-0.5%, and -1.8% at the prices really paid).
-- **It needs shares to borrow.** The test charges 3% a trade for that. From 8.3% on, it loses money. Past fees and availability aren't free data, so this part
-  can't be checked here.
-- **Every way of buying these stocks lost money or failed the rules.** That includes the flush candle from the videos, the setups from Momentum's own articles, and a plan drawn the night before.
+| Paper account | 2019-2024 on $25,000, after costs | At the prices really paid | Worst drop | Final test, 2025-2026 |
+|---|---|---|---|---|
+| **Short bot 2:** shorts, and its model reads the signs from Momentum's articles | **+$23,662** (+94.6%), profit factor 1.57 | +$22,558 | -4.4% | None. Those years were used up. |
+| **Dip buyer:** buy orders waiting under the price | **+$6,035** (+24.1%), profit factor 1.61 | +$5,410 | -3.7% | None. Those years were used up. |
+| **Short bot 1:** shorts, first version | **+$18,285** (+73.1%), profit factor 1.50 | | -5.3% | +$2,590 (+10.4%), or +$2,069 at the prices really paid |
+| SPY, bought and held | +157.6% | | -33.8% | +29.2% |
 
-It now trades on paper only, by the pass and fail marks in [RULES.md](RULES.md). Its first session was December 28, 2026. It made no trade: the best score was +5.6%, and it needs +11.0%.
+Read these five things with it:
+
+- **None of them beat holding SPY.** They had much smaller drops, because only 2 to 7% of the account is in a trade.
+- **Short bot 2 and the Dip buyer haven't traded a single new day yet.** They were built after looking at the same years twice, so expect less than the table says. Short bot 1 made 9.6% a year in 2019-2024 and 5% a year in the two years it had never seen, all of it in 2025.
+- **The shorts need shares to borrow.** The test charges 3% a trade for that. At 7.6% Short bot 2 stops making money. Past fees and availability aren't free data, so this part can't be checked here.
+- **Copying Momentum's setups as fixed rules lost money, every time.** That's the flush candle from the videos, the setups from his articles, and a plan drawn the night before. What helped was handing a model the things he looks at, and letting it learn when they matter.
+- **It's work for a computer.** Orders are scored and moved every minute. None of this can be traded by hand from a phone.
+
+All three trade on paper only, by the pass and fail marks in [RULES.md](RULES.md). Short bot 1's first session was December 28, 2026. It made no trade: the best score was +5.6%, and it needs +11.0%. The two new accounts start on December 29.
 
 ## Before and after
 
-| | Old bot, its own paper record | New small-cap bot, 2019-2024 | Final test, 2025-2026 | Final test at the prices really paid |
+| | Old bot, its own paper record | Short bot 1, 2019-2024 | Its final test, 2025-2026 | The same at the prices really paid |
 |---|---|---|---|---|
 | Net profit on $25,000 | -$6,045 | +$18,285 | **+$2,590** | **+$2,069** |
 | Trades | 16 in 7 weeks | 548 | 85 | 85 |
@@ -40,7 +49,9 @@ It now trades on paper only, by the pass and fail marks in [RULES.md](RULES.md).
 | Number | Command | Output |
 |---|---|---|
 | Old bot's record | `python3 audit/record.py momentum_bot.json` | [audit_record.txt](results/audit_record.txt) |
-| 2019-2024 | `python3 run_round4.py f1`, then `real` | [f1.txt](results/f1.txt), [f1_real.txt](results/f1_real.txt) |
+| Short bot 1, 2019-2024 | `python3 run_round4.py f1`, then `real` | [f1.txt](results/f1.txt), [f1_real.txt](results/f1_real.txt) |
+| Short bot 2, 2019-2024 | `python3 run_round7.py m4`, then `real` | [m4.txt](results/m4.txt), [m4_real.txt](results/m4_real.txt) |
+| Dip buyer, 2019-2024 | `python3 run_round7.py m5`, then `late_reports.py slow m5` | [m5.txt](results/m5.txt), [m5_slow.txt](results/m5_slow.txt) |
 | Final test | `python3 replay.py --final` | [final_f1.txt](results/final_f1.txt) |
 | Its 85 trades, each with its reason | `python3 replay.py --books FOLDER` | [final_f1_trades.csv](results/final_f1_trades.csv) (whole shares, so $1 less) |
 | Its real prices, costs and fees | `python3 run_round4.py final` | [final_f1_checks.txt](results/final_f1_checks.txt) |
@@ -72,7 +83,7 @@ same trades as the full market 90 to 96% of the time ([iex_check.txt](results/ie
 
 ## 2. How each fix was tested
 
-Before the changes, 2 of the repo's 315 tests failed. Now all 563 pass: `python3 -m pytest tests`.
+Before the changes, 2 of the repo's 315 tests failed. Now all 631 pass: `python3 -m pytest tests`.
 
 | Tests | What they prove |
 |---|---|
@@ -83,10 +94,13 @@ Before the changes, 2 of the repo's 315 tests failed. Now all 563 pass: `python3
 | `test_bot_coach.py`, `test_bot_flush.py`, `test_bot_resting.py` | Rounds 3 and 4: every fact the model sees was known at that minute, fills and stops follow the rules, worked out by hand on made-up prices |
 | `test_bot_late.py`, `test_bot_round4.py` | Late trade reports never count as fills, and stocks that can't be borrowed are left out |
 | `test_bot_paper_small.py`, `test_bot_replay.py`, `test_bot_freeze.py` | The paper account makes the backtest's trades, keeps the limits, and the final test opens once |
+| `test_bot_articles.py`, `test_bot_round7.py` | Round 7: his setups and his 31 signs give the answers worked out by hand on made-up prices, and changing the future changes none of them |
+| `test_bot_accounts.py` | The three paper accounts trade the same data and keep separate books, a buy nobody filled on an exchange never counts, and Short bot 1's frozen rule hasn't changed |
 | `test_bot_dashboard.py` | The dashboard's sums add up, and no other website can press its buttons |
 
 **Are the live bots the same as the tests?** The paper account builds its own data every evening. 24 days of 2026 were rebuilt that way from fresh downloads, 18 with trades and 6 without, and **all 24 gave the test's trades** (`python3 same_trades.py live DAY ...`, [output](results/live_check.txt)). On 4 of them a few of the model's facts were slightly off, because some companies changed their ticker during the year. That changed no trade.
 It caught two bugs, both fixed before the first paper trade. The live bot knew the company behind every stock, while the test had found about 7 in 10. And it forgot stocks that vanished from the market overnight, like ORIS after June 23. Each one changed a few trades.
+The two new accounts make the test's trades of 2024 as well, 71 of 71 and 59 of 59 ([output](results/same_2024_round7.txt)). Two past days rebuilt from fresh downloads gave the same facts and signs in every cell ([output](results/newday_check_round7.txt)).
 The index bot was compared on 5,137 trades, with 0 mismatches ([parity.txt](results/parity.txt)).
 
 **Are the trades worked out right?** The rules for the short and for his flush candle were written a second time, separately and more simply, straight from the protocol. Entry, stop, exit and result were the same on all 6,834 trades of the short's 12 versions, on the 85 of the final test, and on 1,000 random flush candles
@@ -274,7 +288,38 @@ Every signal as one trade, on every stock on the list, in % of the money put in:
 
 Command: `python3 his_way.py`.
 
-## 10. Useful even if you never short: the warning signs
+## 10. Round 7: the rest of his articles
+
+All 186 articles were read to the end. They gave three more setups, and a list of things he checks before a trade. The rules were written down first, 2025 and 2026 stayed closed, and the bar was a t-statistic of 3.
+
+| Idea | 2019-2024 | Versions that made money | Verdict |
+|---|---|---|---|
+| M1. Buy after a trading pause, once the price takes back the level it reopened at | -$17,844, profit factor 0.73 | 0 of 8 | Fail: every rule |
+| M2. Buy the wick at the 9 EMA or VWAP, with his checklist | -$17,744, profit factor 0.51 | 0 of 8 | Fail: every rule |
+| M3. Short a bounce that fails at VWAP | -$7,414, profit factor 0.63 | 0 of 8 | Fail: every rule |
+| M4. Short bot 1's model, plus 31 signs he looks at | **+$23,662**, profit factor 1.57 | 12 of 12 | **Pass** |
+| M5. The waiting bids of round 3, plus the same signs | **+$6,035**, profit factor 1.61 | 12 of 12 | **Pass** |
+
+| Rule | M4, now Short bot 2 | M5, now the Dip buyer |
+|---|---|---|
+| 1. Profit factor 1.10+ and t-statistic 3.0+ | 1.57 and 5.2 | 1.61 and 3.3 |
+| 2. Profitable in 4 of 6 years | 5 of 6 (it didn't trade in 2019) | 4 of 6 |
+| 3. 60% of versions make money | 12 of 12 | 12 of 12 |
+| 4. Still profitable without the 5 best trades | +$21,404 | +$5,211 |
+| 5. Better than 95% of random entries | 100% | 100% |
+| 6. Profitable at double costs | +$17,275 | +$3,431 |
+| 7. Profit factor 1.10+ on real trades | 1.52 | 1.60 |
+
+- **His reclaim after a pause did worse than the first tick he warns about.** The spread is twice as wide after a pause, and that eats what's there.
+- **Is Short bot 2 really better than Short bot 1?** It made more in the same years (+$23,662 against +$18,285), but the gap could be luck (t-statistic 0.9). They're often in different stocks, so both keep running.
+- **The Dip buyer is the first way of buying small caps that passed here.** It's a weak pass: 3.3 is just over the bar, and about one in ten times 230 useless versions would bring at least one like it. It trades 0.7 times a week, and two years, 2020 and 2024, made most of the money.
+- **Its fills are real.** Every buy was checked against the trades made on exchanges that second. 22 of 250 were never filled, and without them it still made +$5,410. With orders that reach the market 10 seconds late it made +$4,986.
+- **What its trades look like:** a stock at about $3.40, a buy 6% under the last price, 7% of the account, sold 6 minutes later. Most come between 11 AM and 3 PM New York time.
+- **Shorts and dips don't move together** (correlation 0.03). Half the money in each would have made 55.9% with a worst drop of 2.2%. That was worked out afterwards, so it's not a test.
+
+Commands: `python3 articles.py m1` to `m3`, `python3 run_round7.py m4`, `m5`, `real` and `tape`.
+
+## 11. Useful even if you never short: the warning signs
 
 Of all small caps up 30%+ at 9:45 New York time, most end the day lower than they are right then ([2018-2024](results/warning_signs.txt), [2025-2026](results/warning_signs_final.txt)).
 
@@ -289,22 +334,22 @@ Of all small caps up 30%+ at 9:45 New York time, most end the day lower than the
 - The first two signs held up in both periods, at 9:45 and at 10:30. "Under the 9 EMA" and "15% under the day's high" did not hold up at 9:45 in 2025-2026.
 - About half of these stocks still went up another 10% first. That's what makes them so tempting to buy, and so dangerous to short.
 
-## 11. What could still go wrong
+## 12. What could still go wrong
 
-- **The edge may be gone.** 2026 was flat, and June to August lost 4%.
+- **The edge may be gone.** 2026 was flat for Short bot 1, and June to August lost 4%. The two new accounts could turn out the same.
 - **You may not get the shares.** Hot small caps are often impossible to borrow, or cost more than the 3% charged here. The two free checks catch only part of that.
 - **A squeeze can jump over the stop.** In the final test, real stops filled 1.9% worse than assumed. A trading halt can make that much worse.
-- **182 versions were tried.** With that many, some look good by luck. The rules, the raised bar and the single final test guard against it, but they can't rule it out.
+- **230 versions were tried.** With that many, some look good by luck. The rules and the raised bar guard against it, but they can't rule it out. Short bot 2 and the Dip buyer didn't even get a final test, because 2025 and 2026 were used up. For them only the paper account counts.
 - **The older project had already looked at small caps in 2025-2026**, so the final test isn't perfectly clean. The paper trades from now on are.
 - **The test data has small gaps.** It found the SEC filings of about 7 in 10 stocks, and lists a company twice for a while after a change of ticker. With every company counted once, the final test makes +10.0% instead of
   +10.4% ([final_f1_once.txt](results/final_f1_once.txt)). The gaps don't give away the future ([company_links.txt](results/company_links.txt)).
 - **It trades after the close, on paper.** The bot takes each finished day and walks through it minute by minute. Real orders can do worse.
 
-## 12. What to do
+## 13. What to do
 
 1. Don't put real money, or a funded account, behind this. Not before 100 paper trades pass, and not before a broker shows you real borrow fees.
-2. Let the paper account run by [RULES.md](RULES.md). At this pace 100 trades take about two years. That's slow, but a looser rule trades more and proves less.
-3. Don't buy these stocks by the old A+ rules, the flush candle, the setups from his articles, or any other rule tested here. Each of them lost money or failed its rules.
+2. Let the paper accounts run by [RULES.md](RULES.md). At this pace 100 trades take 2 to 3 years. That's slow, but a looser rule trades more and proves less.
+3. Don't buy these stocks by hand with the old A+ rules, the flush candle, the setups from his articles, or any other fixed rule tested here. Each of them lost money or failed its rules. The one way of buying that passed needs a computer.
 4. Leave 2025-2026 alone. It's used up as a test, for the index bot and for small caps.
 
 **Every version tested:** [VERSIONS.md](VERSIONS.md).

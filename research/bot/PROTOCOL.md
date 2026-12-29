@@ -525,3 +525,10 @@ Outputs: `results/m1.txt` to `m5.txt`. Rule 7: `m4_real.txt`, `m5_real.txt`, `m5
 **How much this proves:** both are second tries on years in which F1 and K6 were already seen, and 230 versions have been tried by now. M4's t-statistic of 5.2 is far above what luck gives with that many tries. M5's 3.3 is not: about one in ten times, 230 useless versions would bring at least one like it.
 
 **What happens now:** each gets a paper account of its own, with the version that has the best Sharpe on 2018-2024: *in units of risk, from 8:20, top 2%* for M4, and *2.5 ranges down, all the way back, top 2%* for M5. F1's account stays as it is. New days decide.
+
+**Frozen on the evening of December 28, 2026, before either had seen a new day** (`freeze.py m4`, `freeze.py m5`):
+- Short bot 2: `paper_signs.json`, config `0c2bafdc`. Dip buyer: `paper_bids.json`, config `f151980d`. Both models learned from all of 2016-2024, and the bar for a score comes from 2024, scored by a model that hadn't seen it. Freezing M4 twice gave the same model, bit for bit.
+- The Dip buyer's account goes one step further than its test: while trading, a buy counts only when the exchange tape shows somebody sold under the bid. On 2018-2024 that gives the 232 trades of rule 7 (`results/m5_tape.txt`).
+- The paper account's own code makes the test's trades of 2024: 71 of 71 and 59 of 59 (`results/same_2024_round7.txt`). Two past days built from fresh downloads gave the same facts and signs in every cell (`results/newday_check_round7.txt`).
+- Their first session is December 29, 2026. December 28 was over before the freeze, so it was only a dry run and isn't in the books. Neither would have traded: the best short scored 0.19 of the 0.39 it needs, and none of the 43 bids good enough to send was hit.
+- Nothing about them was run on 2025 or 2026. Those years are used up.

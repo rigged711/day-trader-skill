@@ -2,8 +2,16 @@
 
 Pretend money only. There is no order code and no broker login anywhere in this folder, so it can't place a real trade.
 
-**What it does:** it bets against small caps that have shot up. Of 19 ideas, two passed every test on 2016-2024. One of them, buying QQQ, then made only 0.6% on two years it had never seen. This one made **+10.4% in 2025-2026
-after costs**, with a worst drop of 6%. SPY made 29.2%, all of the profit came in 2025, and it needs shares to borrow, so it runs **on paper only**.
+**What it does:** it trades small caps that have shot up, in three pretend accounts of $25,000. Of 24 ideas, four passed every test on 2016-2024. Buying QQQ was one of them, and it made only 0.6% on the two years it had never seen. The other three run here,
+**on paper only**:
+
+| Account | What it does | Test on 2019-2024, after costs | On years it had never seen |
+|---|---|---|---|
+| **Short bot 2** (`signs`) | Bets against them. Its model also reads 31 signs from Momentum's articles. | +$23,662, profit factor 1.57 | None left. Only new days can prove it. |
+| **Dip buyer** (`bids`) | Keeps buy orders waiting under the price, and sells when it snaps back | +$6,035, profit factor 1.61 | None left. Only new days can prove it. |
+| **Short bot 1** (`small`) | Bets against them, first version | +$18,285, profit factor 1.50 | +$2,590 in 2025-2026, all of it in 2025 |
+
+None of them beat holding SPY, which made 157.6% in 2019-2024 and 29.2% in 2025-2026. And the shorts need shares to borrow.
 
 - [REPORT.md](REPORT.md): the results, what was broken, what was fixed, and what could still go wrong
 - [RULES.md](RULES.md): how the paper test passes or fails
@@ -11,21 +19,25 @@ after costs**, with a worst drop of 6%. SPY made 29.2%, all of the profit came i
 - [PROTOCOL.md](PROTOCOL.md): the test plan, written before any result
 - [dashboard/README.md](dashboard/README.md): Breakwater, the page that shows all of it
 
-## The strategy, in plain words
+## The strategies, in plain words
 
-A small company's stock doubles in a morning. The late buyers run out, the company often sells new shares into the spike, and by the afternoon most of these stocks are lower. The bot waits for the moments where that is most likely.
+A small company's stock doubles in a morning. The late buyers run out, the company often sells new shares into the spike, and by the afternoon most of these stocks are lower. **The short bots** wait for the moments where that is most likely. On the way there are sudden flushes that snap right back.
+**The Dip buyer** waits under the price for those.
 
-| | Rule |
-|---|---|
-| Stocks | Up 30% or more today, $1 to $20, 500,000+ shares traded. No funds, no warrants. |
-| When | Every five minutes from 9:30 to 10:55 New York time |
-| Which | A model scores each stock from 76 facts (trend, VWAP, EMAs, volume, daily chart, SEC filings). Only the best 2% of moments count. |
-| Trade | Short: sell borrowed shares, buy them back cheaper |
-| Stop | The high of the day, 5% to 25% away |
-| Take profit | At twice the risk |
-| Always out by | 3:55 PM (12:55 PM on half days) |
-| Size | 0.5% of the account at risk down to the stop. With slippage and the borrow fee, a stopped trade cost 0.6% on average in the final test. Usually only about 2% of the account is in a trade. |
-| Left out | Stocks that probably can't be borrowed: on Nasdaq's threshold list, or under the short-sale restriction |
+| | Short bot 2 | Dip buyer | Short bot 1 |
+|---|---|---|---|
+| Stocks | Up 30% or more today, $1 to $20, 500,000+ shares traded. No funds, no warrants. | the same | the same |
+| When (New York time) | Every five minutes from 8:20 to 10:55 | Every minute from 8:16 to 14:59 | Every five minutes from 9:30 to 10:55 |
+| Which | A model scores each stock from 107 facts. Only its best 2% of moments count. | A model scores each waiting order from 108 facts. Only its best 2% count. | A model scores each stock from 76 facts. Only its best 2% of moments count. |
+| Trade | Short: sell borrowed shares, buy them back cheaper | Buy, 2.5 average candles under the last price | Short |
+| Stop | The high of the day, 5% to 25% away | As far under the buy as the buy was under the price | The high of the day, 5% to 25% away |
+| Take profit | At twice the risk | At the price before the flush | At twice the risk |
+| Always out by | 3:55 PM (12:55 PM on half days) | 10 minutes after the buy | 3:55 PM |
+| Size | 0.5% of the account at risk down to the stop | the same | the same |
+| Left out | Stocks that probably can't be borrowed: on Nasdaq's threshold list, or under the short-sale restriction | Buys that the exchange tape doesn't show as filled | Stocks that probably can't be borrowed |
+
+The facts: trend, VWAP, EMAs, volume, the daily chart, SEC filings, and for the first two the signs from his articles, such as being turned away at VWAP, lower highs on the 5-minute chart, topping tails, trading pauses and shares that were sold but never delivered.
+Slippage and the borrow fee come on top of the 0.5%: a stopped trade of Short bot 1 cost 0.6% on average in its final test. Usually only 2 to 7% of an account is in a trade.
 
 ## Run it
 
@@ -38,18 +50,19 @@ cd research/bot
 python3 paper_small.py run                  # any time after 4:20 PM New York time
 ```
 
-It takes about a minute a day. It fetches the finished day, walks through it minute by minute, lets the rule see only what was known at that minute, and books each trade at the price it would have got. If you miss a few
+It takes about a minute a day for all three accounts. It fetches the finished day, walks through it minute by minute, lets each rule see only what was known at that minute, and books each trade at the price it would have got. If you miss a few
 days, the next run catches up. (Full-market prices are free 15 minutes late, which is why it runs after the close.)
 
 | Command | What it does |
 |---|---|
-| `python3 paper_small.py status` | The account now, and the last log lines |
+| `python3 paper_small.py status` | The accounts now, and the last log lines |
 | `python3 paper_small.py report` | Pass, fail or too early, rule by rule |
 | `python3 paper_small.py kill` | Kill switch: no new days are traded until `resume` |
+| any of these with `--account signs` | Only that account (`signs`, `bids` or `small`) |
 | `python3 dashboard/serve.py` | The dashboard, at http://127.0.0.1:8750 |
-| `python3 dashboard/share_page.py FOLDER` | A read-only copy of the account for a phone |
+| `python3 dashboard/share_page.py FOLDER` | A read-only copy of the accounts for a phone |
 
-Everything is saved in [books/small](books/small): `trades.csv` has every trade with the reason it opened and closed, `decisions.jsonl` has every day's log, including days without a trade.
+Everything is saved in [books](books), one folder for each account: `trades.csv` has every trade with the reason it opened and closed, `decisions.jsonl` has every day's log, including days without a trade.
 
 ## Safety rules (`risk.py`)
 
@@ -101,6 +114,10 @@ python3 run_round4.py f1 > results/f1.txt && python3 run_round4.py real > result
 python3 check_f1.py > results/check_f1.txt                                                                    # the short's trades, worked out a second time by separate, simpler code
 python3 run_small.py n1 > results/n1.txt && python3 night_signs.py > results/n1_signs.txt                      # round 5: a plan drawn the night before
 python3 his_way.py > results/h1.txt                                                                          # round 6: his way, from his own articles
+python3 fails.py build && python3 signs.py past 2016-2024 && for m in m1 m2 m3; do python3 articles.py $m > results/$m.txt; done      # round 7: the rest of his articles. His setups as fixed rules...
+python3 run_round7.py m4 > results/m4.txt && python3 run_round7.py real > results/m4_real.txt                 # ...and his signs, handed to the models
+python3 run_round7.py m5 > results/m5.txt && python3 late_reports.py real m5 > results/m5_real.txt && python3 run_round7.py tape > results/m5_tape.txt
+python3 same_trades.py signs && python3 same_trades.py bids                                                   # after freeze.py: the paper account's code makes the test's trades
 python3 versions.py                                                                                          # writes VERSIONS.md
 python3 -m pytest ../../tests
 ```

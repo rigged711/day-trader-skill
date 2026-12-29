@@ -1,43 +1,51 @@
 # Paper test: pass or fail
 
-These rules were set before the first paper trade, and nothing in them changes while the test runs. Changing the strategy starts a new test.
+These rules were set before the first paper trade of each account, and nothing in them changes while the test runs. Changing a strategy starts a new test.
 
-## The small-cap account
+## The three small-cap accounts
 
-**What runs:** one pretend $25,000 account that bets against small caps ([README.md](README.md)). The rule and the model were frozen on December 28, 2026 (`paper_small.json`, config `0e7cee6a`).
-Each day is traded after the close, minute by minute, on that day's real prices.
+Each has its own pretend $25,000, its own books and its own verdict ([README.md](README.md)). Each day is traded after the close, minute by minute, on that day's real prices.
 
-**How long:** at least **100 trades and at least 6 weeks**. No verdict before both. In the final test it made 85 trades in two years, so expect this to take **about two years**. A looser
-version would get to 100 sooner, but it would need three to six times as many trades to tell a real edge from luck, so it would take longer in the end ([f1_facts.txt](results/f1_facts.txt)).
+| Account | What it does | Rule and model frozen | First session |
+|---|---|---|---|
+| **Short bot 2** (`signs`) | Bets against small caps that have shot up. Its model also reads 31 signs from Momentum's articles. | Evening of December 28, 2026 (`paper_signs.json`, config `0c2bafdc`) | December 29, 2026 |
+| **Dip buyer** (`bids`) | Keeps buy orders waiting under the price of the same stocks, placed by the same kind of model. | Evening of December 28, 2026 (`paper_bids.json`, config `f151980d`) | December 29, 2026 |
+| **Short bot 1** (`small`) | The first version of the short, without the signs. | December 28, 2026 (`paper_small.json`, config `0e7cee6a`) | December 28, 2026 |
 
-**Stop at once if any of these happens**
+**How long:** at least **100 trades and at least 6 weeks** for each account. No verdict before both. At the pace of the tests that takes about **1.7 years** for Short bot 2, **3 years** for the Dip buyer and **2 years** for Short bot 1.
+Looser versions would get to 100 sooner, but they'd need more trades to tell a real edge from luck, so in the end they'd take longer ([f1_facts.txt](results/f1_facts.txt), [m4.txt](results/m4.txt), [m5.txt](results/m5.txt)).
 
-| Rule | Limit |
-|---|---|
-| Risk on one trade | Never above 0.5% of the account, measured to the stop. Slippage and the borrow fee come on top: stopped trades in the final test cost 0.6% on average, 0.7% at worst. |
-| Loss in one day | Never worse than 2.2% (the 2% stop plus slippage) |
-| Trades left open | None past 15:56 New York time, or 12:56 on half days |
-| Total loss, adding up each trade's % result | Never past -11.9% |
+**Stop an account at once if any of these happens**
+
+| Rule | Short bot 2 | Dip buyer | Short bot 1 |
+|---|---|---|---|
+| Risk on one trade, measured to the stop. Slippage and the borrow fee come on top. | Never above 0.5% of the account | the same | the same |
+| Loss in one day (the 2% stop plus slippage) | Never worse than 2.2% | the same | the same |
+| Trades left open past 15:56 New York time, or 12:56 on half days | None | None | None |
+| Total loss, adding up each trade's % result | Never past -11.9% | Never past -8.9% | Never past -11.9% |
 
 The first three would mean the bot is broken. The fourth is a worse run than 95 out of 100 tests of a bot with no edge at all.
 
 **At the end, all of these must hold**
 
-| Rule | Mark |
-|---|---|
-| Days with a data error | At most 5% |
-| Total result | Above zero |
-| Profit factor | At least 1.00 |
-| Total without the 5 best trades | At least +2.8% |
+| Rule | Short bot 2 | Dip buyer | Short bot 1 |
+|---|---|---|---|
+| Days with a data error | At most 5% | At most 5% | At most 5% |
+| Total result | Above zero | Above zero | Above zero |
+| Profit factor | At least 1.00 | At least 1.00 | At least 1.00 |
+| Total without the 5 best trades | At least +6.2% | At least +4.5% | At least +2.8% |
 
-**What a pass means:** a bot as good as this one was in 2019-2024 would pass about 90% of the time. A bot with **no edge** would still pass about 10% of the time
-([freeze_f1.txt](results/freeze_f1.txt)). So a pass is good news, not proof.
+**What a pass means:** a bot as good as it was in 2019-2024 would pass about 90% of the time. A bot with **no edge** would still pass sometimes: 3% of the time as Short bot 2, 5% as the Dip buyer, 10% as Short bot 1
+([freeze_m4.txt](results/freeze_m4.txt), [freeze_m5.txt](results/freeze_m5.txt), [freeze_f1.txt](results/freeze_f1.txt)). Three accounts are also three chances to get lucky: if none of them had an edge, at least one would still pass about 17% of the time.
+So a pass is good news, not proof.
 
-**Before any real money, whatever the result:** a broker has to show that these shares can really be borrowed, and for less than 5% a trade. In the final test it stopped making money at 8.3%.
+**Before any real money, whatever the result:**
+- **The shorts:** a broker has to show that these shares can really be borrowed, and for less than 5% a trade. Short bot 1 stopped making money at 8.3% in its final test, Short bot 2 at 7.6% in its test on 2019-2024.
+- **The Dip buyer:** it needs a broker that lets a program move its orders every minute, before the open too. Nobody can do this by hand.
 
 ```
-python3 paper_small.py run         # any time after 4:20 PM New York time; it also catches up on days you missed
-python3 paper_small.py report      # every rule above: PASS, FAIL or too early
+python3 paper_small.py run         # any time after 4:20 PM New York time, all three accounts; it also catches up on days you missed
+python3 paper_small.py report      # every rule above, account by account: PASS, FAIL or too early
 ```
 
 ## The index account (optional, for practice)

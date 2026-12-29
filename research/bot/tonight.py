@@ -3,9 +3,9 @@
   python3 tonight.py FOLDER TICKER [TICKER TICKER]     the owner's picks
   python3 tonight.py FOLDER                            an example night: the stocks the tested rule would pick, Nasdaq only, because the owner's account can't trade others
 
-FOLDER becomes the private page: index.html and night.json (the charts, every earlier plan and how it went). Put the last evening's night.json in it first, or the record starts again.
+FOLDER becomes the private page: index.html and night.json (the charts, every earlier plan and how it went, and chart/breakwater.pine, a TradingView indicator, with the evening's plans in it as one line). Put the last evening's night.json in it first, or the record starts again.
 What was read by hand in the filings goes into FOLDER/notes.json before the run and onto the cards: {"2026-12-29": {"TICKER": {"shares": 1500000, "notes": [[true, "a warning"], [false, "a fact"]], "drop": ["words of an automatic line that a note replaces"]}}}.
-A plan somebody else named for a stock goes there too, and then the page shows it instead of the night plan: "plan": {"whose": "...", "break": 5.75, "hold": 5.2, "before": 4, "targets": [7.5, 10]}.
+A plan somebody else named for a stock goes there too, and then the page shows it instead of the night plan: "plan": {"whose": "...", "break": 3.0, "hold": 2.8, "before": 2.5, "targets": [3.6, 4.0]}.
 The picks are the owner's and the candles are the exchanges': both stay in FOLDER and on the private page, never in this public repository. Read only: there is no broker login and no order code here."""
 import bisect, csv, datetime, json, os, re, shutil, sys
 import numpy as np
@@ -14,6 +14,7 @@ import data_fetch as F, filings as FI, market_calendar as cal, newday, next_day 
 HERE = os.path.dirname(os.path.abspath(__file__)); ET = F.ET; UTC = datetime.timezone.utc
 STOP, TIMES = 0.10, 1.5                                        # the version of N1 that lost the least: stop 10% under the buy line, sell at 1.5 times the risk
 MARKET = dict(Q="Nasdaq", N="the NYSE", A="NYSE American", P="NYSE Arca", Z="Cboe", V="IEX"); LATE = dict(D="it breaks a listing rule", E="its reports are late", H="it breaks a listing rule and its reports are late", Q="it is bankrupt", G="it is bankrupt and breaks a listing rule", J="it is bankrupt and its reports are late", K="it is bankrupt, breaks a listing rule and its reports are late")
+EXAMPLE = '"1/2 ABCD 3.00 2.80 3.60 4.00"'                       # the plan line in chart/breakwater.pine
 FRESH = 140                                                    # days a share count stays usable: a US company gives a new one every quarter, a foreign one often only once a year
 FROM, TO = 270, 720                                            # the chart: 8:30 to 16:00, in minutes from 4:00
 
@@ -35,16 +36,32 @@ def after(d):
         if cal.is_session(x): return x.isoformat()
 
 
+def cents(v):
+    """Rounded to the cent, half a cent up. chart/breakwater.pine does the same sum, so the page and the chart can't be a cent apart."""
+    return int(100 * v + 0.5 + 1e-6) / 100
+
+
 def lines(high):
     """The plan's four prices from the last session's high."""
-    b = round(high + 0.01, 2); return dict(buy=b, most=round(C.CHASE * b, 2), stop=round((1 - STOP) * b, 2), sell=round((1 + TIMES * STOP) * b, 2))
+    b = round(high + 0.01, 2); return dict(buy=b, most=cents(C.CHASE * b), stop=round((1 - STOP) * b, 2), sell=round((1 + TIMES * STOP) * b, 2))
 
 
 def theirs(p):
     """A plan somebody else named, in the page's terms: wait for the break, buy the dip while it holds, sell at the targets. The stop just under the hold, the most to pay and selling half at 1.5 times the risk are added here, because such plans don't name them."""
-    b, h, G = p["break"], p["hold"], p["targets"]; stop = int(100 * (h - max(0.02, 0.01 * h)) + 1e-6) / 100; half = round(b + TIMES * (b - stop), 2)
+    b, h, G = p["break"], p["hold"], p["targets"]; stop = int(100 * (h - max(0.02, 0.01 * h)) + 1e-6) / 100; half = cents(b + TIMES * (b - stop))
     if not 0 < stop < h < b < G[0] or G != sorted(G) or (p.get("before") or 0) > h: raise SystemExit("These levels are out of order: %s" % p)
-    return dict(buy=b, most=round(C.CHASE * b, 2), stop=stop, sell=G[0], goals=G, hold=h, before=p.get("before"), half=half if half < G[0] else None, whose=p["whose"])
+    return dict(buy=b, most=cents(C.CHASE * b), stop=stop, sell=G[0], goals=G, hold=h, before=p.get("before"), half=half if half < G[0] else None, whose=p["whose"])
+
+
+def pasted(day, plans):
+    """The evening's plans as the one line that chart/breakwater.pine reads: the date, then for each stock the break, the hold and up to two targets, or OVER with the buy, the stop and the sell price."""
+    one = lambda s, p: [s, p["buy"], p["hold"]] + p["goals"][:2] if p.get("whose") else [s, "OVER", p["buy"], p["stop"], p["sell"]]
+    return " ".join(["%d/%d" % (int(day[5:7]), int(day[8:]))] + [x if isinstance(x, str) else "%.2f" % x for s, p in plans for x in one(s, p)])
+
+
+def indicator(line):
+    """The TradingView script with the evening's line already in it."""
+    s = open(os.path.join(HERE, "chart", "breakwater.pine")).read(); assert s.count(EXAMPLE) == 1; return s.replace(EXAMPLE, '"%s"' % line)
 
 
 def listing(text=None):
@@ -212,7 +229,7 @@ def night(folder, picks, now=None):
         for q in x["plans"]:
             if "went" not in q and x["day"] <= d: q["went"] = (score_dip if q["plan"].get("whose") else score)(minutes([q["s"]], x["day"])[q["s"]][:720], q["plan"], cal.close_minute(x["day"]))
     N = [x for x in N if x["day"] != n] + [dict(day=n, own=own, plans=[dict(s=x["s"], plan=x["plan"]) for x in out])]
-    json.dump(dict(day=n, last=d, since=days[0], own=own, made=t0, flat=330 + cal.close_minute(n) - 10, record=record("n2" if any(x["plan"].get("whose") for x in out) else "n1"), stocks=out, nights=N), open(p, "w"), separators=(",", ":")); shutil.copy(os.path.join(HERE, "tonight.html"), os.path.join(folder, "index.html")); return out
+    line = pasted(n, [(x["s"], x["plan"]) for x in out]); json.dump(dict(line=line, pine=indicator(line), day=n, last=d, since=days[0], own=own, made=t0, flat=330 + cal.close_minute(n) - 10, record=record("n2" if any(x["plan"].get("whose") for x in out) else "n1"), stocks=out, nights=N), open(p, "w"), separators=(",", ":")); shutil.copy(os.path.join(HERE, "tonight.html"), os.path.join(folder, "index.html")); return out
 
 
 if __name__ == "__main__":

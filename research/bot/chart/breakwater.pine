@@ -1,0 +1,239 @@
+//@version=6
+// Breakwater plan: the evening page (research/bot/tonight.py) drawn on a TradingView chart.
+// Add it once. Every evening, paste the page's new line into "Tonight's plans" in its settings.
+// It draws the 9, 20 and 50 EMA, VWAP, the plan's prices and a short note. It has no alerts and can't place an order.
+//
+// NO PROVEN EDGE. Buying the dip after a break lost money in all 6 versions tested on 2016 to 2024, after costs, and buying the break itself in all 8 (N2 and N1 in research/bot/PROTOCOL.md).
+indicator("Breakwater plan", "Plan", overlay = true, max_lines_count = 20, max_labels_count = 20, max_boxes_count = 5)
+
+plans = input.text_area("1/2 ABCD 3.00 2.80 3.60 4.00", "Tonight's plans", display = display.none, tooltip = "Paste the line from the evening page. First the date. Then for each stock: the ticker, the price to break, the price to hold, the target and, if there is one, a second target. With OVER after the ticker it's the price to buy over, the stop and the price to sell. Plans like these lost money in tests on past years, so keep the risk small.")
+risk = input.float(25, "Dollars to lose if the stop is hit", minval = 1, display = display.none)
+place = input.string("Top left", "Where the note goes", options = ["Top left", "Top right", "Bottom left", "Bottom right", "Hide it"], display = display.none)
+zone = input.string("America/Chicago", "Your time zone", options = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"], display = display.none)
+
+NY = "America/New_York"
+GREEN = #3ccf91
+RED = #ff5d6c
+BLUE = #7aa7ff
+px(float x) => str.tostring(x, "0.00")
+clock(int t) => str.format_time(t, "H:mm", zone)
+at(int h, int mi) => clock(timestamp(NY, year(time, NY), month(time, NY), dayofmonth(time, NY), h, mi))
+
+// ---- the plan for this stock, read once from the text. If an old line is still in it, the newest date counts
+var float brk = na
+var float hold = na
+var float goal1 = na
+var float goal2 = na
+var bool over = false
+var int planKey = 0
+if barstate.isfirst
+    string clean = str.upper(plans)
+    clean := str.replace_all(clean, "\n", " ")
+    clean := str.replace_all(clean, ",", " ")
+    clean := str.replace_all(clean, ";", " ")
+    clean := str.replace_all(clean, "$", "")
+    string who = ""
+    int k = 0
+    bool skip = false
+    for w in str.split(clean, " ")
+        if str.length(w) > 0
+            float v = str.tonumber(w)
+            if str.contains(w, "/")
+                array<string> d = str.split(w, "/")
+                int key = int(nz(str.tonumber(array.get(d, 0)))) * 100 + int(nz(str.tonumber(array.get(d, 1))))
+                skip := planKey > 0 and (key - planKey + 1300) % 1300 >= 650
+                if not skip
+                    planKey := key
+                    who := ""
+                    brk := na
+                    hold := na
+                    goal1 := na
+                    goal2 := na
+                    over := false
+            else if skip
+                continue
+            else if w == "OVER"
+                over := over or who == str.upper(syminfo.ticker)
+            else if na(v)
+                who := w
+                k := 0
+            else if who == str.upper(syminfo.ticker)
+                k += 1
+                if k == 1
+                    brk := v
+                else if k == 2
+                    hold := v
+                else if k == 3
+                    goal1 := v
+                else if k == 4
+                    goal2 := v
+valid = planKey > 0 and brk > hold and hold > 0 and goal1 > brk
+cents(float x) => math.floor(100 * x + 0.5 + 0.000001) / 100
+most = cents(1.02 * brk)
+stop = over ? hold : math.floor(100 * (hold - math.max(0.02, 0.01 * hold)) + 0.000001) / 100
+halfAt = cents(brk + 1.5 * (brk - stop))
+half = not over and halfAt < goal1 ? halfAt : na
+shares = math.floor(risk / (brk - stop) + 0.000000001)
+
+// ---- the clock, in New York. A plan with an old date isn't drawn
+intra = timeframe.isintraday and timeframe.in_seconds() <= 900
+m = hour(time, NY) * 60 + minute(time, NY)
+today = month(time, NY) * 100 + dayofmonth(time, NY)
+before = today[1]
+newDay = na(before) or today != before
+wrap = planKey < today - 600 ? 1 : planKey > today + 600 ? -1 : 0
+planDay = timestamp(NY, year(time, NY) + wrap, math.max(int(planKey / 100), 1), math.max(planKey % 100, 1), 0, 0)
+thisDay = timestamp(NY, year(time, NY), month(time, NY), dayofmonth(time, NY), 0, 0)
+old = planKey > 0 and planDay < thisDay
+early = planKey > 0 and planDay > thisDay
+
+// ---- the four lines. VWAP starts again with every New York day, from the first trade before the open if extended hours are on
+e9 = ta.ema(close, 9)
+e20 = ta.ema(close, 20)
+e50 = ta.ema(close, 50)
+var float paid = 0.0
+var float traded = 0.0
+if newDay
+    paid := 0.0
+    traded := 0.0
+paid += hlc3 * nz(volume)
+traded += nz(volume)
+vw = traded > 0 ? paid / traded : na
+plot(e9, "9 EMA", color = #4f93ff, linewidth = 2)
+plot(e20, "20 EMA", color = #ff8f45, linewidth = 2)
+plot(e50, "50 EMA", color = #53c45e, linewidth = 2)
+plot(intra and not newDay ? vw : na, "VWAP", color = #f58ad0, linewidth = 3, style = plot.style_linebr)
+
+// ---- where the plan stands. 0 no break yet, 1 broke, 2 the entry came, 3 the half was hit, 4 the target was hit, 5 stopped, 6 opened too high, 7 back at the break after the half
+// a break and an entry count from 9:30 to 11:00. The entry is the first wick candle after the dip, or with OVER the break itself. The stop always counts first
+var int stage = 0
+var int brokeAt = na
+var int brokeBar = na
+var int entryAt = na
+var bool dipped = false
+if newDay
+    stage := 0
+    brokeAt := na
+    brokeBar := na
+    entryAt := na
+    dipped := false
+live = intra and valid and not old and not early and m >= 570 and m < 960
+tail = math.min(open, close) - low
+isWick = tail >= 2 * math.abs(close - open) and tail >= (high - low) / 2 and high - low >= 0.01 * close and low <= most and close <= most and close > hold and close > vw
+was = stage
+if live and was == 0 and m < 660 and high > brk
+    stage := over and open > most ? 6 : over ? 2 : 1
+    brokeAt := time
+    brokeBar := bar_index
+    if over
+        entryAt := time
+if live and (was == 1 or was == 2 or stage == 2) and low <= stop
+    stage := 5
+else if live and was == 1
+    if low <= brk
+        dipped := true
+    if dipped and m < 660 and barstate.isconfirmed and isWick
+        stage := 2
+        entryAt := time
+else if live and was == 2 and high >= (na(half) ? goal1 : half)
+    stage := na(half) or high >= goal1 ? 4 : 3
+else if live and was == 3
+    stage := low <= brk ? 7 : high >= goal1 ? 4 : 3
+entry = stage == 2 and was != 2
+plotshape(entry and not over, "Wick", style = shape.triangleup, location = location.belowbar, color = BLUE, size = size.small)
+
+// ---- the plan's prices on the scale, and room on the screen for the ones that matter now
+draw = barstate.islast and intra and valid and not old
+room(float y, bool now) => draw and math.abs(y / close - 1) < (now ? 0.25 : 0.06) ? y : na
+plot(draw ? brk : na, "Break", color = chart.fg_color, display = display.price_scale, editable = false)
+plot(draw ? stop : na, "Stop", color = RED, display = display.price_scale, editable = false)
+plot(draw ? half : na, "Half", color = GREEN, display = display.price_scale, editable = false)
+plot(draw ? goal1 : na, "Target", color = GREEN, display = display.price_scale, editable = false)
+plot(draw ? goal2 : na, "Target 2", color = GREEN, display = display.price_scale, editable = false)
+plot(room(brk, stage < 5), "Room for the break", color = color.new(color.gray, 100), display = display.pane, editable = false)
+plot(room(stop, stage < 3), "Room for the stop", color = color.new(color.gray, 100), display = display.pane, editable = false)
+plot(room(half, stage == 2), "Room for the half", color = color.new(color.gray, 100), display = display.pane, editable = false)
+plot(room(goal1, stage == 3), "Room for the target", color = color.new(color.gray, 100), display = display.pane, editable = false)
+
+var array<line> ln = array.new<line>()
+var array<label> lb = array.new<label>()
+var array<box> bx = array.new<box>()
+level(float y, string words, color ink, string dash) =>
+    if not na(y)
+        array.push(ln, line.new(math.max(bar_index - 1, 0), y, bar_index, y, extend = extend.both, color = ink, style = dash, width = 2))
+        array.push(lb, label.new(bar_index, y, words + " " + px(y), style = label.style_label_lower_right, color = color.new(ink, 100), textcolor = ink, size = size.normal))
+if barstate.islast
+    for x in ln
+        line.delete(x)
+    for x in lb
+        label.delete(x)
+    for x in bx
+        box.delete(x)
+    array.clear(ln)
+    array.clear(lb)
+    array.clear(bx)
+if draw
+    if not over and (stage == 1 or stage == 2) and m < 660
+        array.push(bx, box.new(brokeBar, most, math.max(bar_index, brokeBar + 1), hold, border_width = 0, bgcolor = color.new(BLUE, 84)))
+    level(goal2, "Target", GREEN, line.style_solid)
+    level(goal1, over ? "Sell" : "Target", GREEN, line.style_solid)
+    level(half, "Half", GREEN, line.style_dotted)
+    level(brk, over ? "Buy over" : "Break", chart.fg_color, line.style_dashed)
+    level(stop, "Stop", RED, line.style_solid)
+
+// ---- the note. In the top left it leaves room for TradingView's own words
+var table note = table.new(place == "Top right" ? position.top_right : place == "Bottom left" ? position.bottom_left : place == "Bottom right" ? position.bottom_right : position.top_left, 1, 3)
+if barstate.islast and place != "Hide it"
+    string date = str.tostring(int(planKey / 100)) + "/" + str.tostring(planKey % 100)
+    string wait = over ? "buy if it goes\nover " + px(brk) : "wait for a break\nover " + px(brk)
+    string words = ""
+    if not intra
+        words := "Use the 1-minute chart"
+    else if na(brk)
+        words := "No plan for " + syminfo.ticker
+    else if planKey == 0
+        words := "Start the line with the date,\nlike " + str.tostring(month(time, NY)) + "/" + str.tostring(dayofmonth(time, NY))
+    else if not valid
+        words := "Check the numbers for " + syminfo.ticker
+    else if old or (not early and m >= 960)
+        words := "The plan for " + date + " is done.\nPaste tonight's line"
+    else if early
+        words := "For " + date + ": " + wait
+    else if m < 570
+        words := "From " + at(9, 30) + ": " + wait
+    else if stage == 0
+        words := m >= 660 ? "No break by " + at(11, 0) + ".\nNo trade" : over ? "Buy if it goes\nover " + px(brk) : "Wait for a break\nover " + px(brk)
+    else if stage == 6
+        words := "It opened over " + px(most) + ".\nNo trade"
+    else if stage == 5
+        words := "It fell to the stop.\nThis plan is over"
+    else if stage == 7
+        words := "It fell back to " + px(brk) + " after the half.\nThis plan is over"
+    else if stage == 4
+        words := "It hit " + px(goal1) + ".\n" + (na(half) ? "Sell" : "Sell the rest")
+    else if m >= 930
+        words := "Sell what you have left\nby " + at(15, 50)
+    else if stage == 3
+        words := "It hit " + px(half) + ". Sell half, and move\nthe stop to the price you paid"
+    else if m >= 660
+        words := "No new buys after " + at(11, 0) + ".\nIf you're in, keep the stop"
+    else if close > most
+        words := "It broke at " + clock(brokeAt) + ". Don't chase it.\n" + (over ? "Pay " + px(most) + " at most" : "Wait for a dip to " + px(brk))
+    else if over
+        words := "It broke at " + clock(brokeAt) + ".\nPay " + px(most) + " at most"
+    else if close <= hold
+        words := "It's under " + px(hold) + ". Don't buy"
+    else if close <= vw
+        words := "It's under VWAP. Don't buy"
+    else if stage == 2
+        words := "Wick at " + clock(entryAt) + ". That's the entry.\nPay " + px(most) + " at most"
+    else if dipped
+        words := "This is the dip. Wait for a wick\nthat stays over " + px(hold)
+    else
+        words := "It broke at " + clock(brokeAt) + ". Don't buy the\njump. Wait for a dip to " + px(brk)
+    table.clear(note, 0, 0, 0, 2)
+    if place == "Top left"
+        table.cell(note, 0, 0, "", height = 17)
+    table.cell(note, 0, 1, words, text_color = color.white, bgcolor = #1b2659, text_size = size.small, text_halign = text.align_left)
+    if draw and stage < 3 and (early or m < 660)
+        table.cell(note, 0, 2, str.tostring(shares) + " shares. Stop " + px(stop) + ", lose $" + str.tostring(shares * (brk - stop), "0"), text_color = color.white, bgcolor = #1b2659, text_size = size.small, text_halign = text.align_left)

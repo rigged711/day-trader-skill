@@ -1,0 +1,14 @@
+$ node chart/check.cjs
+40 made-up mornings in 2 emulators, 0 wrong
+
+The same check on copies of the script with one mistake put in on purpose:
+pay up to 3% over the break: 40 made-up mornings in 2 emulators, 22 wrong
+a wick counts until 12:00: 40 made-up mornings in 2 emulators, 2 wrong
+the stop never counts: 40 made-up mornings in 2 emulators, 8 wrong
+after the half the stop stays at the hold: 40 made-up mornings in 2 emulators, 2 wrong
+a wick under VWAP counts: 40 made-up mornings in 2 emulators, 2 wrong
+opening too high is ignored: 40 made-up mornings in 2 emulators, 2 wrong
+an old line behind the new one counts: 40 made-up mornings in 2 emulators, 2 wrong
+
+$ pinescript-v6-validator 0.4.3 on chart/breakwater.pine
+239 lines, 0 errors or warnings

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomorrow's charts</title>
-<meta name="claude:search" content="A private evening page for a day trader. It shows up to three small-cap stock charts with 5-minute candles, moving averages and VWAP, and next to each chart the plan for the next morning: where to buy, where the stop goes, where to sell and how many shares. A person picks the dollars at risk and reads the checks for each stock. Dark navy, made for a phone. Also called a trade plan, watchlist or chart layout.">
+<meta name="claude:search" content="A private evening page for a day trader. It shows up to three small-cap stock charts with 5-minute candles, moving averages and VWAP, and next to each chart the plan for the next morning: where to buy, where the stop goes, where to sell and how many shares. Copy buttons hand over a TradingView indicator and the evening's plan line for it. A person picks the dollars at risk and reads the checks for each stock. Dark navy, made for a phone. Also called a trade plan, watchlist or chart layout.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap">
 <style>
@@ -50,6 +50,16 @@ li svg{width:18px;height:18px;margin-top:3px}
 .steps{margin:14px 0 0}
 ol{margin:0;padding:0 0 0 22px;display:grid;gap:10px}
 ol li{display:list-item}
+h3{font-size:18px;line-height:1.2;margin:24px 0 10px;font-weight:600}
+.copy{display:block;width:100%;max-width:420px;min-height:48px;margin:8px 0 0;padding:10px 14px;border:0;border-radius:12px;background:var(--foam);color:var(--deep);font:600 16px "Red Hat Text",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.copy:disabled{opacity:.45}
+.line{display:block;width:100%;margin:8px 0 0;padding:10px 12px;background:var(--raise);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:500 16px/1.5 "Red Hat Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+[hidden]{display:none}
+.key{display:block;width:16px;margin:11px 0 0;border-top:3px solid var(--ink)}
+.key.zone{height:12px;margin-top:6px;border:0;border-radius:3px;background:#7aa7ff;opacity:.6}
+.key.tri{width:0;height:0;margin:6px 0 0 1px;border:7px solid transparent;border-top:0;border-bottom:12px solid #7aa7ff}
+summary{cursor:pointer;padding:12px 0;color:var(--foam);font-weight:600}
+details{margin-top:6px}
 .news{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .none{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--navy)}
 table{border-collapse:collapse;width:100%;margin-top:12px}
@@ -67,12 +77,29 @@ th{color:var(--soft);font-size:13px}
   <h2>The same rules for all of them</h2>
   <ul id="rules"></ul>
   <h2>Put it on TradingView</h2>
+  <p>This indicator draws the same plan on your own chart, with the 9, 20 and 50 EMA and VWAP. You add it once. After that you paste one line every evening.</p>
+  <h3>The first time</h3>
   <ol>
-    <li><b>Keep your two indicators,</b> the one with the EMAs and VWAP, and Volume. The free plan allows two, so there's nothing to add.</li>
-    <li><b>Fix the lines once.</b> Tap the EMA indicator's name on the chart, open its settings, and set the EMAs to 9, 20 and 50. Check that VWAP is on. If it has a switch for its table, turn that off, because it covers your candles.</li>
-    <li><b>Draw the plan.</b> Tap the pencil, pick Long position and tap the chart. Then open its settings and type the prices from the card. <span id="draw">Entry is the buy price, then the stop, and profit is the sell price.</span> Do this for each stock.</li>
-    <li><b>Set a price alert</b> at each <span id="alert">buy</span> price. The free plan gives you three.</li>
+    <li>Copy the indicator. Tonight's line is already in it.<button type="button" class="copy" id="copypine" disabled>Copy the indicator</button></li>
+    <li>Open <a href="https://www.tradingview.com/pine/">TradingView's editor</a> in Safari and sign in. If no editor shows up, do this part on a computer: open a chart on tradingview.com and click Pine on the right side.</li>
+    <li>Clear the editor, paste, and save it with the name Plan.</li>
+    <li>In the TradingView app, take the big EMA and VWAP indicator off your chart and keep Volume, because the free plan allows two. Then open Indicators, look under your own scripts and tap Plan.</li>
   </ol>
+  <h3>Every evening</h3>
+  <ol>
+    <li>Copy tonight's line.<button type="button" class="copy" id="copyline" disabled>Copy tonight's line</button><span class="line" id="line"></span></li>
+    <li>In the app, tap Plan on the chart, open its settings and paste the line over the old one.</li>
+    <li>Set a price alert at each <span id="alert">buy</span> price. The free plan gives you three.</li>
+  </ol>
+  <textarea id="byhand" class="line" rows="6" readonly hidden aria-label="The text to copy"></textarea>
+  <h3>How to read it</h3>
+  <ul id="legend"></ul>
+  <p class="soft" style="margin-top:14px">I can't open TradingView from here, so I tested the indicator outside it. If a button has another name, or you see an error, send me a screenshot.</p>
+  <details><summary>Draw it by hand instead</summary>
+  <ol>
+    <li>Tap the name of your EMA indicator on the chart, open its settings, and set the EMAs to 9, 20 and 50. Check that VWAP is on.</li>
+    <li>Tap the pencil, pick Long position and tap the chart. Then open its settings and type the prices from the card. <span id="draw">Entry is the buy price, then the stop, and profit is the sell price.</span> Do this for each stock.</li>
+  </ol></details>
   <h2>How good is this plan?</h2>
   <p id="record"></p>
   <div id="nights"></div>
@@ -139,6 +166,12 @@ function render() {
   $('all').textContent = (k > 1 ? `If all ${k} stops are hit, you're down about $${Math.round(all)}. ` : '') + 'Trade The Pool pauses your day at $100 down' + (all >= 100 ? `, so take ${Math.max(1, Math.floor(100 / (all / k)))} at most.` : '.');
 }
 
+async function copy(b, text) {            // the frame may refuse the clipboard: then the text shows up, already selected
+  const box = $('byhand'); let ok = true; box.hidden = true;
+  try { await navigator.clipboard.writeText(text); } catch { box.value = text; box.hidden = false; box.focus(); box.setSelectionRange(0, text.length); try { ok = document.execCommand('copy'); } catch { ok = false; } if (ok) box.hidden = true; else { b.after(box); box.focus(); box.setSelectionRange(0, text.length); } }
+  const was = b.dataset.name = b.dataset.name || b.textContent; b.textContent = ok ? 'Copied' : 'Press and hold the text below, then Copy'; if (ok) setTimeout(() => { b.textContent = was; }, 2500);
+}
+
 function start(j) {
   N = j; const name = day(N.day, long);
   $('when').textContent = name + '. ' + (N.stocks.some((x) => x.plan.whose) ? esc(N.stocks.find((x) => x.plan.whose).plan.whose) + '\'s levels, with a stop and a share count from me' : N.own ? 'Your picks' : 'An example night: the biggest Nasdaq gainers that fit my tested rule. Send me your own picks to replace them') + '. Prices from ' + stamp(N.made) + '. Times are Central.';
@@ -152,6 +185,10 @@ function start(j) {
   }).join('');
   const his = N.stocks.some((x) => x.plan.whose);
   if (his) { $('draw').textContent = 'Entry is the break price, then the stop, and profit is the first target.'; $('alert').textContent = 'break'; }
+  $('line').textContent = N.line; for (const [id, text] of [['copypine', () => N.pine.replace('input.float(25,', `input.float(${risk},`)], ['copyline', () => N.line]]) { $(id).disabled = false; $(id).onclick = (e) => copy(e.currentTarget, text()); }
+  const key = (style, t) => item(`<span class="key" style="${style}"></span>`, t);
+  $('legend').innerHTML = [key('border-top-style:dashed', his ? 'White is the price to break.' : 'White is the price to buy over.'), key('border-color:var(--loss)', 'Red is the stop.'), key('border-color:var(--gain)', his ? 'Green is where to sell. The dotted one is for the first half.' : 'Green is where to sell.'),
+    ...(his ? [item('<span class="key zone"></span>', 'The blue zone shows up after the break. That\'s where you can buy the dip.'), item('<span class="key tri"></span>', 'The blue triangle marks the first wick in that zone. Don\'t trust it on its own: buying wicks lost money in my tests.')] : []), item(good, 'The note in the corner says which step you\'re at, and how many shares fit the risk you picked at the top of this page. You can change the risk in its settings.')].join('');
   $('rules').innerHTML = [...(his ? [[stop, 'No trade if it hasn\'t gone over the break price by 10:00.'], [stop, 'No trade if the dip falls under the hold price or VWAP.']] : [[stop, 'No trade if it opens over the “don\'t pay more” price.'], [stop, 'No trade if it hasn\'t passed the buy price by 10:00.']]), [warn, 'Stocks this small get halted, and the price can jump past your stop. Then you lose more than planned.'], [good, 'Put the stop in right after you\'re filled, and don\'t move it down.'], [good, `Sell everything by ${clock(N.flat)}, win or lose.`], [good, 'Trade The Pool only lets you in once 200,000 shares have traded that day.']].map(([a, t]) => item(a, t)).join('');
   const r = N.record, sum = `$${Math.abs(r.net).toLocaleString('en-US')} on $25,000`; $('record').innerHTML = his ? `<b>Plans like these lost money in my test.</b> I can't test these exact levels, because they're drawn by eye. So I tested the shape: a stock that ran 50% in a few days breaks yesterday's high, you buy the dip, and the stop goes under it. From ${r.years[0]} to ${r.years[1]} that was ${r.n} trades. It won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} ${sum}, after costs. ${r.made ? r.made + ' of' : 'All'} ${r.versions} versions ${r.made ? 'made money' : 'lost'}.` : `<b>It keeps your losses small, but it hasn't made money.</b> In my test on ${r.years[0]} to ${r.years[1]} it made ${r.n} trades, won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} ${sum}, after costs.`;
   const past = N.nights.filter((n) => n.plans.some((p) => p.went)), T = past.flatMap((n) => n.plans.filter((p) => p.went).map((p) => ({ d: n.day, ...p })));

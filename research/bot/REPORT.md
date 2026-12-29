@@ -94,7 +94,7 @@ Before the changes, 2 of the repo's 315 tests failed. Now all 631 pass: `python3
 | `test_bot_coach.py`, `test_bot_flush.py`, `test_bot_resting.py` | Rounds 3 and 4: every fact the model sees was known at that minute, fills and stops follow the rules, worked out by hand on made-up prices |
 | `test_bot_late.py`, `test_bot_round4.py` | Late trade reports never count as fills, and stocks that can't be borrowed are left out |
 | `test_bot_paper_small.py`, `test_bot_replay.py`, `test_bot_freeze.py` | The paper account makes the backtest's trades, keeps the limits, and the final test opens once |
-| `test_bot_tonight.py` | The evening page shows the night plan's own lines, the right averages and VWAP, no old share counts, and scores each plan with the test's code |
+| `test_bot_tonight.py` | The evening page shows the night plan's own lines, the right averages and VWAP, no old share counts, and scores each plan with the test's code. The TradingView script has the page's numbers on thousands of random plans, and no orders or alerts in it |
 | `test_bot_articles.py`, `test_bot_round7.py` | Round 7: his setups and his 31 signs give the answers worked out by hand on made-up prices, and changing the future changes none of them |
 | `test_bot_accounts.py` | The three paper accounts trade the same data and keep separate books, a buy nobody filled on an exchange never counts, and Short bot 1's frozen rule hasn't changed |
 | `test_bot_dashboard.py` | The dashboard's sums add up, and no other website can press its buttons |
@@ -266,7 +266,10 @@ His first targets are also rarer than they look. A plain count of 17,764 days af
 
 The evening page (`tonight.py`) draws his levels or the plan above for up to three stocks, with the stop, the number of shares, the filings, these counts and these results next to them, and writes down how each plan went.
 
-Commands: `python3 run_small.py n2`, `python3 next_day.py > results/next_day.txt`, `python3 tonight.py FOLDER TICKER TICKER TICKER`.
+The page also hands over `chart/breakwater.pine`, a TradingView indicator that draws the same plan. It's added once and then gets one new line a night. It was played through 40 made-up mornings in two open-source Pine emulators, and seven mistakes put in on purpose were all caught ([output](results/indicator_check.txt)).
+It has not run on TradingView itself, which can't be reached from here. And it draws plans that lost money in the tests above: it makes them easier to follow, not better.
+
+Commands: `python3 run_small.py n2`, `python3 next_day.py > results/next_day.txt`, `python3 tonight.py FOLDER TICKER TICKER TICKER`, `node chart/check.cjs`.
 
 ## 9. Round 6: his way, from his own articles
 

@@ -1,10 +1,10 @@
 """The evening page: its lines are the tested plan's lines, its chart is computed right, its checks say what the filings say, and an earlier plan is scored with the test's own code."""
-import datetime, json, os, sys
+import datetime, json, os, re, sys
 import numpy as np
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BOT = os.path.join(ROOT, "research", "bot"); sys.path.insert(0, BOT)
-import filings as FI, newday, next_day as ND, smallcaps as C, tonight as T  # noqa: E402
+import filings as FI, market_calendar as cal, newday, next_day as ND, smallcaps as C, tonight as T  # noqa: E402
 
 utc = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc)
 D0, D, NEXT = "2026-12-24", "2026-12-28", "2026-12-29"                      # Thursday (a half day), Monday, Tuesday
@@ -112,7 +112,7 @@ def test_the_evening_after_writes_down_how_it_went(evening, tmp_path, monkeypatc
 
 
 def test_nothing_private_and_no_order_code_in_the_page():
-    t = open(os.path.join(BOT, "tonight.html")).read() + open(os.path.join(BOT, "tonight.py")).read()
+    t = "".join(open(os.path.join(BOT, *f)).read() for f in (("tonight.html",), ("tonight.py",), ("chart", "breakwater.pine"), ("chart", "check.cjs")))
     for w in ("api.alpaca", "/v2/orders", "gmail", "APCA_API_SECRET", "UCAR", "GNLN"): assert w not in t
 
 
@@ -192,3 +192,38 @@ def test_how_far_they_got_the_day_after():
 def test_the_page_shows_somebody_elses_plan_when_there_is_one(evening, tmp_path):
     f = str(tmp_path / "page"); os.makedirs(f); json.dump({NEXT: dict(AAAA=dict(plan={"whose": "Somebody", "break": 7.5, "hold": 7.0, "targets": [9.0, 11.0]}))}, open(f + "/notes.json", "w")); T.night(f, ["AAAA"], utc(2026, 12, 29, 2, 0)); j = json.load(open(f + "/night.json")); x = j["stocks"][0]
     assert x["plan"]["goals"] == [9.0, 11.0] and x["ok"] and j["record"]["n"] == 587 and [o[0] for o in x["odds"]] == ["Break", "Half", "Target", "Target"] and x["kind"] == 50 and x["days"] == 3830 and x["odds"][0][2] > x["odds"][1][2] > x["odds"][2][2] > x["odds"][3][2] > 0 and j["nights"][0]["plans"][0]["plan"]["whose"] == "Somebody"
+
+
+# ---- the TradingView indicator. check.cjs next to it plays whole mornings through it, but needs two npm packages, so these tests read its text
+PINE = open(os.path.join(BOT, "chart", "breakwater.pine")).read()
+
+
+def test_the_evening_as_one_line_for_tradingview():
+    three = [("AAAA", T.theirs(dict(HIS, targets=[13.0, 15.0, 17.0]))), ("BBBB", T.lines(7.25)), ("CCCC", T.theirs(dict(HIS, hold=1.8, before=None, targets=[3.0], **{"break": 2.0})))]
+    line = T.pasted("2027-01-04", three); assert line == "1/4 AAAA 10.00 9.10 13.00 15.00 BBBB OVER 7.26 6.53 8.35 CCCC 2.00 1.80 3.00"      # at most two targets, and OVER for the plan that buys the break
+    s = T.indicator(line); assert s.count('"%s"' % line) == 1 and "ABCD" not in s and s.replace(line, T.EXAMPLE.strip('"')) == PINE
+
+
+def test_the_script_does_the_same_sums_as_the_page():
+    """The formulas are taken from the script's own text and run on random plans."""
+    import math, random
+    f = lambda name: re.search(r"^%s = (.+)$" % re.escape(name), PINE, re.M)[1]; py = lambda e: eval("lambda brk, hold, stop, risk: " + e.replace("math.max", "max"), dict(math=math, max=max, cents=T.cents)); body = re.search(r"^cents\(float x\) => (.+)$", PINE, re.M)[1]; same = eval("lambda x: " + body, dict(math=math))
+    assert f("stop").startswith("over ? hold : ") and f("half") == "not over and halfAt < goal1 ? halfAt : na"; most, stop, half, n = py(f("most")), py(f("stop").split(" : ", 1)[1]), py(f("halfAt")), py(f("shares")); R = random.Random(5); seen = 0
+    for _ in range(3000):
+        b = round(R.uniform(0.6, 19.9), 2); h = round(b * R.uniform(0.75, 0.99), 2); g = round(b * R.uniform(1.03, 1.8), 2)
+        if not 0 < h - max(0.02, 0.01 * h) < h < b < g: continue
+        p = T.theirs(dict(whose="x", hold=h, targets=[g], **{"break": b})); seen += p["half"] is not None; s = stop(b, h, None, 25); w = half(b, h, s, 25)
+        assert same(1.02 * b) == T.cents(1.02 * b) and (s, most(b, h, s, 25), w if w < g else None) == (p["stop"], p["most"], p["half"]) and n(b, h, s, 25) == math.floor(25 / (p["buy"] - p["stop"]) + 1e-9)
+    assert seen > 1000 and T.cents(9.145) == 9.15 and T.cents(3.335) == 3.34 and T.cents(1.005) == 1.01 and T.cents(1.014) == 1.01
+
+
+def test_the_script_only_draws_and_keeps_the_page_s_hours():
+    code = "\n".join(l for l in PINE.splitlines() if not l.startswith("//")); assert PINE.startswith("//@version=6\n") and "NO PROVEN EDGE" in PINE and "overlay = true" in code
+    plans = open(os.path.join(BOT, "chart", "check.cjs")).read(); assert {w for l in re.findall(r"'([^'\n]*\d/\d[^'\n]*)'", plans) for w in re.findall(r"\b[A-Z]{4}\b", l)} <= {"ABCD", "EFGH", "TEST", "OVER", "MINE"}      # nobody's real picks in the examples
+    for w in ("strategy", "alert", "request.", "import ", "http", "webhook"): assert w not in code
+    assert set(re.findall(r"\b[A-Z]{3,5}\b", T.EXAMPLE)) == {"ABCD"} and "m >= 570 and m < 960" in code and set(re.findall(r"\bm [<>]=? (\d+)", code)) == {"570", "660", "930", "960"} and "at(15, 50)" in code and 330 + cal.close_minute(NEXT) - 10 == 710      # 9:30 to 16:00, buys until 11:00, out by 15:50
+
+
+def test_the_page_hands_over_the_script_and_the_line(evening, tmp_path):
+    f = str(tmp_path / "page"); T.night(f, ["AAAA"], utc(2026, 12, 29, 2, 0)); j = json.load(open(f + "/night.json")); assert j["line"] == "12/29 AAAA OVER 7.26 6.53 8.35" and j["pine"] == T.indicator(j["line"])
+    t = open(f + "/index.html").read(); assert all(w in t for w in ('id="copypine"', 'id="copyline"', "navigator.clipboard.writeText", "https://www.tradingview.com/pine/")) and j["pine"].count("input.float(25,") == 1 and "replace('input.float(25,'" in t      # the risk picked on the page goes into the copied script

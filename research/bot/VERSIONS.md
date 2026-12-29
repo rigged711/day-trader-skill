@@ -1,6 +1,6 @@
 # Every version tested
 
-24 ideas, 230 versions, 76 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
+25 ideas, 236 versions, 76 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
 
 These are the tuning years, where every version was tried, so the best ones look better than they are. What counts is in [REPORT.md](REPORT.md).
 Made by `python3 versions.py` from the saved outputs.
@@ -368,3 +368,16 @@ Made by `python3 versions.py` from the saved outputs.
 | 4.0 1.0 top 1% | 53 | +$1,204 | +0.7% | 66% | 1.70 | -1.5% |
 | 4.0 1.0 top 2% | 95 | +$1,547 | +0.9% | 64% | 1.41 | -2.3% |
 | 4.0 1.0 top 4% | 172 | +$740 | +0.4% | 59% | 1.10 | -3.6% |
+
+## Round 8: the plans he names each evening, small caps, 2016-2024
+
+**N2. Break, dip, hold** (stop, exit): 6 versions, 0 made money ([output](results/n2.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| 0.05 1.5R | 849 | -$16,085 | -10.8% | 31% | 0.63 | -64.6% |
+| 0.05 half | 849 | -$16,768 | -11.6% | 31% | 0.61 | -67.1% |
+| 0.05 3R | 849 | -$15,330 | -10.0% | 24% | 0.69 | -61.3% |
+| 0.1 1.5R | 849 | -$6,285 | -3.2% | 36% | 0.85 | -27.4% |
+| 0.1 half | 849 | -$6,143 | -3.1% | 36% | 0.85 | -26.6% |
+| 0.1 3R | 849 | -$4,921 | -2.4% | 34% | 0.89 | -24.0% |

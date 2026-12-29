@@ -43,6 +43,11 @@ svg .ax{stroke:var(--navy);stroke-width:4px;stroke-linejoin:round}
 ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
 li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
 li svg{width:18px;height:18px;margin-top:3px}
+.odds{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.odds div{display:grid;grid-template-columns:96px minmax(0,1fr) 34px;gap:10px;align-items:center;height:26px;font-variant-numeric:tabular-nums}
+.odds i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--foam);min-width:2px}
+.odds b{text-align:right;font-weight:600}
+.steps{margin:14px 0 0}
 ol{margin:0;padding:0 0 0 22px;display:grid;gap:10px}
 ol li{display:list-item}
 .news{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
@@ -65,8 +70,8 @@ th{color:var(--soft);font-size:13px}
   <ol>
     <li><b>Keep your two indicators,</b> the one with the EMAs and VWAP, and Volume. The free plan allows two, so there's nothing to add.</li>
     <li><b>Fix the lines once.</b> Tap the EMA indicator's name on the chart, open its settings, and set the EMAs to 9, 20 and 50. Check that VWAP is on. If it has a switch for its table, turn that off, because it covers your candles.</li>
-    <li><b>Draw the plan.</b> Tap the pencil, pick Long position and tap the chart. Then open its settings and type the prices from the card: entry, stop and profit. Do this for each stock.</li>
-    <li><b>Set a price alert</b> at each buy price. The free plan gives you three.</li>
+    <li><b>Draw the plan.</b> Tap the pencil, pick Long position and tap the chart. Then open its settings and type the prices from the card. <span id="draw">Entry is the buy price, then the stop, and profit is the sell price.</span> Do this for each stock.</li>
+    <li><b>Set a price alert</b> at each <span id="alert">buy</span> price. The free plan gives you three.</li>
   </ol>
   <h2>How good is this plan?</h2>
   <p id="record"></p>
@@ -86,20 +91,20 @@ try { risk = [15, 25, 50].includes(+localStorage.getItem('risk')) ? +localStorag
 function draw(svg, x, read) {
   const W = svg.clientWidth, H = 330, C = x.candles, P = x.plan; if (!W || !C.length) return;
   const side = Math.max(112, Math.min(190, W * 0.31)), R = W - side, top = 8, base = H - 24, vol = 40, k0 = C[0][0], k1 = C[C.length - 1][0], step = (R - 8) / ((k1 - k0) / 5 + 1), X = (k) => 4 + ((k - k0) / 5 + 0.5) * step;
-  const lo = Math.min(P.stop, ...C.map((c) => c[3])), hi = Math.max(P.sell, ...C.map((c) => c[2])), pad = (hi - lo) * 0.04, Y = (v) => top + (hi + pad - v) / (hi - lo + 2 * pad) * (base - vol - top), most = Math.max(...C.map((c) => c[5]));
+  const his = !!P.whose, goals = his ? P.goals.filter((g) => g <= 1.2 * P.sell) : [P.sell], end = goals[goals.length - 1], lo = Math.min(P.stop, ...C.map((c) => c[3])), hi = Math.max(end, ...C.map((c) => c[2])), pad = (hi - lo) * 0.04, Y = (v) => top + (hi + pad - v) / (hi - lo + 2 * pad) * (base - vol - top), most = Math.max(...C.map((c) => c[5]));
   const raw = (hi - lo) / 4, p10 = Math.pow(10, Math.floor(Math.log10(raw))), tick = [1, 2, 2.5, 5, 10].map((m) => m * p10).find((v) => v >= raw); let g = '', ax = '';
   for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick) g += `<path d="M0 ${Y(v)}H${R}" stroke="var(--line)" stroke-width="1"/>`, ax += `<text class="ax" x="2" y="${Y(v) - 4}" fill="var(--soft)">${px(v)}</text>`;
   for (const [k, t] of [[330, '8:30'], [420, '10:00'], [540, '12:00'], [660, '2:00']]) if (k >= k0 && k <= k1) g += `<path d="M${X(k)} ${top}V${base}" stroke="var(--line)" stroke-width="1"/><text x="${X(k)}" y="${H - 6}" fill="var(--soft)" text-anchor="middle">${t}</text>`;
   g += C.map((c) => `<rect x="${X(c[0]) - step * 0.35}" y="${base - vol * c[5] / most}" width="${step * 0.7}" height="${Math.max(0.5, vol * c[5] / most)}" fill="var(--soft)" opacity=".34"/>`).join('');
-  g += `<rect x="${R}" y="${Y(P.sell)}" width="${side}" height="${Y(P.buy) - Y(P.sell)}" fill="var(--gain)" opacity=".2"/><rect x="${R}" y="${Y(P.buy)}" width="${side}" height="${Y(P.stop) - Y(P.buy)}" fill="var(--loss)" opacity=".22"/>`;
+  g += `<rect x="${R}" y="${Y(end)}" width="${side}" height="${Y(P.buy) - Y(end)}" fill="var(--gain)" opacity=".2"/><rect x="${R}" y="${Y(P.buy)}" width="${side}" height="${Y(P.stop) - Y(P.buy)}" fill="var(--loss)" opacity=".22"/>`;
   g += `<path d="M${R} ${top}V${base}" stroke="var(--foam)" stroke-width="1" opacity=".5"/>`;
   g += C.map((c) => { const u = c[4] >= c[1], q = u ? 'var(--gain)' : 'var(--loss)', a = Y(Math.max(c[1], c[4])), b = Y(Math.min(c[1], c[4])); return `<path d="M${X(c[0])} ${Y(c[2])}V${Y(c[3])}" stroke="${q}" stroke-width="1"/><rect x="${X(c[0]) - step * 0.35}" y="${a}" width="${step * 0.7}" height="${Math.max(1, b - a)}" fill="${q}"/>`; }).join('');
   const L = [[8, '50', 'var(--e50)'], [7, '20', 'var(--e20)'], [6, '9', 'var(--e9)'], [9, 'VWAP', 'var(--vw)']], last = C[C.length - 1];
   for (const [i, , q] of L) g += `<polyline points="${C.map((c) => X(c[0]).toFixed(1) + ',' + Y(c[i]).toFixed(1)).join(' ')}" fill="none" stroke="${q}" stroke-width="${i === 9 ? 2.4 : 1.7}" stroke-linejoin="round"/>`;
-  g += `<path d="M4 ${Y(P.buy)}H${W}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M${R} ${Y(P.sell)}H${W}" stroke="var(--gain)" stroke-width="2"/><path d="M${R} ${Y(P.stop)}H${W}" stroke="var(--loss)" stroke-width="2"/>`;
+  g += `<path d="M4 ${Y(P.buy)}H${W}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>${goals.map((v) => `<path d="M${R} ${Y(v)}H${W}" stroke="var(--gain)" stroke-width="2"/>`).join('')}${P.half ? `<path d="M${R} ${Y(P.half)}H${W}" stroke="var(--gain)" stroke-width="1.5" stroke-dasharray="3 3"/>` : ''}<path d="M${R} ${Y(P.stop)}H${W}" stroke="var(--loss)" stroke-width="2"/>`;
   g += ax;
   const tag = (v, w, q, dy) => `<text x="${W - 8}" y="${Y(v) + dy}" text-anchor="end" fill="${q}" style="font-weight:600;font-size:15px">${w} ${px(v)}</text>`;
-  g += tag(P.sell, 'Sell', 'var(--gain)', 18) + tag(P.buy, 'Buy', 'var(--ink)', -7) + tag(P.stop, 'Stop', 'var(--loss)', -7);
+  g += goals.map((v) => tag(v, his ? 'Target' : 'Sell', 'var(--gain)', 18)).join('') + (P.half ? tag(P.half, 'Half', 'var(--gain)', -7) : '') + tag(P.buy, his ? 'Break' : 'Buy', 'var(--ink)', -7) + tag(P.stop, 'Stop', 'var(--loss)', his ? 17 : -7);
   g += `<path class="hair" d="" stroke="var(--foam)" stroke-width="1" opacity=".7"/>`;
   svg.innerHTML = g;
   const rest = () => { read.innerHTML = L.slice().reverse().map(([, t, q]) => `<span style="color:${q}">&#9632;</span> ${t === 'VWAP' ? t : t + ' EMA'}`).join('&nbsp;&nbsp; '); svg.querySelector('.hair').setAttribute('d', ''); };
@@ -107,13 +112,26 @@ function draw(svg, x, read) {
   svg.onpointermove = show; svg.onpointerdown = show; svg.onpointerleave = rest; rest();
 }
 
-function size(P) { const n = Math.floor(risk / (P.buy - P.stop) + 1e-9), fee = 2 * Math.max(0.75, 0.005 * n); return { n, fee, lose: n * (P.buy - P.stop) + fee, win: n * (P.sell - P.buy) - fee }; }
+function size(P) {                       // fees: Trade The Pool's half a cent a share, at least 75 cents an order
+  const f = (k) => k ? Math.max(0.75, 0.005 * k) : 0, n = Math.floor(risk / (P.buy - P.stop) + 1e-9), a = P.half ? Math.ceil(n / 2) : n, up = f(n) + f(a) + f(n - a); return { n, lose: n * (P.buy - P.stop) + 2 * f(n), win: a * ((P.half || P.sell) - P.buy) + (n - a) * (P.sell - P.buy) - up };
+}
 function ticket(x) {
-  const P = x.plan, { n, fee, lose, win } = size(P);
-  return `<div class="ticket"><div><span>Buy over</span><b class="big">${px(P.buy)}</b></div><div><span>Stop</span><b class="big dn">${px(P.stop)}</b></div><div><span>Sell</span><b class="big up">${px(P.sell)}</b></div><div><span>Shares</span><b class="big">${n}</b></div></div>
-  <p class="soft">About ${'$' + Math.round(n * P.buy)} in the trade. Lose $${Math.round(lose)} or make $${Math.round(win)}, with $${fee.toFixed(2)} in fees. Don't pay more than ${px(P.most)}.</p>`;
+  const P = x.plan, { n, lose, win } = size(P);
+  return `<div class="ticket"><div><span>${P.whose ? 'Break' : 'Buy over'}</span><b class="big">${px(P.buy)}</b></div><div><span>Stop</span><b class="big dn">${px(P.stop)}</b></div><div><span>${P.half ? 'Sell half' : 'Sell'}</span><b class="big up">${px(P.half || P.sell)}</b></div><div><span>Shares</span><b class="big">${n}</b></div></div>
+  <p class="soft">About ${'$' + Math.round(n * P.buy)} in the trade. Lose $${Math.round(lose)}, or make $${Math.round(win)}${P.half ? ` if it gets to ${px(P.sell)}` : ''}, after fees.${P.whose ? '' : ` Don't pay more than ${px(P.most)}.`}</p>`;
 }
 
+function steps(P) {
+  return !P.whose ? '' : `<ol class="steps">${P.before ? `<li>First it has to hold <b>${px(P.before)}</b> and VWAP.</li>` : ''}
+  <li>Wait until it's over <b>${px(P.buy)}</b>. Don't buy that jump.</li>
+  <li>Buy the dip after it, back near ${px(P.buy)}, if it stays over <b>${px(P.hold)}</b> and VWAP and a candle leaves a wick at the bottom. Pay ${px(P.most)} at most.</li>
+  <li>Put the stop at <b>${px(P.stop)}</b>, just under the hold.</li>
+  <li>${P.half ? `Sell half at <b>${px(P.half)}</b>, which is 1.5 times your risk, and move the stop up to what you paid. Sell the rest at <b>${px(P.sell)}</b>.` : `Sell at <b>${px(P.sell)}</b>.`}${P.goals.length > 1 ? ` The next target is ${px(P.goals[1])}.` : ''}</li></ol>`;
+}
+function odds(x) {
+  const top = Math.max(...x.odds.map((o) => o[2]), 1);
+  return !x.odds.length ? '' : `<div class="odds"><p>Of 100 small caps, how many got this far the day after a jump of ${x.kind}% or more:</p>${x.odds.map(([w, v, q]) => `<div><span>${esc(w)} ${px(v)}</span><i style="width:${(100 * q / top).toFixed(1)}%"></i><b>${q < 1 ? '<1' : Math.round(q)}</b></div>`).join('')}<p class="soft" style="font-size:13px;margin:6px 0 0">Counted on ${x.days.toLocaleString('en-US')} days, 2016 to 2024.</p></div>`;
+}
 function render() {
   $('risk').innerHTML = [15, 25, 50].map((v) => `<button type="button" aria-pressed="${v === risk}" data-v="${v}">$${v}</button>`).join('');
   N.stocks.forEach((x, i) => { $('t' + i).innerHTML = ticket(x); });
@@ -123,17 +141,19 @@ function render() {
 
 function start(j) {
   N = j; const name = day(N.day, long);
-  $('when').textContent = name + '. ' + (N.own ? 'Your picks' : 'An example night: the biggest Nasdaq gainers that fit my tested rule. Send me your own picks to replace them') + '. Prices from ' + stamp(N.made) + '. Times are Central.';
+  $('when').textContent = name + '. ' + (N.stocks.some((x) => x.plan.whose) ? esc(N.stocks.find((x) => x.plan.whose).plan.whose) + '\'s levels, with a stop and a share count from me' : N.own ? 'Your picks' : 'An example night: the biggest Nasdaq gainers that fit my tested rule. Send me your own picks to replace them') + '. Prices from ' + stamp(N.made) + '. Times are Central.';
   $('cards').innerHTML = N.stocks.map((x, i) => {
     const aft = Math.abs(x.now / x.close - 1) > 0.004 ? ` After hours: ${px(x.now)}.` : '', far = x.plan.buy / x.now - 1;
     return `<article><div class="top"><h2>${esc(x.s)}</h2><span class="big">${px(x.close)}</span></div><p class="soft">${esc(x.name.replace(/\.+$/, ''))}. ${esc(x.today)}.${aft}</p>
     <div class="read" id="r${i}"></div><svg id="c${i}" role="img" aria-label="${esc(x.s)}, 5-minute candles of ${esc(day(N.last, long))}. High ${px(x.high)}, close ${px(x.close)}. The plan: buy over ${px(x.plan.buy)}, stop ${px(x.plan.stop)}, sell ${px(x.plan.sell)}."></svg>
-    <div id="t${i}"></div><p>${far > 0.1 ? `<b>It has to climb ${Math.round(100 * far)}% first.</b> ${far > 0.25 ? 'Don\'t expect a trade.' : 'If it doesn\'t get there by 10:00, there\'s no trade.'}` : far > 0 ? `<b>It's ${far < 0.01 ? 'less than 1' : Math.round(100 * far)}% under the buy price.</b>` : `<b>It's over the buy price already.</b> If it opens over ${px(x.plan.most)}, there's no trade.`}</p>${x.ok ? '' : `<p style="color:var(--warn)">Not the kind of stock I tested: ${esc(x.why.join(', '))}.</p>`}
-    <ul>${x.checks.slice().sort((a, b) => b[0] - a[0]).map((c) => item(c[0] ? warn : good, esc(c[1]))).join('')}</ul>
+    <div id="t${i}"></div><p>${x.plan.whose && far > 0 ? `<b>It has to climb ${far < 0.01 ? 'less than 1' : Math.round(100 * far)}% to break.</b> If it hasn't by 10:00, there's no trade.` : x.plan.whose ? `<b>It's over the break price already.</b> Wait for the dip.` : far > 0.1 ? `<b>It has to climb ${Math.round(100 * far)}% first.</b> ${far > 0.25 ? 'Don\'t expect a trade.' : 'If it doesn\'t get there by 10:00, there\'s no trade.'}` : far > 0 ? `<b>It's ${far < 0.01 ? 'less than 1' : Math.round(100 * far)}% under the buy price.</b>` : `<b>It's over the buy price already.</b> If it opens over ${px(x.plan.most)}, there's no trade.`}</p>${steps(x.plan)}${odds(x)}${x.ok ? '' : `<p style="color:var(--warn)">Not the kind of stock I tested: ${esc(x.why.join(', '))}.</p>`}
+    <ul style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">${x.checks.slice().sort((a, b) => b[0] - a[0]).map((c) => item(c[0] ? warn : good, esc(c[1]))).join('')}</ul>
     <p class="news">${x.news ? `<span class="soft">News, ${esc(stamp(x.news.at))}:</span> ${x.news.url ? `<a href="${esc(x.news.url)}">${esc(x.news.words)}</a>` : esc(x.news.words)}` : `<span class="soft">My news feed has no headline since ${day(N.since, short)}, and it misses some. Look for the reason yourself: Momentum leaves a stock alone when there is no real news.</span>`}</p></article>`;
   }).join('');
-  $('rules').innerHTML = [[stop, 'No trade if it opens over the “don\'t pay more” price.'], [stop, 'No trade if it hasn\'t passed the buy price by 10:00.'], [warn, 'Stocks this small get halted, and the price can jump past your stop. Then you lose more than planned.'], [good, 'Put the stop in right after you\'re filled, and don\'t move it down.'], [good, `Sell everything by ${clock(N.flat)}, win or lose.`], [good, 'Trade The Pool only lets you in once 200,000 shares have traded that day.']].map(([a, t]) => item(a, t)).join('');
-  const r = N.record; $('record').innerHTML = `<b>It keeps your losses small, but it hasn't made money.</b> In my test on ${r.years[0]} to ${r.years[1]} it made ${r.n} trades, won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} $${Math.abs(r.net).toLocaleString('en-US')} on $25,000, after costs.`;
+  const his = N.stocks.some((x) => x.plan.whose);
+  if (his) { $('draw').textContent = 'Entry is the break price, then the stop, and profit is the first target.'; $('alert').textContent = 'break'; }
+  $('rules').innerHTML = [...(his ? [[stop, 'No trade if it hasn\'t gone over the break price by 10:00.'], [stop, 'No trade if the dip falls under the hold price or VWAP.']] : [[stop, 'No trade if it opens over the “don\'t pay more” price.'], [stop, 'No trade if it hasn\'t passed the buy price by 10:00.']]), [warn, 'Stocks this small get halted, and the price can jump past your stop. Then you lose more than planned.'], [good, 'Put the stop in right after you\'re filled, and don\'t move it down.'], [good, `Sell everything by ${clock(N.flat)}, win or lose.`], [good, 'Trade The Pool only lets you in once 200,000 shares have traded that day.']].map(([a, t]) => item(a, t)).join('');
+  const r = N.record, sum = `$${Math.abs(r.net).toLocaleString('en-US')} on $25,000`; $('record').innerHTML = his ? `<b>Plans like these lost money in my test.</b> I can't test these exact levels, because they're drawn by eye. So I tested the shape: a stock that ran 50% in a few days breaks yesterday's high, you buy the dip, and the stop goes under it. From ${r.years[0]} to ${r.years[1]} that was ${r.n} trades. It won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} ${sum}, after costs. ${r.made ? r.made + ' of' : 'All'} ${r.versions} versions ${r.made ? 'made money' : 'lost'}.` : `<b>It keeps your losses small, but it hasn't made money.</b> In my test on ${r.years[0]} to ${r.years[1]} it made ${r.n} trades, won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} ${sum}, after costs.`;
   const past = N.nights.filter((n) => n.plans.some((p) => p.went)), T = past.flatMap((n) => n.plans.filter((p) => p.went).map((p) => ({ d: n.day, ...p })));
   $('nights').innerHTML = T.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Day</th><th>Stock</th><th>What happened</th><th>At $25 risk</th></tr></thead><tbody>${T.reverse().map((p) => `<tr><td>${day(p.d, short)}</td><td>${esc(p.s)}</td><td>${esc(p.went.what)}${p.went.bought ? ` (${px(p.went.bought)} to ${px(p.went.sold)})` : ''}</td><td class="num ${p.went.times > 0 ? 'up' : p.went.times < 0 ? 'dn' : ''}">${p.went.times ? (p.went.times > 0 ? '+$' : '−$') + Math.abs(p.went.times * 25).toFixed(0) : '$0'}</td></tr>`).join('')}</tbody></table></div><p class="soft" style="margin-top:8px">Before fees.</p>` : '<p class="none soft">This is the first night. Every time I update this page, I add how the earlier plans went.</p>';
   render(); N.stocks.forEach((x, i) => { const s = $('c' + i), ro = new ResizeObserver(() => draw(s, x, $('r' + i))); ro.observe(s); });

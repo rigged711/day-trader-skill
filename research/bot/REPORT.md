@@ -1,8 +1,8 @@
 # Report: does this bot have an edge?
 
-**Maybe a small one, mostly by betting against small caps that have shot up.** Updated December 28, 2026, after round 7.
+**Maybe a small one, mostly by betting against small caps that have shot up.** Updated December 28, 2026, after round 8.
 
-24 ideas and 230 versions were tested, in seven rounds. Four ideas passed every test on 2016-2024. The first was buying QQQ on a breakout. In its single final run over 2025 and 2026, two years it had never seen, it made just 0.6%.
+25 ideas and 236 versions were tested, in eight rounds. Four ideas passed every test on 2016-2024. The first was buying QQQ on a breakout. In its single final run over 2025 and 2026, two years it had never seen, it made just 0.6%.
 The other three trade small caps, and each now has a paper account of its own:
 
 | Paper account | 2019-2024 on $25,000, after costs | At the prices really paid | Worst drop | Final test, 2025-2026 |
@@ -17,7 +17,7 @@ Read these five things with it:
 - **None of them beat holding SPY.** They had much smaller drops, because only 2 to 7% of the account is in a trade.
 - **Short bot 2 and the Dip buyer haven't traded a single new day yet.** They were built after looking at the same years twice, so expect less than the table says. Short bot 1 made 9.6% a year in 2019-2024 and 5% a year in the two years it had never seen, all of it in 2025.
 - **The shorts need shares to borrow.** The test charges 3% a trade for that. At 7.6% Short bot 2 stops making money. Past fees and availability aren't free data, so this part can't be checked here.
-- **Copying Momentum's setups as fixed rules lost money, every time.** That's the flush candle from the videos, the setups from his articles, and a plan drawn the night before. What helped was handing a model the things he looks at, and letting it learn when they matter.
+- **Copying Momentum's setups as fixed rules lost money, every time.** That's the flush candle from the videos, the setups from his articles, a plan drawn the night before, and the break-and-dip plans he names each evening. What helped was handing a model the things he looks at, and letting it learn when they matter.
 - **It's work for a computer.** Orders are scored and moved every minute. None of this can be traded by hand from a phone.
 
 All three trade on paper only, by the pass and fail marks in [RULES.md](RULES.md). Short bot 1's first session was December 28, 2026. It made no trade: the best score was +5.6%, and it needs +11.0%. The two new accounts start on December 29.
@@ -259,6 +259,15 @@ None of ten signs known by the open told the better trades from the worse ones (
 
 Commands: `python3 run_small.py n1`, `python3 night_signs.py`.
 
+**Round 8: the plans he names each evening.** He gives three stocks, each with a price to break, a price to hold and one or two targets. The levels are drawn by eye, so only the shape can be tested: a stock that ran 50%+ in a few days breaks yesterday's high,
+the dip back to that line is bought while it's over VWAP, the stop is 5% or 10% under it, and it's sold at 1.5 times the risk, at 3 times, or half and half.
+**All 6 versions lost money** ([output](results/n2.txt)), and the ones with the 5% stop lost more than twice as much. In the walk-forward test, 587 trades lost $5,788 (-23.2%, profit factor 0.81, 31% won), no better than random entries. Before the spread, the versions with the 10% stop come out at about zero a trade: buying the dip is a coin flip, and the costs do the rest.
+His first targets are also rarer than they look. A plain count of 17,764 days after a 20%+ jump ([output](results/next_day.txt)): 34 of 100 small caps traded 10% over the close the next day, 11 traded 30% over it, and 2 doubled.
+
+The evening page (`tonight.py`) draws his levels or the plan above for up to three stocks, with the stop, the number of shares, the filings, these counts and these results next to them, and writes down how each plan went.
+
+Commands: `python3 run_small.py n2`, `python3 next_day.py > results/next_day.txt`, `python3 tonight.py FOLDER TICKER TICKER TICKER`.
+
 ## 9. Round 6: his way, from his own articles
 
 All 186 articles on trademomentum.org were downloaded. For this round 38 were read, most of them to the end, and the other 148 were searched for his rules and trades. (All of them were read to the end afterwards, for round 7.) They say more clearly than the videos which setups come first, that he now trades mostly after the bell, and how he gets out.
@@ -340,7 +349,7 @@ Of all small caps up 30%+ at 9:45 New York time, most end the day lower than the
 - **The edge may be gone.** 2026 was flat for Short bot 1, and June to August lost 4%. The two new accounts could turn out the same.
 - **You may not get the shares.** Hot small caps are often impossible to borrow, or cost more than the 3% charged here. The two free checks catch only part of that.
 - **A squeeze can jump over the stop.** In the final test, real stops filled 1.9% worse than assumed. A trading halt can make that much worse.
-- **230 versions were tried.** With that many, some look good by luck. The rules and the raised bar guard against it, but they can't rule it out. Short bot 2 and the Dip buyer didn't even get a final test, because 2025 and 2026 were used up. For them only the paper account counts.
+- **236 versions were tried.** With that many, some look good by luck. The rules and the raised bar guard against it, but they can't rule it out. Short bot 2 and the Dip buyer didn't even get a final test, because 2025 and 2026 were used up. For them only the paper account counts.
 - **The older project had already looked at small caps in 2025-2026**, so the final test isn't perfectly clean. The paper trades from now on are.
 - **The test data has small gaps.** It found the SEC filings of about 7 in 10 stocks, and lists a company twice for a while after a change of ticker. With every company counted once, the final test makes +10.0% instead of
   +10.4% ([final_f1_once.txt](results/final_f1_once.txt)). The gaps don't give away the future ([company_links.txt](results/company_links.txt)).

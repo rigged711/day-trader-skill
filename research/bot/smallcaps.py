@@ -111,7 +111,7 @@ def night(x, far, times, flat, c=1.0, drawn=False):
     if e > most:                                                             # it jumped over the line: the order waits at the limit
         k = first(A[k:O4 + 90, 2] <= most, k); e = most
         if k is None: return None
-    if e < MIN_PRICE: return None
+    if e < MIN_PRICE and not drawn: return None
     b = line if drawn else e; stop = b * (1 - far); goal = b * (1 + times * far); xx, px, st = ride(A, k, 1, e, stop, O4 + flat, goal, SMALL_STOP * c)
     return dict(trade(x["s"], k, 1, e, stop, xx, px, st, min(lab.RISK / far, MAX_SHARE), cost(e, c)), tg=goal / e - 1)
 
@@ -125,21 +125,21 @@ def n2(day, v, flat, c=1.0, setups=None):
     return finish(T, day, 3)
 
 
-def dip(x, far, exit_, flat, c=1.0):
-    """One stock's break and dip on one day, or None. The order to buy waits at the line from the minute after the break, and counts as filled only when a later minute trades a cent under it."""
+def dip(x, far, exit_, flat, c=1.0, near=None, goal=None):
+    """One stock's break and dip on one day, or None. The order to buy waits at the line from the minute after the break, and counts as filled only when a later minute trades a cent under it. near, goal: prices drawn the evening before, at any price a share."""
     A = x["A"]; line = x["yh"] + 0.01; end = O4 + 90
-    if np.isnan(A[O4, 3]) or line < MIN_PRICE: return None
+    if np.isnan(A[O4, 3]) or (goal is None and line < MIN_PRICE): return None
     b = first(A[O4:end, 1] >= line, O4)
     if b is None: return None
     v = np.nan_to_num(A[:end, 4]); vw = np.cumsum(np.nan_to_num(A[:end, 1:4].mean(1)) * v) / np.maximum(np.cumsum(v), 1e-9)
     k = first((A[b + 1:end, 2] <= line - 0.01) & (vw[b:end - 1] <= line), b + 1)
     if k is None: return None
-    e = min(line, A[k, 0]); stop = line * (1 - far); near, goal = line * (1 + 1.5 * far), line * (1 + 3 * far); slip = SMALL_STOP * c; w = min(lab.RISK / far, MAX_SHARE); fee = cost(e, c)
+    e = min(line, A[k, 0]); stop = line * (1 - far); near, goal = near or line * (1 + 1.5 * far), goal or line * (1 + 3 * far); slip = SMALL_STOP * c; w = min(lab.RISK / far, MAX_SHARE); fee = cost(e, c)
     if e <= stop: return dict(trade(x["s"], k, 1, e, stop, k, e * (1 - slip), True, w, fee), tg=near / e - 1)
     if exit_ != "half": g = near if exit_ == "1.5R" else goal; xx, px, st = ride(A, k, 1, e, stop, O4 + flat, g, slip); return dict(trade(x["s"], k, 1, e, stop, xx, px, st, w, fee), tg=g / e - 1)
     x1, p1, st = ride(A, k, 1, e, stop, O4 + flat, near, slip); x2, p2 = x1, p1
-    if not st and x1 < O4 + flat: x2, p2, _ = ride(A, x1, 1, e, e, O4 + flat, goal, slip)       # half is sold, and the stop on the rest goes up to the price paid
-    return dict(trade(x["s"], k, 1, e, stop, x2, (p1 + p2) / 2, st, w, fee), tg=near / e - 1)
+    if not st and x1 < O4 + flat: x2, p2, _ = ride(A, x1, 1, e, e, O4 + flat, goal, slip)       # half is sold, and the stop on the rest goes up to the price paid (a minute that trades at both counts as stopped)
+    return dict(trade(x["s"], k, 1, e, stop, x2, (p1 + p2) / 2, st, w, fee), tg=near / e - 1, parts=(p1, p2))
 
 
 FN = dict(c1=c1, c2=c2, c3=c3, c4=c4, n1=n1, n2=n2)

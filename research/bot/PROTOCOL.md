@@ -546,3 +546,6 @@ The owner follows these plans. The levels are drawn by eye, so they can't be tes
 - **Grid (6):** stop 5%, 10% x exit 1.5R, half, 3R. No version waits for his wick, because M2 already tested that.
 
 Costs, size and pass rules are round 5's, with a t-statistic of at least **3.0**. 236 versions in all eight rounds. 2025-2026 stays closed. Next to it, a plain count for the owner's page: how far small caps got the day after a 20%+ or 50%+ jump, 2016-2024 (`results/next_day.txt`).
+
+**Result (December 28, 2026, 10:12 PM Central).** N2 fails all six rules ([output](results/n2.txt)). All 6 versions lose, from -19.7% (10% stop, all at 3 times the risk) to -67.1% (5% stop, half and half). Walk-forward 2019-2024: 587 trades, -$5,788, profit factor 0.81, 31% won, better than 40% of random entries.
+The tighter stop is the bigger loser at every exit, by a factor of 2.6 to 3.1. Before the spread, a trade makes -0.03% to +0.15% (+/- 0.3 to 0.4%) with the 10% stop and -0.46% to -0.66% (+/- 0.2%) with the 5% stop. One reading of the rules was settled in the code before the run: when one minute trades at the half target and at the price paid, the rest counts as stopped.

@@ -77,7 +77,7 @@ class NoPeeking(unittest.TestCase):
             m = O4 + 390; start = rng.uniform(4, 12); p = start * np.exp(np.cumsum(rng.normal(0, 0.012, m))); o = np.concatenate([[start], p[:-1]]); w = np.abs(rng.normal(0, 0.004, (2, m)))
             A = np.stack([o, np.maximum(o, p) * (1 + w[0]), np.minimum(o, p) * (1 - w[1]), p, np.full(m, 3e4)], 1)
             for kind, fn in C.FN.items():
-                pc = dict(c1=0.7, c2=1, c3=1.45, c4=0.97, n1=1)[kind] * A[O4, 0]; x = dict(s="A", pc=pc, yh=A[O4, 0] * 1.01, up=1.5, run=2.5, A=A)
+                pc = dict(c1=0.7, c2=1, c3=1.45, c4=0.97, n1=1, n2=1)[kind] * A[O4, 0]; x = dict(s="A", pc=pc, yh=A[O4, 0] * 1.01, up=1.5, run=2.5, A=A)
                 for v in C.GRID[kind]:
                     for t in fn([x], v, FLAT):
                         B = A.copy(); k = t["k"]; f = rng.uniform(0.7, 1.4); B[k + 1:, :4] *= f; B[k, 3] *= f       # everything after the entry minute, and its close

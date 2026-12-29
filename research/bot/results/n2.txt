@@ -1,0 +1,28 @@
+N2, tuning data 2016-01-04 to 2024-12-31, 2264 sessions, 10096 stock-days
+
+EVERY VERSION, 2016-2024
+0.05 1.5R                          n=  849 net $   -16085 ( -64.3%, -10.8%/yr) win 31% avg win $   107 avg loss $   -74 PF 0.63 maxDD -64.6% Sharpe -2.04 t -6.1
+0.05 half                          n=  849 net $   -16768 ( -67.1%, -11.6%/yr) win 31% avg win $   100 avg loss $   -72 PF 0.61 maxDD -67.1% Sharpe -2.11 t -6.3
+0.05 3R                            n=  849 net $   -15330 ( -61.3%, -10.0%/yr) win 24% avg win $   168 avg loss $   -77 PF 0.69 maxDD -61.3% Sharpe -1.44 t -4.3
+0.1 1.5R                           n=  849 net $    -6285 ( -25.1%,  -3.2%/yr) win 36% avg win $   112 avg loss $   -75 PF 0.85 maxDD -27.4% Sharpe -0.66 t -2.0
+0.1 half                           n=  849 net $    -6143 ( -24.6%,  -3.1%/yr) win 36% avg win $   114 avg loss $   -76 PF 0.85 maxDD -26.6% Sharpe -0.61 t -1.8
+0.1 3R                             n=  849 net $    -4921 ( -19.7%,  -2.4%/yr) win 34% avg win $   140 avg loss $   -80 PF 0.89 maxDD -24.0% Sharpe -0.40 t -1.2
+
+WALK-FORWARD picks: {2019: '0.1 3R', 2020: '0.1 3R', 2021: '0.1 3R', 2022: '0.1 3R', 2023: '0.1 3R', 2024: '0.1 3R'}
+walk-forward 2019-2024             n=  587 net $    -5788 ( -23.2%,  -4.3%/yr) win 31% avg win $   134 avg loss $   -74 PF 0.81 maxDD -23.3% Sharpe -0.74 t -1.8
+  2019                             n=   92 net $    -3489 ( -14.0%, -14.0%/yr) win 25% avg win $    76 avg loss $   -76 PF 0.33 maxDD -14.0% Sharpe -3.67 t -3.7
+  2020                             n=   77 net $      213 (  +0.9%,  +0.8%/yr) win 38% avg win $   156 avg loss $   -90 PF 1.05 maxDD  -4.4% Sharpe +0.19 t +0.2
+  2021                             n=  107 net $     1232 (  +4.9%,  +4.9%/yr) win 31% avg win $   239 avg loss $   -90 PF 1.18 maxDD  -3.4% Sharpe +0.72 t +0.7
+  2022                             n=  115 net $     -636 (  -2.5%,  -2.6%/yr) win 34% avg win $   133 avg loss $   -76 PF 0.89 maxDD  -7.0% Sharpe -0.40 t -0.4
+  2023                             n=  105 net $    -1469 (  -5.9%,  -5.9%/yr) win 33% avg win $   134 avg loss $   -88 PF 0.76 maxDD -10.3% Sharpe -0.97 t -1.0
+  2024                             n=   91 net $    -1998 (  -8.0%,  -8.0%/yr) win 24% avg win $   162 avg loss $   -81 PF 0.64 maxDD  -8.4% Sharpe -1.51 t -1.5
+
+RANDOM ENTRIES (1000 runs): real sum of returns -25.4%, random mean -22.7%, 95th percentile -4.6%, real beats 39.8%
+
+PASS RULES
+  1. PF >= 1.10 and t >= 3.0         PF 0.81, t -1.8    FAIL
+  2. profitable in 4+ of 6 years     2 of 6             FAIL
+  3. 60%+ of versions profitable     0 of 6             FAIL
+  4. profitable without best 5       $-7370             FAIL
+  5. beats 95% of random entries     39.8%              FAIL
+  6. profitable at double costs      $-10828            FAIL

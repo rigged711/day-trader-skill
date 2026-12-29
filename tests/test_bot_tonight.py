@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BOT = os.path.join(ROOT, "research", "bot"); sys.path.insert(0, BOT)
-import filings as FI, newday, smallcaps as C, tonight as T  # noqa: E402
+import filings as FI, newday, next_day as ND, smallcaps as C, tonight as T  # noqa: E402
 
 utc = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc)
 D0, D, NEXT = "2026-12-24", "2026-12-28", "2026-12-29"                      # Thursday (a half day), Monday, Tuesday
@@ -85,7 +85,8 @@ def test_the_checks_say_what_was_filed():
 
 
 def test_the_record_comes_from_the_results_file():
-    r = T.record(); assert r == dict(years=[2019, 2024], n=347, net=-2391, ret=-9.6, won=41)
+    assert T.record() == dict(years=[2019, 2024], n=347, net=-2391, ret=-9.6, won=41, versions=8, made=0)
+    assert T.record("n2") == dict(years=[2019, 2024], n=587, net=-5788, ret=-23.2, won=31, versions=6, made=0)
 
 
 @pytest.fixture
@@ -136,3 +137,58 @@ def test_a_headline_about_many_stocks_is_not_its_news(monkeypatch):
     x = lambda n, u="https://a.b/c": dict(headline="H%d" % n, created_at="2026-12-24T22:01:06Z", url=u, symbols=["S"] * n); seen = []; monkeypatch.setattr(T.F, "get", lambda p, **k: (seen.append(k["start"]), dict(news=[x(9), x(2), x(1)]))[1])
     assert T.news("AAAA", "2026-12-23") == dict(words="H2", at=1798149666, url="https://a.b/c") and seen == ["2026-12-23T05:00:00Z"]
     monkeypatch.setattr(T.F, "get", lambda p, **k: dict(news=[x(1, "javascript:alert(1)")])); assert T.news("AAAA", "2026-12-23")["url"] == ""; monkeypatch.setattr(T.F, "get", lambda p, **k: dict(news=None)); assert T.news("AAAA", "2026-12-23") is None
+
+
+HIS = {"whose": "Somebody", "break": 10.0, "hold": 9.1, "before": 8.0, "targets": [13.0, 15.0]}
+
+
+def test_levels_somebody_else_named_get_a_stop_and_a_half():
+    P = T.theirs(HIS); assert P == dict(buy=10.0, most=10.2, stop=9.0, sell=13.0, goals=[13.0, 15.0], hold=9.1, before=8.0, half=11.5, whose="Somebody")
+    assert T.theirs(dict(HIS, hold=1.8, before=None, targets=[3.0], **{"break": 2.0}))["stop"] == 1.78 and T.theirs(dict(HIS, targets=[11.0]))["half"] is None       # a target closer than 1.5 times the risk: sell it all there
+    for bad in (dict(hold=10.5), dict(targets=[9.5]), dict(targets=[15.0, 13.0]), dict(before=9.5)):
+        with pytest.raises(SystemExit): T.theirs(dict(HIS, **bad))
+
+
+def test_the_break_and_dip_worked_out_by_hand():
+    """Yesterday's high 9.99, so the line is 10.00. It breaks at 9:35, comes back to the line at 9:40 and then goes up or down."""
+    def day(*after, over=9.0):
+        A = np.full((720, 5), np.nan); A[:330] = [over] * 4 + [100]; A[330:335] = [9.5, 9.6, 9.4, 9.5, 1000]; A[335] = [9.6, 10.2, 9.6, 10.1, 1000]; A[336:340] = [10.1, 10.2, 10.05, 10.1, 1000]; A[340] = [10.05, 10.05, 9.9, 9.95, 1000]
+        for i in range(341, 720): A[i] = list(after[min(i - 341, len(after) - 1)]) + [1000]
+        return dict(s="A", yh=9.99, A=A)
+    q = lambda x, far=0.10, how="half", **k: C.dip(x, far, how, 380, **k); up = day((10, 10.1, 9.95, 10), (10.1, 11.6, 10.1, 11.5), (11.5, 13.2, 11.4, 13)); r = lambda t: (t["k"], t["x"], round(t["e"], 2), round(t["px"], 4), t["stopped"])
+    assert r(q(up)) == (340, 343, 10.0, 12.25, False) and r(q(up, how="1.5R")) == (340, 342, 10.0, 11.5, False) and r(q(up, how="3R")) == (340, 343, 10.0, 13.0, False)
+    assert r(q(day((10, 10.1, 9.95, 10), (9.5, 9.5, 8.9, 9.0)))) == (340, 342, 10.0, 8.91, True)                                                # the stop at 9.00, 1% worse
+    assert r(q(day((10.1, 11.6, 10.1, 11.5), (11, 11, 9.9, 9.95)))) == (340, 342, 10.0, 10.7, False)                                              # half at 11.50, the rest at the price paid, 1% worse
+    assert r(q(day((10, 11.6, 10, 11.5)))) == (340, 341, 10.0, 10.7, False)                                                                      # both in one minute: the rest counts as stopped
+    assert q(day((10, 10, 10, 10), over=12.0)) is None                                                                                            # the line is under VWAP, so nobody buys
+    x = day((10, 10, 10, 10)); x["A"][340:] = [10.1, 10.2, 10.0, 10.1, 1000]; assert q(x) is None                                                # it touched the line, but nothing traded under it
+    x = day((10, 10, 10, 10)); x["A"][335:] = [9.6, 9.99, 9.5, 9.6, 1000]; assert q(x) is None                                                   # it never broke
+    x = day((8.5, 8.6, 8.4, 8.5)); x["A"][340] = [8.8, 8.9, 8.7, 8.8, 1000]; assert r(q(x)) == (340, 340, 8.8, round(8.8 * 0.99, 4), True)     # it fell through the line and the stop at once: out at the price paid, 1% worse
+    x = dict(s="A", yh=1.5, A=day((1, 1, 1, 1))["A"] / 6.5); assert q(x) is None and q(x, near=1.8, goal=2.0) is not None                        # under $2 the test never traded, a drawn plan is scored anyway
+
+
+def test_a_break_and_dip_plan_is_scored_with_its_own_prices():
+    P = T.theirs(HIS); mk = lambda *after: np.array([[9.0, 9.0, 9.0, 9.0, 100]] * 330 + [[9.5, 9.6, 9.4, 9.5, 1000]] * 5 + [[9.6, 10.2, 9.6, 10.1, 1000], [10.1, 10.2, 10.05, 10.1, 1000], [10.05, 10.05, 9.9, 9.95, 1000]] + [list(after[min(i, len(after) - 1)]) + [1000] for i in range(382)])
+    w = lambda *a: T.score_dip(mk(*a), P); up = (10, 11.6, 10.02, 11.5)
+    assert w((10, 10.1, 9.95, 10), up, (11.5, 13.2, 11.4, 13)) == dict(what="hit the target", bought=10.01, sold=12.25, times=2.22) and w((10, 10.1, 9.95, 10), (9.5, 9.5, 8.9, 9.0)) == dict(what="stopped", bought=10.01, sold=9.0, times=-1.0)
+    assert w((10, 10.1, 9.95, 10), up, (11, 11, 9.9, 9.95))["what"] == "half sold, the rest at the buy price" and w((10, 10.4, 9.95, 10.3))["what"] == "out at the end"
+    A = mk((10, 10, 10, 10)); A[335:, :4] = [9.6, 9.9, 9.5, 9.6]; assert T.score_dip(A, P) == dict(what="no break", times=0.0); A[335:, :4] = [10.1, 10.3, 10.05, 10.2]; assert T.score_dip(A, P) == dict(what="broke, but no dip to buy", times=0.0)
+
+
+def test_which_stocks_the_break_and_dip_was_tested_on():
+    ok = lambda b=7.0, fund=False, **k: T.runner(bars(**k), bars(**k), fund, b); assert ok() == (True, [])
+    for why, k in (("a fund", dict(fund=True)), ("up 50%", dict(close=5.5)), ("under $5 million", dict(v=5e5)), ("under $2", dict(b=1.9)), ("between $1 and $20", dict(close=25, high=26)), ("less than 10 days", dict(n=8))): assert any(why in w for w in ok(**k)[1]), why
+    assert T.runner(bars()[-3:], bars()[-3:], False, 7.0)[0] is False
+
+
+def test_how_far_they_got_the_day_after():
+    dt = [("s", "U5"), ("d", "U10")] + [(k, "f8") for k in ("h", "l", "c", "v", "pc", "rawpc", "dv14", "n")] + [("etf", "?")]; row = lambda s, d, h, c, pc, v=2e6, dv=1e6, etf=False, n=50: (s, d, h, 1, c, v, pc, pc, dv, n, etf)
+    T0 = np.array([row("A", "d1", 7, 6, 4), row("A", "d2", 9, 8, 6), row("A", "d3", 8.4, 8, 8), row("B", "d1", 5, 5, 4, v=9e5), row("B", "d2", 9, 5, 5), row("C", "d1", 5, 5, 4), row("C", "d3", 9, 5, 5), row("E", "d1", 5, 5, 4), row("E", "d2", 9, 5, 5, etf=True)], dtype=dt)
+    A = ND.pairs(T0, dict(d1=0, d2=1, d3=2)); assert A.tolist() == [[1.5, 1.5], [pytest.approx(1.05), pytest.approx(8 / 6)]]                      # B traded too little, C skipped a day, E is a fund
+    n, G = ND.read(ND.table(A)); assert n == {20: 2, 50: 1} and G[20][0] == 100 and G[20][5] == 100 and G[20][6] == 50 and G[20][51] == 0 and G[50][50] == 100 and len(G[20]) == 301
+    assert ND.chance(G, 0.3, 0.055) == 75 and ND.chance(G, 0.6, 0.4) == 100 and ND.chance(G, 0.1, 0.4) is None and ND.read()[0] == {20: 17764, 50: 3830}
+
+
+def test_the_page_shows_somebody_elses_plan_when_there_is_one(evening, tmp_path):
+    f = str(tmp_path / "page"); os.makedirs(f); json.dump({NEXT: dict(AAAA=dict(plan={"whose": "Somebody", "break": 7.5, "hold": 7.0, "targets": [9.0, 11.0]}))}, open(f + "/notes.json", "w")); T.night(f, ["AAAA"], utc(2026, 12, 29, 2, 0)); j = json.load(open(f + "/night.json")); x = j["stocks"][0]
+    assert x["plan"]["goals"] == [9.0, 11.0] and x["ok"] and j["record"]["n"] == 587 and [o[0] for o in x["odds"]] == ["Break", "Half", "Target", "Target"] and x["kind"] == 50 and x["days"] == 3830 and x["odds"][0][2] > x["odds"][1][2] > x["odds"][2][2] > x["odds"][3][2] > 0 and j["nights"][0]["plans"][0]["plan"]["whose"] == "Somebody"

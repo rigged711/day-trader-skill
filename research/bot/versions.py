@@ -10,7 +10,8 @@ ROUNDS = (("Round 1: any stock or fund, 2016-2024", (("s1", "S1. Index breakout"
           ("Round 5: a plan drawn the night before, small caps, 2016-2024", (("n1", "N1. The night plan", "up yesterday, stop, target"),)),
           ("Round 6: Momentum's way from his own articles, small caps, 2016-2024", (("h1", "H1. His way after the bell", "setup, room, exit"),)),
           ("Round 7: what the rest of his articles add, small caps, 2016-2024 (M4 and M5 from 2018)", (("m1", "M1. After a pause", "paused on the way, entry, exit"), ("m2", "M2. The wick", "chart, stocks, exit"), ("m3", "M3. The failed bounce (short)", "volume, stop, exit"),
-                                                                                                       ("m4", "M4. The best shorts, second edition", "score, first entry, scores"), ("m5", "M5. Waiting bids, second edition", "ranges under the price, target, scores"))))
+                                                                                                       ("m4", "M4. The best shorts, second edition", "score, first entry, scores"), ("m5", "M5. Waiting bids, second edition", "ranges under the price, target, scores"))),
+          ("Round 8: the plans he names each evening, small caps, 2016-2024", (("n2", "N2. Break, dip, hold", "stop, exit"),)))
 
 
 def rows(text):

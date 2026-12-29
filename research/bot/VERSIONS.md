@@ -1,6 +1,6 @@
 # Every version tested
 
-19 ideas, 182 versions, 52 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
+24 ideas, 230 versions, 76 of them made money. Costs included. $25,000 start, at most 0.5% of the account at risk on a trade.
 
 These are the tuning years, where every version was tried, so the best ones look better than they are. What counts is in [REPORT.md](REPORT.md).
 Made by `python3 versions.py` from the saved outputs.
@@ -293,3 +293,78 @@ Made by `python3 versions.py` from the saved outputs.
 | retest any room his | 476 | -$17,819 | -13.0% | 15% | 0.25 | -71.3% |
 | retest 2R of room 2R | 66 | -$4,818 | -2.4% | 26% | 0.43 | -19.6% |
 | retest 2R of room his | 67 | -$4,896 | -2.4% | 13% | 0.30 | -22.2% |
+
+## Round 7: what the rest of his articles add, small caps, 2016-2024 (M4 and M5 from 2018)
+
+**M1. After a pause** (paused on the way, entry, exit): 8 versions, 0 made money ([output](results/m1.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| up first tick quick | 2,458 | -$13,616 | -8.4% | 48% | 0.87 | -59.1% |
+| up first tick 2R | 2,342 | -$20,222 | -16.8% | 35% | 0.79 | -83.0% |
+| up reclaim quick | 1,294 | -$21,175 | -18.9% | 39% | 0.60 | -84.7% |
+| up reclaim 2R | 1,277 | -$22,958 | -24.3% | 29% | 0.61 | -91.8% |
+| down first tick quick | 1,326 | -$15,456 | -10.2% | 41% | 0.70 | -62.8% |
+| down first tick 2R | 1,287 | -$20,599 | -17.6% | 33% | 0.59 | -83.0% |
+| down reclaim quick | 848 | -$20,784 | -18.0% | 37% | 0.45 | -83.1% |
+| down reclaim 2R | 830 | -$22,071 | -21.2% | 28% | 0.47 | -88.3% |
+
+**M2. The wick** (chart, stocks, exit): 8 versions, 0 made money ([output](results/m2.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| 1-minute every stock 2R | 5,946 | -$25,000 | -89.5% | 28% | 0.44 | -100.0% |
+| 1-minute every stock his | 5,587 | -$25,000 | -89.4% | 15% | 0.29 | -100.0% |
+| 1-minute his checks 2R | 1,558 | -$24,805 | -41.8% | 29% | 0.47 | -99.3% |
+| 1-minute his checks his | 1,545 | -$24,850 | -43.4% | 17% | 0.40 | -99.4% |
+| 5-minute every stock 2R | 2,003 | -$24,558 | -36.2% | 31% | 0.56 | -98.3% |
+| 5-minute every stock his | 2,060 | -$24,695 | -38.8% | 23% | 0.48 | -98.8% |
+| 5-minute his checks 2R | 738 | -$18,617 | -14.1% | 32% | 0.61 | -75.0% |
+| 5-minute his checks his | 760 | -$20,332 | -17.0% | 22% | 0.47 | -81.7% |
+
+**M3. The failed bounce (short)** (volume, stop, exit): 8 versions, 0 made money ([output](results/m3.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| any volume bounce 2R | 797 | -$19,205 | -15.0% | 41% | 0.53 | -76.9% |
+| any volume bounce none | 796 | -$20,019 | -16.4% | 37% | 0.51 | -80.4% |
+| any volume day high 2R | 736 | -$10,651 | -6.0% | 47% | 0.62 | -42.8% |
+| any volume day high none | 736 | -$10,658 | -6.0% | 47% | 0.62 | -42.8% |
+| more volume bounce 2R | 437 | -$15,597 | -10.3% | 39% | 0.43 | -62.7% |
+| more volume bounce none | 437 | -$16,476 | -11.3% | 36% | 0.39 | -66.6% |
+| more volume day high 2R | 425 | -$7,226 | -3.7% | 45% | 0.57 | -29.6% |
+| more volume day high none | 425 | -$7,230 | -3.7% | 45% | 0.57 | -29.5% |
+
+**M4. The best shorts, second edition** (score, first entry, scores): 12 versions, 12 made money ([output](results/m4.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| percent from 9:30 top 1% | 194 | +$12,524 | +6.0% | 69% | 2.20 | -2.6% |
+| percent from 9:30 top 2% | 359 | +$20,732 | +9.0% | 66% | 1.95 | -3.1% |
+| percent from 9:30 top 4% | 659 | +$23,077 | +9.8% | 63% | 1.48 | -5.1% |
+| percent from 8:20 top 1% | 223 | +$10,292 | +5.1% | 65% | 1.77 | -3.5% |
+| percent from 8:20 top 2% | 418 | +$21,671 | +9.3% | 65% | 1.83 | -5.0% |
+| percent from 8:20 top 4% | 779 | +$27,996 | +11.4% | 62% | 1.46 | -6.3% |
+| risk from 9:30 top 1% | 128 | +$7,702 | +3.9% | 67% | 2.11 | -2.8% |
+| risk from 9:30 top 2% | 280 | +$13,994 | +6.6% | 64% | 1.82 | -2.8% |
+| risk from 9:30 top 4% | 598 | +$27,076 | +11.1% | 63% | 1.57 | -4.4% |
+| risk from 8:20 top 1% | 162 | +$10,337 | +5.1% | 69% | 2.15 | -2.5% |
+| risk from 8:20 top 2% | 349 | +$20,544 | +9.0% | 65% | 1.90 | -4.9% |
+| risk from 8:20 top 4% | 728 | +$34,330 | +13.2% | 62% | 1.55 | -4.2% |
+
+**M5. Waiting bids, second edition** (ranges under the price, target, scores): 12 versions, 12 made money ([output](results/m5.txt))
+
+| Version | Trades | Net on $25,000 | A year | Win | Profit factor | Worst drop |
+|---|---|---|---|---|---|---|
+| 2.5 0.5 top 1% | 98 | +$1,777 | +1.0% | 76% | 1.65 | -2.2% |
+| 2.5 0.5 top 2% | 182 | +$1,371 | +0.8% | 72% | 1.22 | -3.6% |
+| 2.5 0.5 top 4% | 390 | +$2,787 | +1.5% | 70% | 1.20 | -3.7% |
+| 2.5 1.0 top 1% | 125 | +$4,849 | +2.6% | 69% | 2.04 | -2.7% |
+| 2.5 1.0 top 2% | 256 | +$8,374 | +4.2% | 67% | 1.82 | -3.0% |
+| 2.5 1.0 top 4% | 533 | +$11,083 | +5.4% | 62% | 1.45 | -5.7% |
+| 4.0 0.5 top 1% | 42 | +$503 | +0.3% | 69% | 1.41 | -1.3% |
+| 4.0 0.5 top 2% | 72 | +$777 | +0.4% | 67% | 1.36 | -1.9% |
+| 4.0 0.5 top 4% | 144 | +$883 | +0.5% | 65% | 1.18 | -2.8% |
+| 4.0 1.0 top 1% | 53 | +$1,204 | +0.7% | 66% | 1.70 | -1.5% |
+| 4.0 1.0 top 2% | 95 | +$1,547 | +0.9% | 64% | 1.41 | -2.3% |
+| 4.0 1.0 top 4% | 172 | +$740 | +0.4% | 59% | 1.10 | -3.6% |

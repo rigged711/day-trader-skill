@@ -1,7 +1,7 @@
 """Round 7, M4 and M5 on 2016-2024 (rules in PROTOCOL.md): F1's and K6's models again, with Momentum's signs as extra facts and scored in units of risk. Never loads the holdout.
   python3 run_round7.py m4        the best shorts, second edition (needs signs.py past, fails.py build and regsho.py fetch first)
   python3 run_round7.py m5        the waiting bids, second edition
-  python3 run_round7.py real      M4's version with the best Sharpe again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)"""
+  python3 run_round7.py real      M4's trades again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)"""
 import itertools, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
@@ -106,7 +106,10 @@ def m5():
 
 
 def real():
-    Q = pickle.load(open(lab.DATA + "/m4.pkl", "rb")); dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = R4.best(Q["R"], dev); N = R4.copied(Q["R"][v], "2R", dev, " ".join(v)); pickle.dump(N, open(lab.DATA + "/m4_real.pkl", "wb"))
+    """Rule 7, for the walk-forward trades and for the version with the best Sharpe."""
+    Q = pickle.load(open(lab.DATA + "/m4.pkl", "rb")); dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = R4.best(Q["R"], dev); N = {}
+    for name, T, days in (("walk-forward 2019-2024", Q["wf"], [d for d in dev if d >= "2019"]), (" ".join(v), Q["R"][v], dev)): N[name] = R4.copied(T, "2R", days, name); print()
+    pickle.dump(N, open(lab.DATA + "/m4_real.pkl", "wb"))
 
 
 if __name__ == "__main__": globals()[sys.argv[1]]()

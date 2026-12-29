@@ -1,0 +1,14 @@
+REAL FILLS, walk-forward 2019-2024, 543 trades (0 had no trade to copy)
+as tested                          n=  543 net $    23662 ( +94.6%, +11.8%/yr) win 63% avg win $   189 avg loss $  -208 PF 1.57 maxDD  -4.4% Sharpe +2.12 t +5.2
+with the prices really paid        n=  543 net $    22558 ( +90.2%, +11.3%/yr) win 64% avg win $   190 avg loss $  -217 PF 1.52 maxDD  -4.3% Sharpe +2.02 t +4.9
+entry: 0.38% under the minute's open on average (middle 0.21%, worst 5% of them 1.34%), the test assumed 0.29%
+stops: 173, bought back 0.73% over the test's price on average, which already has 1% of slippage and before 0.29% of spread
+7. real fills, PF >= 1.10              PF 1.52            PASS
+
+REAL FILLS, risk from 8:20 top 2%, 349 trades (0 had no trade to copy)
+as tested                          n=  349 net $    20544 ( +82.2%,  +9.0%/yr) win 65% avg win $   190 avg loss $  -188 PF 1.90 maxDD  -4.9% Sharpe +2.25 t +5.9
+with the prices really paid        n=  349 net $    20910 ( +83.6%,  +9.1%/yr) win 65% avg win $   196 avg loss $  -191 PF 1.89 maxDD  -4.7% Sharpe +2.26 t +6.0
+entry: 0.23% under the minute's open on average (middle 0.00%, worst 5% of them 0.97%), the test assumed 0.27%
+stops: 108, bought back 0.57% over the test's price on average, which already has 1% of slippage and before 0.27% of spread
+7. real fills, PF >= 1.10              PF 1.89            PASS
+

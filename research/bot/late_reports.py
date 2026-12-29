@@ -3,7 +3,8 @@ Read only, needs ALPACA_HDR.
 
   python3 late_reports.py minutes                        how many off-exchange reports are far from the exchange prices, minute by minute
   python3 late_reports.py fills k6 "2.5 1.0 top 2%"      was the bid really hit on an exchange? 60 trades from each part of the day (needs run_round3.py k6)
-  python3 late_reports.py real k6                        rule 7 for the version with the best Sharpe"""
+  python3 late_reports.py real k6                        rule 7 for the version with the best Sharpe
+  python3 late_reports.py slow m5                        rule 7 for the walk-forward trades too, and both again with orders that arrive 2, 5 and 10 seconds late"""
 import collections, datetime, os, pickle, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -63,9 +64,10 @@ def fills(kind, version=None, n=60):
         print("  %-13s %4d trades, %2d checked:" % (name, len(x), len(pick)), dict(c))
 
 
-def replay_bid(t, a):
-    """One waiting bid on exchange trades only. a: tape from the minute of the buy on. Returns the trade as it would have gone, or None if the bid was never hit. The sell order is in place 1 second after the buy."""
-    z = a[a[:, 3] == 1]; e, stop, target = t["e"], t["stop"], round(t["e"] * (1 + t["up"]), 2); hit = np.nonzero((z[:, 0] < 60) & (z[:, 1] <= e - 0.01 + FL.EPS))[0]
+def replay_bid(t, a, wait=0):
+    """One waiting bid on exchange trades only. a: tape from the minute of the buy on. Returns the trade as it would have gone, or None if the bid was never hit. The sell order is in place 1 second after the buy.
+    wait: seconds until the bid is in the market. Trades before that can't fill it."""
+    z = a[a[:, 3] == 1]; e, stop, target = t["e"], t["stop"], round(t["e"] * (1 + t["up"]), 2); hit = np.nonzero((z[:, 0] >= wait) & (z[:, 0] < 60) & (z[:, 1] <= e - 0.01 + FL.EPS))[0]
     if not len(hit): return None
     s, p = z[hit[0]:, 0], z[hit[0]:, 1]; end = np.searchsorted(s, 60 * HOLD); down, up = np.nonzero(p[:end] <= stop + FL.EPS)[0], np.nonzero((p[:end] >= target + 0.01 - FL.EPS) & (s[:end] >= s[0] + 1))[0]
     if len(down) and not (len(up) and up[0] < down[0]): w = p[(s >= s[down[0]]) & (s <= s[down[0]] + 1)]; px, why, at = float(w.min()), "stop", s[down[0]]
@@ -80,6 +82,13 @@ def real(kind, version=None):
     a, b = lab.metrics(lab.compound(T), dev), lab.metrics(lab.compound(N), dev); print("REAL FILLS, %s, %s: %d of %d bids were never hit on an exchange" % (kind.upper(), " ".join(map(str, v)), gone, len(T))); print(lab.line("as tested", a)); print(lab.line("on real exchange trades", b))
     why = {w: sum(x["why"] == w for x in N) for w in ("target", "stop", "time")}; print("ends:", why, " shares traded under the bid in that minute, middle: %d" % np.median([x["shares_under"] for x in N])); print("7. real fills, PF >= 1.10              PF %.2f            %s" % (b["pf"], "PASS" if b["pf"] >= 1.10 else "FAIL"))
     pickle.dump(N, open("%s/%s_real.pkl" % (lab.DATA, kind), "wb"))
+
+
+def slow(kind):
+    v, T, dev = trades_of(kind); wf = pickle.load(open("%s/%s.pkl" % (lab.DATA, kind), "rb"))["wf"]
+    for name, L, days in (("walk-forward 2019-2024", wf, [d for d in dev if d >= "2019"]), (" ".join(map(str, v)), T, dev)):
+        get = tapes(kind, L, lambda t: max(t["x"], t["k"] + HOLD)); print("%s, %s\n%s" % (kind.upper(), name, lab.line("as tested", lab.metrics(lab.compound(L), days))))
+        for w in (0, 2, 5, 10): N = [x for x in (replay_bid(t, get(t), w) for t in L) if x]; print(lab.line("on real trades, %d seconds late" % w if w else "on real exchange trades", lab.metrics(lab.compound(N), days)))
 
 
 if __name__ == "__main__": globals()[sys.argv[1]](*sys.argv[2:])

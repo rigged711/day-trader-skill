@@ -495,3 +495,33 @@ M4 replaces F1's rule only if its walk-forward test also beats F1's on the same 
 **What a pass would mean:** M4 and M5 are second tries on years in which F1 and K6 were already seen, so a pass is weaker evidence than it looks. 2025-2026 is used up as a test. Whatever passes gets a paper account of its own, and only that can prove it.
 
 **Described, not tested as versions:** every signal of M1 to M3 as one trade, at perfect prices and after costs, and for M4 how well its scores sort the moments of years it had never seen, next to F1's.
+
+## Round 7 result
+
+| Idea | Walk-forward 2019-2024, after costs | Versions that made money | Random entries beaten | Verdict |
+|---|---|---|---|---|
+| M1. After a pause (long) | -$17,844 on 1,750 trades, profit factor 0.73, t -4.9 | 0 of 8 | 8% | Fail: every rule |
+| M2. The wick (long) | -$17,744 on 598 trades, profit factor 0.51, t -6.5 | 0 of 8 | 56% | Fail: every rule |
+| M3. The failed bounce (short) | -$7,414 on 481 trades, profit factor 0.63, t -4.1 | 0 of 8 | 20% | Fail: every rule |
+| M4. The best shorts, second edition | **+$23,662** on 543 trades, profit factor 1.57, t 5.2, worst drop -4.4% | 12 of 12 | 100% | **Pass, all six rules and rule 7. Beats F1 on the same years** |
+| M5. The waiting bids, second edition (long) | **+$6,035** on 250 trades, profit factor 1.61, t 3.3, worst drop -3.7% | 12 of 12 | 100% | **Pass, all six rules and rule 7. The first long rule in small caps that does** |
+
+Outputs: `results/m1.txt` to `m5.txt`. Rule 7: `m4_real.txt`, `m5_real.txt`, `m5_slow.txt`.
+
+**His setups as fixed rules lose, all 24 versions.**
+- M1: his rule, waiting for the dip and the reclaim, did worse than the first tick he warns about, in all four pairs, before and after costs. The best of the eight at perfect prices is that first tick after a pause on the way up, sold within 10 minutes: +0.90% a trade
+  (+/- 0.39%). The spread is twice as wide then and turns it into -0.58%. Looked at afterwards: with the buy filled in the reopening auction without any spread it's +0.16% (+/- 0.41%), which can't be told from zero.
+- M2: at perfect prices the wick loses 0.2 to 0.4% a trade. His checks and the 5-minute chart made the loss a little smaller, not a profit.
+- M3: these stocks do fall afterwards, +0.9% to +1.9% a trade at perfect prices. Borrowing and the spread cost about 4%.
+
+**What he looks at, handed to a model, helps.**
+- M4 against F1, walk-forward on the same years: +$23,662 against +$18,285, Sharpe 2.12 against 1.74. So it replaces F1's rule, as written above. But **the gap itself could be luck:** the difference between the two has a t-statistic of 0.9.
+  They're often in different stocks (the correlation of their daily results is 0.48).
+- M4 at the prices really paid: +$22,558 on the walk-forward trades (profit factor 1.52), +$20,910 for the version with the best Sharpe (1.89). A 5% borrow fee leaves that version +$12,549 of its +$20,544, and at 10% it loses $1,848.
+- M5 on trades really made on exchanges: 22 of the 250 walk-forward buys were never filled, and the rest made +$5,410 (profit factor 1.60, t 3.1). For the version with the best Sharpe it's 24 of 256, and +$6,509 of +$8,374. With orders that reach the market 10 seconds late it's
+  +$4,986 and +$6,338.
+- M5 trades rarely, 0.7 times a week, and not once in 2021. Two years, 2020 and 2024, made most of the money. Its results have nothing to do with those of the shorts (correlation 0.03).
+
+**How much this proves:** both are second tries on years in which F1 and K6 were already seen, and 230 versions have been tried by now. M4's t-statistic of 5.2 is far above what luck gives with that many tries. M5's 3.3 is not: about one in ten times, 230 useless versions would bring at least one like it.
+
+**What happens now:** each gets a paper account of its own, with the version that has the best Sharpe on 2018-2024: *in units of risk, from 8:20, top 2%* for M4, and *2.5 ranges down, all the way back, top 2%* for M5. F1's account stays as it is. New days decide.

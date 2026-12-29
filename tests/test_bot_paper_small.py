@@ -100,7 +100,7 @@ def test_the_dashboard_shows_the_small_cap_account(cfg, tmp_path):
     assert s["kind"] == "small" and s["status"]["code"] == "done" and s["rule"]["text"] == "Buys something." and not s["positions"] and s["waiting"] is None and len(s["closed"]) == len(T) and s["account"]["value"] == pytest.approx(25000 + sum(t["pnl"] for t in T), abs=0.02)
     assert DD.state(d, c, now=at("2026-12-31", 18)().timestamp())["status"]["label"] == "2 days to book" and set(s["symbols"]) <= {t["symbol"] for t in T}; json.dumps(s, allow_nan=False)
     e = DD.equity(d, c, "small", "1D"); assert len(e["points"]) >= 2 and e["points"][-1]["value"] == pytest.approx(s["account"]["value"], abs=0.02) and [p["time"] for p in e["points"]] == sorted(p["time"] for p in e["points"])
-    src = serve.Source(str(tmp_path / "none"), dict(books=[], account=25000), small=(d, c)); name, folder, conf, mkt = src.now(); assert name == "bot" and folder == d
+    src = serve.Source(str(tmp_path / "none"), dict(books=[], account=25000), small=[(d, c)]); name, folder, conf, mkt = src.now(); assert name == "bot" and folder == d
     for tf in ("1m", "5m", "15m"):
         h = DD.small_chart(d, mkt, T[0]["symbol"], tf, T[0]["id"] + "-in"); b = {q["time"] for q in h["bars"]}; assert h["day"] == D and {T[0]["id"] + "-in", T[0]["id"] + "-out"} <= {m["id"] for m in h["marks"]} and all(m["time"] in b for m in h["marks"]) and [q["time"] for q in h["bars"]] == sorted(b); json.dumps(h, allow_nan=False)
     q = DD.small_stock(d, mkt, T[0]["symbol"]); json.dumps(q, allow_nan=False); assert q["low"] <= q["price"] <= q["high"] and q["day"] == D and not q["live"]
@@ -125,13 +125,13 @@ def test_the_copy_for_a_phone_holds_the_books_and_nothing_else(cfg, tmp_path, mo
     """share_page.py: the live account and the final test side by side, the test marked as a practice run, no paths and no way to press a button."""
     sys.path.insert(0, os.path.join(ROOT, "research", "bot", "dashboard")); import share_page as SP  # noqa: E401
     x = built(prints=tape(market())); a, b, page = (str(tmp_path / n) for n in ("live", "final", "page")); PS.run(a, lambda _: x, at(D), quiet); PS.run(b, lambda _: x, at(D), quiet, mode="practice"); T = judge.read(a)[0]; SP.main(page, a, b)
-    A = json.load(open(os.path.join(page, "copy", "accounts.json"))); live, test = A[SP.PAPER], A[SP.TEST]; assert [q["name"] for q in live["state"]["books"]] == [SP.PAPER, SP.TEST] and (live["state"]["source"], test["state"]["source"]) == ("bot", "replay")
+    A = json.load(open(os.path.join(page, "copy", "accounts.json"))); live, test = A["Short bot 1"], A[SP.TEST]; assert [q["name"] for q in live["state"]["books"]] == ["Short bot 1", SP.TEST] and (live["state"]["source"], test["state"]["source"]) == ("bot", "replay")
     for s in (live["state"], test["state"]): assert s["controls"]["allowed"] is False and len(s["closed"]) == len(T) and s["status"]["reason"]
     for t in T: x = json.load(open(os.path.join(page, "copy", live["days"][t["id"]] + ".json"))); assert x["stock"]["symbol"] == t["symbol"] and {t["id"] + "-in", t["id"] + "-out"} <= {m["id"] for m in x["chart"]["1m"]["marks"]}
     h = open(os.path.join(page, "index.html")).read(); assert h.index("copy.js") < h.index('type="module"') and "read-only" in open(os.path.join(page, "copy.js")).read()
     for f in os.listdir(os.path.join(page, "copy")): s = open(os.path.join(page, "copy", f)).read(); assert str(tmp_path) not in s and "NaN" not in s, f
     shutil.rmtree(os.path.join(a, "charts")); shutil.rmtree(os.path.join(a, "days"), ignore_errors=True); more = str(tmp_path / "more"); SP.main(more, a, os.path.join(page, "copy", "accounts.json")); B = json.load(open(os.path.join(more, "copy", "accounts.json")))      # another day, on a computer without the old candles
-    assert B[SP.TEST] == test and B[SP.PAPER]["days"] == live["days"] and os.listdir(os.path.join(more, "copy")) == ["accounts.json"]
+    assert B[SP.TEST] == test and B["Short bot 1"]["days"] == live["days"] and os.listdir(os.path.join(more, "copy")) == ["accounts.json"]
 
 
 def test_the_days_log_only_speaks_of_moments_it_could_trade(tmp_path, monkeypatch, coaches):

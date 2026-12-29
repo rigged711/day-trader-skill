@@ -66,7 +66,7 @@ export function Stock({ s, sym, tf: asked, mark }: { s: BotState; sym: string; t
             <p className="num mt-1 flex items-baseline justify-between"><span className="text-sm text-soft">{held.shares} shares at {price(held.entry)}</span><span className={`font-semibold ${tone(held.pnl)}`}>{held.pnl === null ? "No price yet" : signedMoney(held.pnl)}</span></p>
             <p className="num mt-0.5 text-sm text-soft">Stop at {price(held.stop)}, which would lose about {money(held.risk)}.</p></div>
         )}
-        <h2 id="trades" className="text-base font-bold">Bot trades on this chart{s.books.length > 1 && <span className="font-normal text-soft"> ({s.book})</span>}</h2>
+        <h2 id="trades" className="text-base font-bold">Bot trades on this chart{s.books.length > 1 && <span className="font-normal text-soft"> ({s.books.find((b) => b.name === s.book)?.label ?? s.book})</span>}</h2>
         <p className="text-sm text-soft">{small ? REACH_SMALL + (c.data?.day ? shortDay(c.data.day) : "the day it traded") : `Last ${REACH[tf]}`}. Tap one to find it on the chart.</p>
         {c.data ? (marks.length ? (
           <ol className="mt-2 max-h-[560px] overflow-y-auto">

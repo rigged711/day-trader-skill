@@ -67,6 +67,11 @@ def test_new_books_start_with_the_next_session(three, tmp_path, monkeypatch, cap
     PS.main(["kill"]); assert all(os.path.exists(os.path.join(PS.files(n)["books"], "KILL")) for n in PS.ACCOUNTS); PS.main(["resume"]); assert not any(os.path.exists(os.path.join(PS.files(n)["books"], "KILL")) for n in PS.ACCOUNTS)
 
 
+def test_an_account_without_a_day_says_when_it_starts(three, monkeypatch):
+    sys.path.insert(0, os.path.join(BOT, "dashboard")); import data as DA  # noqa: E401
+    PS.main(["open", "--after", "2026-12-31"]); d, c = DA.small_accounts()[0]; s = DA.state(d, c, now=at("2026-12-31")().timestamp()); assert s["status"]["label"] == "Ready" and "first day is January 4." in s["status"]["reason"] and s["data_day"] is None and s["account"]["value"] == 25000        # New Year's Day and a weekend in between
+
+
 def test_the_words_of_a_trade_name_his_signs():
     X = np.zeros(N); X[C.NAMES.index("up")] = np.log(1.5); put = lambda k, v: X.__setitem__(len(C.NAMES) + SG.NAMES.index(k), v); say = lambda: PS.words({}, None, 0, 0, X); assert "VWAP by 0%" in say() and "turned" not in say()
     put("vwap_rejections", 1); put("m5_lower_highs", 3); put("tails", 2); put("pauses", 1); s = say(); assert s.endswith("turned away at VWAP once, 3 lower highs in a row on the 5-minute chart, 2 topping tails, paused once")
@@ -126,3 +131,26 @@ def test_f1s_frozen_rule_has_not_changed_and_the_new_ones_are_complete():
     for n, idea, facts in (("signs", "m4", N), ("bids", "m5", N + 1)):
         f = PS.files(n); c = PS.load_config(f["config"]); lim = json.load(open(f["limits"])); P = PS.coach(c); assert c["idea"] == idea and [b["name"] for b in c["books"]] == [n] and c["unit"] == "risk" and P["feature"].max() < facts and lim["min_trades"] == 100 and lim["max_drop"] < 0 and "0.5%" in c["text"] and "%" in lim["pass_means"]
         assert c.get("borrow_check", False) == (n == "signs") and c.get("tape", False) == (n == "bids") and 0 < c["need"] < 0.5
+
+
+# ---- the dashboard
+def test_the_dashboard_shows_all_three_and_one_button_stops_them_all(three, tmp_path, monkeypatch, capsys):
+    import http.client, threading
+    sys.path.insert(0, os.path.join(BOT, "dashboard")); import serve, share_page as SP  # noqa: E401
+    monkeypatch.setattr(newday, "build", lambda d, **k: built(d)); PS.main(["run"]); own = {n: judge.read(PS.files(n)["books"])[0] for n in PS.ACCOUNTS}; both = {t["symbol"] for t in own["signs"]} & {t["symbol"] for t in own["small"]}; assert both                    # the same stock on the same day in two accounts
+    src = serve.pick(); r, c = serve.servers(src, 0, 0); [threading.Thread(target=x.serve_forever, daemon=True).start() for x in (r, c)]
+    def ask(port, method, path, body=None):
+        h = http.client.HTTPConnection("127.0.0.1", port, timeout=20); h.request(method, path, body and json.dumps(body), {"Content-Type": "application/json", "X-Breakwater": "1", "Origin": "http://127.0.0.1:%d" % r.server_port} if body else {}); a = h.getresponse(); return a.status, json.loads(a.read())
+    try:
+        s = ask(r.server_port, "GET", "/api/state")[1]; assert s["book"] == "signs" and [(b["name"], b["label"]) for b in s["books"]] == [("signs", "Short bot 2"), ("bids", "Dip buyer"), ("small", "Short bot 1")]
+        for n, T in own.items():
+            s = ask(r.server_port, "GET", "/api/state?book=" + n)[1]; assert s["book"] == n and s["stats"]["trades"] == len(T) and len(s["books"]) == 3 and s["rule"]["text"] == "t"; x = next((t for t in T if t["symbol"] in both), T[0])
+            m = ask(r.server_port, "GET", "/api/chart/%s?tf=5m&book=%s&trade=%s-in" % (x["symbol"], n, x["id"]))[1]["marks"]; assert {k["id"].rsplit("-", 1)[0] for k in m} == {t["id"] for t in T if t["symbol"] == x["symbol"]}
+        for act, f, on in (("pause", "PAUSE", True), ("resume", "PAUSE", False), ("kill", "KILL", True), ("unkill", "KILL", False)): assert ask(c.server_port, "POST", "/" + act, {"source": "bot"})[0] == 200 and {os.path.exists(os.path.join(PS.files(n)["books"], f)) for n in PS.ACCOUNTS} == {on}
+        assert serve.pick(PS.files("bids")["books"]).now()[2]["idea"] == "m5" and serve.pick(str(tmp_path / "nothing")).small == []
+    finally: r.shutdown(); c.shutdown()
+    page = tmp_path / "page"; SP.main(str(page)); A = json.load(open(page / "copy" / "accounts.json")); assert list(A) == ["Short bot 2", "Dip buyer", "Short bot 1"] and all([b["name"] for b in x["state"]["books"]] == list(A) for x in A.values())
+    for (name, x), T in zip(A.items(), own.values()):
+        assert len(x["days"]) >= len(T) and x["equity"]["All"]["points"]
+        for t in T: m = json.load(open(page / "copy" / (x["days"][t["id"]] + ".json")))["chart"]["5m"]["marks"]; assert {k["id"].rsplit("-", 1)[0] for k in m} == {u["id"] for u in T if u["symbol"] == t["symbol"]}
+    assert str(tmp_path) not in open(page / "copy" / "accounts.json").read()

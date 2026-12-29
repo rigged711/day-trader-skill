@@ -1,0 +1,14 @@
+{
+ "config": "0c2bafdc",
+ "started": null,
+ "last_day": "2026-12-28",
+ "books": {
+  "signs": {
+   "equity": 25000,
+   "pos": null,
+   "day": null,
+   "open_equity": 25000,
+   "traded": 0
+  }
+ }
+}

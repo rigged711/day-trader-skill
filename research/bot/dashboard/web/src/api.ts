@@ -11,7 +11,7 @@ export interface LogLine { day: string; time: string; what: string; msg: string;
 export interface Waiting { symbol: string; low: number; high: number; price: number; vwap: number; sides: "long" | "both"; every: number; next: string | null; day: string; time: string; holding: Side | null }
 
 export interface BotState {
-  kind?: "small"; source: Source; now: number; book: string; books: { name: string; symbol: string }[]; symbols: string[];
+  kind?: "small"; source: Source; now: number; book: string; books: { name: string; symbol: string; label?: string }[]; symbols: string[];
   rule: { symbol: string; sides: "long" | "short" | "both"; every: number; text?: string };
   started: string | null; day: string | null; data_time: string | null; data_day: string | null; beat: number | null;
   status: { code: StatusCode; label: string; reason: string; stale: string | null; paused: boolean; killed: boolean; alive: boolean };
@@ -83,6 +83,6 @@ export async function control(state: BotState, action: Action): Promise<string |
     });
     return r.ok ? null : String((await r.json()).error);
   } catch {
-    return "The control server didn't answer, so nothing changed. In a terminal, use: python3 paper.py " + (action === "unkill" ? "resume" : action);
+    return "The control server didn't answer, so nothing changed. In a terminal, use: python3 " + (state.kind === "small" ? "paper_small.py " : "paper.py ") + (action === "unkill" ? "resume" : action);
   }
 }

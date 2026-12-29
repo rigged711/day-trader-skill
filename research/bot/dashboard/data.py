@@ -6,7 +6,7 @@
   equity.csv      account value every 5 minutes
   heartbeat.json  what the bot saw on its last pass
 
-The small-cap account (paper_small.py) writes the same files plus days/, the candles of each day it booked. It runs once a day after the close, so it never shows an open trade."""
+The small-cap accounts (paper_small.py) write the same files plus days/, the candles of each day they booked. They run once a day after the close, so they never show an open trade."""
 import calendar, csv, datetime, json, os, sys, threading, time
 import numpy as np
 
@@ -116,8 +116,26 @@ def state(d, cfg, book=None, now=None, source="bot"):
     return small_state(d, cfg, out, S, T, now) if is_small(cfg) else out
 
 
-# ---------------------------------------------------------------- the small-cap account
+# ---------------------------------------------------------------- the small-cap accounts
 def is_small(cfg): return "idea" in cfg
+
+
+def title(book):
+    """What people see as the name of an account."""
+    import paper_small as PS
+    return PS.TITLES.get(book, book)
+
+
+def small_accounts():
+    """[(folder, config)] of every small-cap account that has a rule."""
+    import paper_small as PS
+    return [(PS.files(n)["books"], PS.load_config(PS.files(n)["config"])) for n in PS.ACCOUNTS if os.path.exists(PS.files(n)["config"])]
+
+
+def small_account(d):
+    """(folder, config) of the small-cap account whose books are in folder d, or None when they belong to another bot."""
+    import paper_small as PS
+    n = next(iter((read_json(os.path.join(os.path.expanduser(d), "state.json")) or {}).get("books", {})), None); return (d, PS.load_config() if n == PS.BOOK else PS.load_config(PS.files(n)["config"])) if n in PS.ACCOUNTS else None
 
 
 def small_status(d, S, now):
@@ -126,6 +144,9 @@ def small_status(d, S, now):
     left = PS.due(S["last_day"], datetime.datetime.fromtimestamp(now, F.ET)); n = len(left)
     if os.path.exists(os.path.join(d, "KILL")): return "halted", "Halted", "The kill switch is on. No session is traded until it's off.", None
     if os.path.exists(os.path.join(d, "PAUSE")): return "paused", "Paused", "No session is traded until you resume.", None
+    if not S["started"] and not n:
+        d0 = S["last_day"] and datetime.date.fromisoformat(S["last_day"]); first = next((x for x in (d0 + datetime.timedelta(days=k) for k in range(1, 12)) if cal.is_session(x.isoformat())), None) if d0 else None
+        return "waiting", "Ready", ("Its first day is %s %d. " % (first.strftime("%B"), first.day) if first else "") + "It books each day once, from 16:20 New York time on.", None
     if not n: return "done", "Up to date", "It books each day once, from 16:20 New York time on.", None
     return "waiting", "%d day%s to book" % (n, "" if n == 1 else "s"), "Run python3 paper_small.py run to trade the finished sessions.", "These numbers don't include the last %d sessions yet." % n if n > 1 else None
 
@@ -133,7 +154,7 @@ def small_status(d, S, now):
 def small_state(d, cfg, s, S, T, now):
     """The parts of state() that differ for an account booked once a day in many stocks."""
     code, label, reason, stale = small_status(d, S, now); recent = list(dict.fromkeys(t["symbol"] for t in reversed(T)))[:6]
-    s.update(kind="small", symbols=recent, rule=dict(symbol="", sides=cfg.get("sides", "long"), every=0, text=cfg.get("text", "")), beat=S.get("ran"), data_day=S["last_day"], data_time=paper.hm(cal.close_minute(S["last_day"])) if S["last_day"] else None, waiting=None)
+    s.update(kind="small", symbols=recent, rule=dict(symbol="", sides=cfg.get("sides", "long"), every=0, text=cfg.get("text", "")), beat=S.get("ran"), data_day=S["last_day"] if S["started"] else None, data_time=paper.hm(cal.close_minute(S["last_day"])) if S["started"] else None, waiting=None)
     s["status"].update(code=code, label=label, reason=reason, stale=stale, alive=True); return s
 
 

@@ -33,7 +33,7 @@ export function Home({ s, live }: { s: BotState; live: boolean }) {
           {Math.abs(change) >= 0.005 && (change > 0 ? <Up /> : <Down />)}{signedMoney(change)} ({signedPct(pct)}) <span className="font-normal text-soft">{span}</span>
         </p>
         <div className="-mx-4 mt-3 h-52 sm:mx-0 lg:h-72">
-          {eq.data ? (eq.data.points.length > 1 ? <EquityChart data={eq.data} onScrub={setAt} /> : <Empty title="No curve yet">The line starts once the bot has been running for ten minutes.</Empty>)
+          {eq.data ? (eq.data.points.length > 1 ? <EquityChart data={eq.data} onScrub={setAt} /> : <Empty title="No curve yet">{s.kind === "small" ? "The line starts after this account's first trading day." : "The line starts once the bot has been running for ten minutes."}</Empty>)
             : eq.error ? <Failed error={eq.error} retry={eq.reload} /> : <Bone className="mx-4 h-full" />}
         </div>
         <div className="mt-2"><Segments items={RANGES} value={range} onChange={(r) => { setAt(null); setRange(r); }} label="Range of the curve" /></div>

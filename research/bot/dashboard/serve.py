@@ -1,6 +1,6 @@
 """Breakwater: a dashboard for the paper bot. Pretend money only; there is no order code here and no broker login.
 
-  python3 serve.py                open http://127.0.0.1:8750 on this computer: the small-cap account, or the index account if only that one has run
+  python3 serve.py                open http://127.0.0.1:8750 on this computer: the small-cap accounts, or the index account if only that one has run
   python3 serve.py --index        the index account (paper.py)
   python3 serve.py --demo         made-up sample data, always labeled DEMO DATA
   python3 serve.py --lan          also show the page (read only) to phones on your Wi-Fi
@@ -22,13 +22,20 @@ CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; 
 
 
 class Source:
-    """The bot's folder when it has data, otherwise the demo. Checked on every request, so the demo gives way the moment the bot has run. small: (folder, config) of the small-cap account, shown first when it has data."""
-    def __init__(self, state_dir, cfg, force_demo=False, small=None):
-        self.small = (os.path.abspath(os.path.expanduser(small[0])), small[1]) if small else None; self.saved = D.SavedDays(self.small[0]) if small else None; self.dir, self.cfg, self.force, self.market, self._demo, self.lock = os.path.abspath(os.path.expanduser(state_dir)), cfg, force_demo, D.Market(), None, threading.Lock()
+    """The bot's folder when it has data, otherwise the demo. Checked on every request, so the demo gives way the moment the bot has run. small: [(folder, config)] of the small-cap accounts, shown first when one of them has data."""
+    def __init__(self, state_dir, cfg, force_demo=False, small=()):
+        full = lambda d: os.path.abspath(os.path.expanduser(d)); self.small = [(full(d), c, D.SavedDays(full(d))) for d, c in small]; self.dir, self.cfg, self.force, self.market, self._demo, self.lock = os.path.abspath(os.path.expanduser(state_dir)), cfg, force_demo, D.Market(), None, threading.Lock()
 
-    def now(self):
-        """(name, folder, config, prices)"""
-        if not self.force and self.small and D.has_data(self.small[0]): return "bot", self.small[0], self.small[1], self.saved
+    def accounts(self): return [] if self.force else [x for x in self.small if D.has_data(x[0])]
+
+    def switches(self):
+        """The folders the buttons work on: every small-cap account at once, or the one bot that is shown."""
+        return [x[0] for x in self.accounts()] or [self.now()[1]]
+
+    def now(self, book=None):
+        """(name, folder, config, prices) of the account asked for, or of the first one."""
+        A = self.accounts()
+        if A: return ("bot",) + next((x for x in A if x[1]["books"][0]["name"] == book), A[0])
         if not self.force and D.has_data(self.dir): return "bot", self.dir, self.cfg, self.market
         with self.lock:
             if self._demo is None: self._demo = M.Demo(self.cfg).start()
@@ -71,9 +78,9 @@ class Read(Base):
     do_HEAD = do_GET
 
     def api(self, path, q):
-        src, d, cfg, mkt = self.server.source.now()
+        src, d, cfg, mkt = self.server.source.now(q.get("book"))
         if path == "state":
-            s = D.state(d, cfg, q.get("book"), source=src); s["controls"] = dict(allowed=loopback(self.client_address[0]), port=self.server.control_port); return s
+            s = D.state(d, cfg, q.get("book"), source=src); s["books"] = [dict(name=b, symbol="", label=D.title(b)) for b in (x[1]["books"][0]["name"] for x in self.server.source.accounts())] or s["books"]; s["controls"] = dict(allowed=loopback(self.client_address[0]), port=self.server.control_port); return s
         book = q.get("book") or cfg["books"][0]["name"]
         if book not in [b["name"] for b in cfg["books"]]: raise LookupError("no such book")
         if path == "equity":
@@ -114,14 +121,15 @@ class Control(Base):
         if not loopback(self.client_address[0]) or self.host_name() not in ("127.0.0.1", "localhost") or not self.origin_ok() or self.headers.get("X-Breakwater") != "1": self.close_connection = True; return self.send(403, dict(error="not allowed"))
         try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 2000)) or b"{}")
         except ValueError: return self.send(400, dict(error="bad request"), extra=self.cors())
-        act = self.ACTIONS.get(self.path.strip("/")); src, d, _, _ = self.server.source.now()
+        act = self.ACTIONS.get(self.path.strip("/")); src = self.server.source.now()[0]
         if not act: return self.send(404, dict(error="no such action"), extra=self.cors())
         if not isinstance(body, dict) or body.get("source") != src: return self.send(409, dict(error="The page was showing different data. It has been refreshed; check it and press again."), extra=self.cors())
-        name, on = act; p = os.path.join(d, name)
+        name, on = act
         try:
-            if on:
-                with open(p, "w") as f: f.write("on, from the dashboard %s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
-            elif os.path.exists(p): os.remove(p)
+            for p in (os.path.join(d, name) for d in self.server.source.switches()):
+                if on:
+                    with open(p, "w") as f: f.write("on, from the dashboard %s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
+                elif os.path.exists(p): os.remove(p)
         except OSError as e: return self.send(500, dict(error="Couldn't change the bot's %s file: %s" % (name, e.strerror)), extra=self.cors())
         self.send(200, dict(ok=True, action=self.path.strip("/"), source=src), extra=self.cors())
 
@@ -142,10 +150,8 @@ def lan_address():
 
 
 def pick(state=None, index=False, demo=False):
-    """Which books to show: the folder asked for, else the small-cap account, else the index account, else the demo."""
-    import paper_small as PS
-    small = PS.load_config() if os.path.exists(PS.CONFIG) else None; its_small = state and "small" in (D.read_json(os.path.join(os.path.expanduser(state), "state.json")) or {}).get("books", {})
-    return Source(state or "~/momentum_paper", D.paper.load_config(), demo, (state or PS.BOOKS, small) if small and not index and (its_small or not state) else None)
+    """Which books to show: the folder asked for, else the small-cap accounts, else the index account, else the demo."""
+    small = [] if index else [x for x in [D.small_account(state)] if x] if state else D.small_accounts(); return Source(state or "~/momentum_paper", D.paper.load_config(), demo, small)
 
 
 def main():

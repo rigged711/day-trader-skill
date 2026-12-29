@@ -14,6 +14,8 @@ function useRoute() {
   return { screen: name === "stock" || name === "bot" ? name : "home", sym: (sym ?? "").toUpperCase(), tf: tf ?? null, mark: mark.length ? decodeURIComponent(mark.join("-")) : null } as const;
 }
 
+const intoView = (b: HTMLButtonElement | null) => { b?.scrollIntoView({ block: "nearest", inline: "nearest" }); };
+
 export function App() {
   const r = useRoute();
   const [book, setBook] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function App() {
           {s && error && <Notice kind="bad" action={<TextButton onClick={reload}>Retry</TextButton>}>{error.offline ? "Lost the connection." : error.message} These numbers are from {at ? nyClock(at) : "earlier"}.</Notice>}
           {s && !error && s.status.stale && <Notice kind="warn">{s.status.stale}</Notice>}
           {s && s.books.length > 1 && r.screen !== "stock" && (
-            <div role="group" aria-label="Account" className="flex gap-2 overflow-x-auto pb-1">{s.books.map((b) => <button key={b.name} aria-pressed={b.name === s.book} onClick={() => setBook(b.name)} className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${b.name === s.book ? "border-foam bg-lift text-ink" : "border-line text-soft hover:text-ink"}`}>{b.name}</button>)}</div>
+            <div role="group" aria-label="Account" className="flex gap-2 overflow-x-auto pb-1">{s.books.map((b) => <button key={b.name} ref={b.name === s.book ? intoView : undefined} aria-pressed={b.name === s.book} onClick={() => setBook(b.name)} className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${b.name === s.book ? "border-foam bg-lift text-ink" : "border-line text-soft hover:text-ink"}`}>{b.label ?? b.name}</button>)}</div>
           )}
         </div>
         <div key={r.screen} className="rise">{screen}</div>

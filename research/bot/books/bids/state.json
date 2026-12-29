@@ -1,0 +1,14 @@
+{
+ "config": "f151980d",
+ "started": null,
+ "last_day": "2026-12-28",
+ "books": {
+  "bids": {
+   "equity": 25000,
+   "pos": null,
+   "day": null,
+   "open_equity": 25000,
+   "traded": 0
+  }
+ }
+}

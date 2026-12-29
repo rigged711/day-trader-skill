@@ -51,6 +51,7 @@ export function Bot({ s, reload, offline }: { s: BotState; reload: () => void; o
           ? <HoldButton key="off" label="Turn the kill switch off" holding="Keep holding" tone="foam" disabled={locked} onDone={() => act("unkill")} />
           : <HoldButton key="on" label="Stop everything" holding="Keep holding" tone="loss" disabled={locked} onDone={() => act("kill")} />}
         <p className="mt-1 text-center text-xs leading-relaxed text-soft">{st.killed ? "Turning it off lets the bot trade again, today included." : "The kill switch closes any open trade and blocks new ones until you turn it off."}</p>
+        {s.kind === "small" && s.controls.allowed && s.books.length > 1 && <p className="mt-3 text-center text-xs font-semibold leading-relaxed text-soft">Both buttons work on all {s.books.length} accounts at once.</p>}
         <div aria-live="assertive" className="mt-4 min-h-14">{said && <div key={said.text} className="rise"><Notice kind={said.ok ? "info" : "bad"}>{said.text}</Notice></div>}</div>
       </section>
 

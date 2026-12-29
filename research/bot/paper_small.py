@@ -19,7 +19,7 @@ import argparse, csv, datetime, hashlib, json, os, pickle, time
 import numpy as np
 import coach as C, feed, filings as FI, flush as FL, lab, late_reports as LR, market_calendar as cal, paper, resting as RS, run_round3 as R, run_round4 as R4, run_round7 as Z, signs as SG
 
-HERE = os.path.dirname(os.path.abspath(__file__)); ACCOUNTS = ("signs", "bids", "small"); CONFIG = os.path.join(HERE, "paper_small.json"); EVENINGS = os.path.join(HERE, "paper_small_evenings.json"); BOOK = "small"; BOOKS = os.path.join(HERE, "books", "small"); READY = datetime.time(16, 20); MAX_ERRORS = 3
+HERE = os.path.dirname(os.path.abspath(__file__)); ACCOUNTS = ("signs", "bids", "small"); TITLES = dict(signs="Short bot 2", bids="Dip buyer", small="Short bot 1"); CONFIG = os.path.join(HERE, "paper_small.json"); EVENINGS = os.path.join(HERE, "paper_small_evenings.json"); BOOK = "small"; BOOKS = os.path.join(HERE, "books", "small"); READY = datetime.time(16, 20); MAX_ERRORS = 3
 
 
 def hm(t):

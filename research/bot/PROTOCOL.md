@@ -358,8 +358,8 @@ As with `his_rules.py`, a sign only counts if the gap is at least 3 standard err
 
 # Round 6: his way, from his own articles
 
-Written on December 28, 2026, before any of these results. The owner asked to read all of Momentum's articles and learn his way. All 186 on trademomentum.org were downloaded: 38 were read in full, and in the
-other 148 every sentence in which he states a rule or a trade. The articles add things the videos didn't make clear, and that no earlier round tested.
+Written on December 28, 2026, before any of these results. The owner asked to read all of Momentum's articles and learn his way. All 186 on trademomentum.org were downloaded. For this round 38 were read, most of them to the end, and the
+other 148 were searched for sentences in which he states a rule or a trade. (They were all read to the end after this round and before round 7.) The articles add things the videos didn't make clear, and that no earlier round tested.
 
 **What is new in the articles**
 
@@ -421,3 +421,77 @@ the text first said "about half of his trades", which was a guess. Counted, it i
 **H1 fails every rule.** All 12 versions lost money, and the walk-forward test lost 55.3% (232 trades, profit factor 0.35, better than 0.7% of random entries). Output: `results/h1.txt`.
 Before costs the setups are close to a coin flip: -0.99% to -0.20% a trade when an unclear candle counts as a loss, -0.58% to +0.26% without the unclear ones. Costs then take 1.1 to 1.5% a trade.
 With the smaller stop slippage measured on real trades, and without the unclear ones, it is still -0.58% to -1.27% a trade.
+
+# Round 7: what the rest of his articles add
+
+Written on December 28, 2026, before any of these results. The owner asked to make the bot profitable with everything the articles say. By now all 186 have been read to the end. Most of it was already tested in rounds 3 to 6. This is what was not:
+
+| In the articles | In the old tests |
+|---|---|
+| A stock that was halted: never buy the first tick of the reopening. Wait for a dip, then for the price to take back its level, with the stop under the low. "No reclaim, no trade" | Never tested. Nothing was bought in the minute a halt ended |
+| "No wick, no entry": the trigger he demands is a candle with a long lower wick at the 9 EMA or VWAP | Round 6 bought over the last candle's high, wick or not |
+| The 5-minute chart is his main chart. The 1-minute chart is only for timing | Every rule read 1-minute candles |
+| Leave it alone if the spread is a real share of the stop distance, if the company has just filed to sell shares, or if the last days' gainers didn't follow through | Spread and share sales were never used as a rule |
+| A stock that lost VWAP, comes back to it with more volume, fails there and makes a lower high is the one short his site describes | F1's model sees how far VWAP is, not how often the price was turned away there |
+| "Virtually all individual trading losses can be traced to their aggressive orders" (a study he quotes) | K5 and K6 used waiting orders. Only K6's deepest and pickiest ones were good |
+
+**M1. After a pause (long).** Why it might work: during a trading pause nobody can get out. At the reopening everyone who wants out sells at once. When that is used up and the price takes back the level it reopened at, the forced sellers are gone.
+- A pause, seen on candles: 4 to 60 minutes in a row without a trade in regular hours, in a stock on the list that was busy just before (trades in 5 of the last 6 minutes, $100,000+ in the last 5). On 45 random days, 124 of 131 of these are on Nasdaq's own
+  list of halts, all 124 with the same reopening minute. There are 4,383 of them.
+- *First tick,* what he never does: buy at the reopening price, stop 10% under it.
+- *Reclaim,* his way: within 15 minutes the price has been at least 1% under the reopening price, and then a candle closes back over it. Buy at the next minute's open, at most 2% over that close. Stop a cent under the lowest price since the reopening,
+  at least 3% and at most 15% away. If the stock is paused again first, there's no trade.
+- *Quick:* sell at 1 times the risk, or after 10 minutes. *2R:* sell at twice the risk, or after 30 minutes (his time stop). A stock that is paused at that moment is sold at the first price after it.
+- Buys from 9:31 to 14:59, up to 3 a stock and day.
+- Costs: the real spread after 200 random pauses was measured first ([pause_spread.txt](results/pause_spread.txt)). It's 2.1 to 2.5 times as wide as just before the pause, for at least half an hour. So M1 pays 2.4 times the usual spread, on the way in and out.
+
+Grid (8): paused on the way up, on the way down x first tick, reclaim x quick, 2R.
+
+**M2. The wick (long).** Why it might work: a long wick under a line that many traders watch shows that the price was pushed through it and buyers took all of that back within one candle. The low of the wick is a clear place for the stop.
+On the 5-minute chart the wick and the stop are bigger, so the spread is a smaller part of the risk.
+- Candles of 1 or of 5 minutes. The first one that counts starts at 9:35, the last buy is at 10:59, and everything is sold at 11:30.
+- The candle: its low reaches the 9 EMA or VWAP (at most 0.3% over it), it closes over that line, the wick under its body is at least half the candle and twice the body, and the candle is at least 1% high. The 9 EMA is over the 20 EMA and the close is over VWAP.
+- Buy at the next open if that is over the wick's low and at most 2% over the close. Stop a cent under the wick, 1% to 15% away. 3 tries a stock, and done for the day after 3 losing trades, as in round 6.
+- *His checks,* at least 4 of these 5: the 9 EMA is over the 20 on the 5-minute chart; the SEC's files on the company are known and show no sale of new shares in the last 30 days and no registration or effective shelf in the last 90; the whole spread is at most a fifth
+  of the stop distance; yesterday's gainers closed at 84%+ of their highs on average (his hot market); the upper wicks of the last five 1-minute candles average at most 0.75% of the price (clean candles).
+  The last two did better in round 6 on these same years, and their numbers are the middle values of round 6's signals. So they're picked with hindsight. All five at once is met only 294 times in nine years, too rare to test.
+- Exits: *2R,* or *his:* round 6's exits read on candles of the same length, plus his time stop: everything is sold if nothing could be sold at a profit within 30 minutes.
+
+Grid (8): 1-minute, 5-minute x every stock on the list, his checks x 2R, his.
+
+**M3. The failed bounce (short).** Why it might work: under VWAP the average buyer of the day is losing money. When the price comes back to it, many of them sell to get out even. If that turns the price down again at a lower high, the buyers are used up.
+- On 5-minute candles, the first one starting at 9:35: a red candle gets to within 1% of VWAP or over it, and closes under it in its lower half. The 9 EMA is under the 20. The highest price of the last three candles is at least 3% under the day's high.
+- Short at the next open, last one at 10:59. Stop a cent over that bounce's high (or over VWAP if that is higher), or at the day's high so far. Both 5% to 25% away. Buy back at 2R or at 15:55.
+- Left out: stocks on Nasdaq's threshold list (known from 2018 on) and under the short-sale restriction. 3% borrow a trade.
+
+Grid (8): any volume, more volume than the candle before x stop over the bounce, at the day's high x 2R, close.
+
+**M4. The best shorts, second edition (short).** Why it might work: F1's model is the only rule that passed. It never saw the things he watches to decide that the easy part is over. Three changes:
+- *His signs as facts.* 31 new ones next to the 76 old ones (`NAMES` in signs.py): the 5-minute chart (distance to its 9 EMA, 9 over 20, 20 over 50, body, wicks, volume, lower highs and higher lows in a row), how often VWAP turned the price away or held it and how long it has been on that side,
+  topping tails, failed breaks of the pre-market high, pushes to a new high, how much of the drop a bounce took back and on what volume, pauses so far and their direction, the share of volume before the open, the gap, the fade before the open, the spread, the next half dollar,
+  how often this stock ran 30%+ in the last year and how much of it it kept, yesterday's volume, and undelivered shares (a free sign of heavy shorting).
+- *Before the open too.* He says pre-market gainers "pop and drop". So the model also learns from every fifth minute from 8:20 to 9:25, and half of the versions may short there.
+- *Scored in units of risk.* F1 ranks moments by the expected result in percent of the money put in. The account sizes every trade by its stop, so what it earns is the result divided by the stop distance. Half of the versions learn and rank by that, cut off at plus or minus 3 times the risk.
+- The rest is F1's: stop at the day's high so far, 5% to 25% away, last short before 11:00, 2R or 15:55, no stocks from the threshold list or under the short-sale restriction, 3% borrow, same kind of model.
+
+Grid (12): scored in percent, in units of risk x from 9:30, from 8:20 x the top 1%, 2%, 4% of last year's scores.
+
+**M5. The waiting bids, second edition (long).** Why it might work: a flush is a crowd of stop orders that sell at any price, and the ones who get paid are the bids already waiting underneath. In K6 the results rose with the depth of the bid and with the score,
+and only the deepest bids with the best scores made money. This goes one step further in both directions.
+- K6's orders, fills, stops, 10-minute limit and costs. The bids wait 2.5 or 4 average candles under the last price. The model gets the 31 new facts and is scored in units of risk.
+
+Grid (12): 2.5, 4 ranges down x sold halfway, all the way back x the top 1%, 2%, 4% of last year's scores.
+
+48 versions, 230 in all seven rounds.
+
+**Costs, size and account rules** are those of rounds 3 to 6: half the usual spread on each market order, 1% extra on stops, 3% borrow on shorts, 0.5% risk a trade, at most 40% of the account in one stock, no margin, 2% daily loss stop, flat 5 minutes before the close.
+
+**Random entries:** each trade is replaced by a random minute of the same year that the idea was watching, with the same stop distance in %, the same exit and the same size. M1: any minute from 9:31 to 14:59 in which a stock on the list traded.
+M2: such a minute from 9:40 to 10:59 on the front side (9 EMA over 20 EMA, over VWAP). M3 and M4: every fifth minute in the version's hours in which the stock could be shorted. M5: a minute in which the version had an order waiting.
+
+**Pass rules:** the same six, with a t-statistic of at least **3.0**. Anything that passes also needs rule 7 (every trade again at the prices really paid, profit factor still 1.10+).
+M4 replaces F1's rule only if its walk-forward test also beats F1's on the same years, in profit (+$18,285) and in Sharpe (1.74).
+
+**What a pass would mean:** M4 and M5 are second tries on years in which F1 and K6 were already seen, so a pass is weaker evidence than it looks. 2025-2026 is used up as a test. Whatever passes gets a paper account of its own, and only that can prove it.
+
+**Described, not tested as versions:** every signal of M1 to M3 as one trade, at perfect prices and after costs, and for M4 how well its scores sort the moments of years it had never seen, next to F1's.

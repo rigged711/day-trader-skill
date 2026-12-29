@@ -246,7 +246,7 @@ Commands: `python3 run_small.py n1`, `python3 night_signs.py`.
 
 ## 9. Round 6: his way, from his own articles
 
-All 186 articles on trademomentum.org were downloaded. 38 were read in full, and in the other 148 the sentences where he states a rule or a trade. They say more clearly than the videos which setups come first, that he now trades mostly after the bell, and how he gets out.
+All 186 articles on trademomentum.org were downloaded. For this round 38 were read, most of them to the end, and the other 148 were searched for his rules and trades. (All of them were read to the end afterwards, for round 7.) They say more clearly than the videos which setups come first, that he now trades mostly after the bell, and how he gets out.
 
 **A mistake caught before the test.** He calls the 90 EMA his key support line. His trades were laid over the real candles, and his line turned out to be on a 5-second chart. On a 1-minute chart it's almost the same as the **9 EMA**. A 90 EMA on a 1-minute chart was 8 to 25% too low on five of the six stocks checked.
 

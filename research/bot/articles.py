@@ -23,6 +23,19 @@ def split(L, free_after=lambda t: t["x"]):
     return out
 
 
+def plain(g, o, w, c="r"):
+    """A signal as a trade for the account."""
+    return dict(day=g["day"], s=g["s"], k=g["k"], x=o["x"], side=-1 if g.get("short") else 1, e=g["e"], px=o["px"], stop=o.get("stop", g.get("stop")), dist=o.get("dist", g.get("dist")), w=w, r=w * o[c], stopped=o.get("stopped", o.get("why") == "stop"), why=o.get("why", ""))
+
+
+def booked(day, T): return account(T, {s: day.A[i] for i, s in enumerate(day.names)}) if T else []
+
+
+def pool(day, d, on, minutes):
+    """The minutes random entries may use."""
+    ok = np.zeros(day.c.shape[1], bool); ok[list(minutes)] = True; i, t = np.nonzero(on & ok); return [(d, int(a), int(b), float(h)) for a, b, h in zip(i, t, R.half(day, i, t))] if len(i) else []
+
+
 # ---- M1: after a pause
 WAIT, DIP, NEAREST, FARTHEST, BLIND = 15, 0.01, 0.03, 0.15, 0.10
 QUICK = {"quick": (1, 10), "2R": (2, 30)}                         # target in times the risk, minutes until everything is sold
@@ -63,8 +76,9 @@ def paid(e, px, why, buy, sell, c=1.0):
 
 
 def m1_day(d):
+    """([every signal of the day with both results], {version: trades}, {version: trades at double costs})"""
     day = R.load(d); out = []
-    if not day.n: return out
+    if not day.n: return out, {}, {}
     end = 330 + cal.close_minute(d) - 5
     for i in range(day.n):
         for t, way, how, e, stop, back, a in reopened(day, i, end):
@@ -72,13 +86,25 @@ def m1_day(d):
             for x, (r, m) in QUICK.items():
                 px, at, why = timed(day.A[i], t, e, stop, e + r * (e - stop), min(t + m, end)); g["out"][x] = dict(px=px, x=at, why=why, r0=paid(e, px, why, 0, 0, 0), r=paid(e, px, why, hf * WIDER, hf * WIDER), r2=paid(e, px, why, hf * WIDER, hf * WIDER, 2.0))
             out.append(g)
-    return out
+    def trades(v, c): return booked(day, split([dict(plain(g, g["out"][v[2]], g["w"], "r2" if c == 2 else "r"), cost=2 * hf_ * WIDER * c, tg=v[2]) for g in out if (g["way"], g["how"]) == v[:2] for hf_ in (g["hf"],)]))
+    return out, {v: trades(v, 1) for v in GRID1}, {v: trades(v, 2) for v in GRID1}
+
+
+def watched1(d):
+    """Every minute from 9:31 to 14:59 in which a stock on the list traded: (day, stock, minute, half the spread)."""
+    day = R.load(d); return pool(day, d, day.q & (day.v > 0), range(331, min(LATE["m1"], 330 + cal.close_minute(d) - 6))) if day.n else []
+
+
+def random1(a):
+    d, rows = a; day = R.load(d); end = 330 + cal.close_minute(d) - 5; res = np.zeros(R.RUNS)
+    for run, i, t, hf, dist, x, w in rows: e = float(day.o[i, t]); r, m = QUICK[x]; px, _, why = timed(day.A[i], t, e, e * (1 - dist), e * (1 + r * dist), min(t + m, end)); res[run] += w * paid(e, px, why, hf, hf)
+    return res
 
 
 # ---- M2: the wick
 TOUCH, RANGE, FIRST2, FLAT2, NEAREST2, FARTHEST2, SLOW = 0.003, 0.01, 335, 450, 0.01, 0.15, 30
 CHECK = dict(spread=0.20, held=0.84, wicks=0.0075); ENOUGH = 4   # his checklist: the whole spread at most a fifth of the stop, yesterday's gainers closed at 84% of their highs or better, small upper wicks
-GRID2 = list(itertools.product((1, 5), ("every stock", "his checks"), ("2R", "his")))
+CHARTS = {"1-minute": 1, "5-minute": 5}; GRID2 = list(itertools.product(CHARTS, ("every stock", "his checks"), ("2R", "his")))
 
 
 def wick(q):
@@ -134,8 +160,8 @@ def result(e, parts, hf, c=1.0):
 
 
 def m2_day(d):
-    day = R.load(d); out = []; S = {n: wicks(day, n) for n in (1, 5)}
-    if not any(S.values()): return out
+    day = R.load(d); out = []; S = {n: wicks(day, n) for n in CHARTS.values()}
+    if not any(S.values()): return out, {}, {}
     H.look(day); X = R.facts(d, day); q = SG.candles(day, 5); trend = q["e9"] > q["e20"]
     for n, L in S.items():
         if not L: continue
@@ -143,7 +169,19 @@ def m2_day(d):
             g = dict(day=d, s=day.names[i], i=i, t=t, n=n, e=e, stop=stop, dist=(e - stop) / e, hf=hf, usd=float(day.usd[i, t - 1]), check=checks(X[i, t], trend[i, t // 5 - 1], hf, (e - stop) / e), unsure=bool(day.l[i, t] <= stop + EPS), out={})
             for how in ("2R", "his"): parts, x = follow(day.A[i], t, e, stop, how, float(day.top[i, t - 1]), n); g["out"][how] = dict(x=x, parts=parts, r0=result(e, parts, hf, 0), r=result(e, parts, hf), r2=result(e, parts, hf, 2))
             out.append(g)
-    return out
+    trades = lambda v, c: H.account([g for g in out if g["n"] == CHARTS[v[0]] and (v[1] == "every stock" or sum(g["check"]) >= ENOUGH)], v[2], c)
+    return out, {v: trades(v, "r") for v in GRID2}, {v: trades(v, "r2") for v in GRID2}
+
+
+def watched2(d):
+    """Every minute from 9:40 to 10:59 in which a stock on the list was on the front side."""
+    day = R.load(d); return pool(day, d, day.trend & (day.v > 0), range(340, LATE["m2"])) if day.n else []
+
+
+def random2(a):
+    d, rows = a; day = H.look(R.load(d)); res = np.zeros(R.RUNS)
+    for run, i, t, hf, dist, (how, n), w in rows: e = float(day.o[i, t]); res[run] += w * result(e, follow(day.A[i], t, e, e * (1 - dist), how, float(day.top[i, t - 1]), n)[0], hf)
+    return res
 
 
 # ---- M3: the failed bounce
@@ -171,16 +209,26 @@ def bounces(day):
 
 def m3_day(d):
     day = R.load(d); L = bounces(day); out = []
-    if not L: return out
+    if not L: return out, {}, {}
     no = R4.blocked_day((d, [day.names[i] for _, i, _, _ in L], [t for t, _, _, _ in L])); end = 330 + cal.close_minute(d) - 5; hf = R.half(day, [i for _, i, _, _ in L], [t for t, _, _, _ in L])
     for (t, i, more, hi), b, h in zip(L, no, map(float, hf)):
         if b: continue
-        e = float(day.o[i, t]); g = dict(day=d, s=day.names[i], i=i, k=t, more=more, e=e, hf=h, out={})
+        e = float(day.o[i, t]); g = dict(day=d, s=day.names[i], i=i, k=t, short=True, more=more, e=e, hf=h, out={})
         for stop in ("bounce", "day high"):
             dist = float(np.clip((hi + 0.01) / e - 1, 0.05, 0.25)) if stop == "bounce" else C.risk(day, i, t, -1)
-            for x in C.EXITS: r, at, px, st = C.outcome(day.A[i], t, -1, dist, x, end); worse = SMALL_STOP * px / (1 + SMALL_STOP) / e if st else 0.0; g["out"][(stop, x)] = dict(dist=dist, r0=r + worse, r=r - C.costs(-1, h), r2=r - worse - C.costs(-1, h, 2), x=at, px=px, stopped=st)
+            for x in C.EXITS: r, at, px, st = C.outcome(day.A[i], t, -1, dist, x, end); worse = SMALL_STOP * px / (1 + SMALL_STOP) / e if st else 0.0; g["out"][(stop, x)] = dict(dist=dist, stop=e * (1 + dist), r0=r + worse, r=r - C.costs(-1, h), r2=r - worse - C.costs(-1, h, 2), x=at, px=px, stopped=st)
         out.append(g)
-    return out
+    trades = lambda v, c: booked(day, split([dict(plain(g, g["out"][v[1:]], min(lab.RISK / g["out"][v[1:]]["dist"], FL.MAX_SHARE), "r2" if c == 2 else "r"), cost=C.costs(-1, g["hf"], c), tg=v[2]) for g in out if v[0] == "any volume" or g["more"]]))
+    return out, {v: trades(v, 1) for v in GRID3}, {v: trades(v, 2) for v in GRID3}
+
+
+def watched3(d):
+    """Every fifth minute from 9:40 to 10:55 in which a stock on the list could be shorted."""
+    day = R.load(d); L = pool(day, d, day.q & (day.v > 0), range(340, LATE["m3"], 5)) if day.n else []
+    return [x for x, b in zip(L, R4.blocked_day((d, [day.names[x[1]] for x in L], [x[2] for x in L]))) if not b] if L else []
+
+
+def random3(a): return R.random_moments(("k4",) + a)
 
 
 # ---- counting, before any result
@@ -211,6 +259,47 @@ def count():
     with Pool(R.CPUS) as P: N = collections.Counter(x for l in P.imap(count_day, R.sessions(), chunksize=16) for x in l)
     years = [str(y) for y in range(2016, 2025)]; print("%-30s %7s  %s" % ("signals", "all", "  ".join(years)))
     for k in sorted({k for k, _ in N}): print("%-30s %7d  %s" % (k, sum(N[(k, y)] for y in years), "  ".join("%4d" % N[(k, y)] for y in years)))
+
+
+# ---- the report
+IDEAS = dict(m1=(GRID1, m1_day, watched1, random1, lambda v: v[2]), m2=(GRID2, m2_day, watched2, random2, lambda v: (v[2], CHARTS[v[0]])), m3=(GRID3, m3_day, watched3, random3, lambda v: v[2]))
+
+
+def line(name, G, get, dist):
+    """Every signal of a kind as one trade: average at perfect prices and after costs with its 95% range, how often it wins."""
+    if len(G) < 30: return "  %-44s %5d signals, too few" % (name, len(G))
+    q = [g["day"] for g in G]; z = lambda k: 100 * np.array([get(g)[k] for g in G]); (p, pe), (a, ae) = H.mean_by_day(z("r0"), q), H.mean_by_day(z("r"), q)
+    return "  %-44s %5d signals: at perfect prices %+.2f%% (+/- %.2f%%), after costs %+.2f%% (+/- %.2f%%), %.0f%% won, stop %.1f%% away" % (name, len(G), p, pe, a, ae, 100 * (z("r") > 0).mean(), 100 * np.mean([dist(g) for g in G]))
+
+
+def described(kind, G):
+    out = ["", "EVERY SIGNAL AS ONE TRADE, in % of the money put in (+/- is the 95% range)"]
+    if kind == "m1": out += [line(" ".join(v), [g for g in G if (g["way"], g["how"]) == v[:2]], lambda g: g["out"][v[2]], lambda g: g["dist"]) for v in GRID1]
+    if kind == "m2":
+        out += [line(" ".join(v), [g for g in G if g["n"] == CHARTS[v[0]] and (v[1] == "every stock" or sum(g["check"]) >= ENOUGH)], lambda g: g["out"][v[2]], lambda g: g["dist"]) for v in GRID2]
+        out += [line("%s all 5 checks %s" % (c, how), [g for g in G if g["n"] == n and all(g["check"])], lambda g: g["out"][how], lambda g: g["dist"]) for c, n in CHARTS.items() for how in ("2R", "his")]
+        out += [line("%s %s, clear candles only" % (c, how), [g for g in G if g["n"] == n and not g["unsure"]], lambda g: g["out"][how], lambda g: g["dist"]) for c, n in CHARTS.items() for how in ("2R", "his")]
+    if kind == "m3": out += [line(" ".join(v), [g for g in G if v[0] == "any volume" or g["more"]], lambda g: g["out"][v[1:]], lambda g: g["out"][v[1:]]["dist"]) for v in GRID3]
+    return "\n".join(out)
+
+
+def run(kind):
+    grid, one, watch, chance, exit_ = IDEAS[kind]; days = R.sessions(); R.init(); R.MIN_T = MIN_T; t0 = time.time()
+    if kind == "m3": lists()
+    with Pool(R.CPUS) as P:
+        L = P.map(one, days, chunksize=8); G = [g for x in L for g in x[0]]; T, T2 = ({v: [t for x in L for t in x[k].get(v, ())] for v in grid} for k in (1, 2)); print("  %d signals, %.0f s" % (len(G), time.time() - t0), file=sys.stderr, flush=True)
+        def rand(wf, picks):
+            U = {}
+            for l in P.imap(watch, [d for d in days if d >= "2019"], chunksize=16):
+                for u in l: U.setdefault(u[0][:4], []).append(u)
+            by = R.draws(wf, U.get, lambda t: exit_(picks[int(t["day"][:4])])); return sum(P.map(chance, list(by.items()), chunksize=8))
+        R.report(kind, T, T2, days, rand, ", %d signals" % len(G))
+    print(described(kind, G)); pickle.dump(G, open(os.path.join(lab.DATA, kind + "_signals.pkl"), "wb"))
+
+
+def m1(): run("m1")
+def m2(): run("m2")
+def m3(): run("m3")
 
 
 if __name__ == "__main__": globals()[sys.argv[1]]()

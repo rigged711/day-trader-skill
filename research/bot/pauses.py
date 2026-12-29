@@ -34,22 +34,25 @@ def everything():
     with Pool(R.CPUS) as P: return [x for l in P.imap(seen, R.sessions(), chunksize=16) for x in l]
 
 
-def official(d):
-    """[(ticker, code, minute it stopped, minute it traded again or None)] from Nasdaq's list for one day."""
-    for a in range(5):
-        try: b = urllib.request.urlopen(urllib.request.Request(FEED % (d[5:7] + d[8:] + d[:4]), headers={"User-Agent": "day-trader-skill research"}), timeout=40).read().decode("utf-8-sig"); break
-        except OSError: time.sleep(3 * (a + 1))
-    else: raise RuntimeError("no answer from Nasdaq for " + d)
-    g = lambda k, i: (re.search("<ndaq:%s>([^<]*)" % k, i) or [None, ""])[1].strip(); m = lambda s: (int(s[:2]) - 4) * 60 + int(s[3:5]) if s else None; time.sleep(0.7)
-    return [(g("IssueSymbol", i), g("ReasonCode", i), m(g("HaltTime", i)), m(g("ResumptionTradeTime", i))) for i in b.split("<item>")[1:]]
+def official(d, tries=8):
+    """[(ticker, code, minute it stopped, minute it traded again or None)] from Nasdaq's list for one day. The site sometimes answers with an empty list for a day that has one: that is asked again and never counts as "no halts"."""
+    g = lambda k, i: (re.search("<ndaq:%s>([^<]*)" % k, i) or [None, ""])[1].strip(); m = lambda s: (int(s[:2]) - 4) * 60 + int(s[3:5]) if s else None
+    for a in range(tries):
+        try:
+            b = urllib.request.urlopen(urllib.request.Request(FEED % (d[5:7] + d[8:] + d[:4]), headers={"User-Agent": "day-trader-skill research"}), timeout=40).read().decode("utf-8-sig")
+            if "<item>" in b: return [(g("IssueSymbol", i), g("ReasonCode", i), m(g("HaltTime", i)), m(g("ResumptionTradeTime", i))) for i in b.split("<item>")[1:]]
+        except OSError: pass
+        time.sleep(1.5 * (a + 1))
+    raise RuntimeError("no list of halts from Nasdaq for " + d)
 
 
 def check(n=5):
     by = collections.defaultdict(list); rng = np.random.default_rng(3)
     for x in everything(): by[x[0]].append(x)
     days = [D[i] for y in range(2016, 2025) for D in [sorted(d for d in by if d[:4] == str(y))] for i in sorted(rng.permutation(len(D))[:int(n)])]; hit = same = total = 0
+    with ThreadPoolExecutor(3) as P: lists = dict(zip(days, P.map(official, days)))
     for d in days:
-        L = official(d)
+        L = lists[d]
         for _, s, a, t, _ in by[d]: x = [o for o in L if o[0] == s and o[2] is not None and abs(o[2] - a) <= 1]; total += 1; hit += bool(x); same += bool(x) and x[0][3] == t
     print("pauses in the candles on %d random days: %d. On Nasdaq's list, stopped within a minute of it: %d. Trading again in the same minute: %d" % (len(days), total, hit, same))
 

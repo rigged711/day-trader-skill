@@ -436,8 +436,8 @@ Written on December 28, 2026, before any of these results. The owner asked to ma
 | "Virtually all individual trading losses can be traced to their aggressive orders" (a study he quotes) | K5 and K6 used waiting orders. Only K6's deepest and pickiest ones were good |
 
 **M1. After a pause (long).** Why it might work: during a trading pause nobody can get out. At the reopening everyone who wants out sells at once. When that is used up and the price takes back the level it reopened at, the forced sellers are gone.
-- A pause, seen on candles: 4 to 60 minutes in a row without a trade in regular hours, in a stock on the list that was busy just before (trades in 5 of the last 6 minutes, $100,000+ in the last 5). On 45 random days, 124 of 131 of these are on Nasdaq's own
-  list of halts, all 124 with the same reopening minute. There are 4,383 of them.
+- A pause, seen on candles: 4 to 60 minutes in a row without a trade in regular hours, in a stock on the list that was busy just before (trades in 5 of the last 6 minutes, $100,000+ in the last 5). On 45 random days, 111 of 117 of these are on Nasdaq's own
+  list of halts, all 111 with the same reopening minute (`python3 pauses.py check 5`, [output](results/pause_check.txt)). There are 4,383 of them.
 - *First tick,* what he never does: buy at the reopening price, stop 10% under it.
 - *Reclaim,* his way: within 15 minutes the price has been at least 1% under the reopening price, and then a candle closes back over it. Buy at the next minute's open, at most 2% over that close. Stop a cent under the lowest price since the reopening,
   at least 3% and at most 15% away. If the stock is paused again first, there's no trade.

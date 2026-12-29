@@ -1,0 +1,1 @@
+pauses in the candles on 45 random days: 117. On Nasdaq's list, stopped within a minute of it: 111. Trading again in the same minute: 111

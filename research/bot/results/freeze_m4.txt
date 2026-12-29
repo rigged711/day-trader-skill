@@ -1,0 +1,39 @@
+the coach learned from 460186 moments up to 2024; a moment needs a score over +0.389 times the risk
+346 trades in 1510 sessions, 1.1 a week, average +0.1771% of the account a trade
+  edge     total %            5th     8.90  middle    17.88  95th    26.41
+  edge     profit factor      5th     1.37  middle     1.89  95th     2.66
+  edge     without best 5 %   5th     4.27  middle    13.23  95th    21.75
+  edge     worst drop %       5th    -4.71  middle    -2.60  95th    -1.51
+  edge     sessions           5th   348.00  middle   437.00  95th   534.00
+  no edge  total %            5th    -9.05  middle     0.04  95th     8.87
+  no edge  profit factor      5th     0.72  middle     1.00  95th     1.41
+  no edge  without best 5 %   5th   -12.83  middle    -3.74  95th     5.09
+  no edge  worst drop %       5th   -11.90  middle    -5.76  95th    -2.83
+  no edge  sessions           5th   350.00  middle   437.00  95th   537.00
+chance to pass: backtest-size edge 90%, no edge 3%; trades needed to tell the two apart (80% power): 91
+{
+ "account": 25000,
+ "book": "signs",
+ "idea": "m4",
+ "rule": "top 2%",
+ "exit": "2R",
+ "unit": "risk",
+ "need": 0.064813,
+ "slip": 0.0,
+ "coach": "paper_signs_coach.npz",
+ "sides": "short",
+ "text": "Small caps up 30% or more today, $1 to $20, with 500,000+ shares traded. Every fifth minute from 8:20 to 10:55 New York time a model that also reads 31 signs from Momentum's articles scores each of them in units of risk and bets on a fall (a short) at only its best 2% of moments, with the stop at the day's high. It takes profit at twice the risk. Stocks that probably can't be borrowed are left out. It risks at most 0.5% of the account a trade and is flat by 15:55.",
+ "note": "Betting against small caps needs borrowed shares, which many brokers don't have or charge a lot for. One squeeze can cost more than the stop says.",
+ "first": 260,
+ "last": 420,
+ "borrow_check": true
+}
+{
+ "min_trades": 100,
+ "min_weeks": 6,
+ "max_drop": -11.9,
+ "min_total": 0.0,
+ "min_pf": 1.0,
+ "min_without_best5": 6.2,
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 3% of the time, and one as good as the backtest about 90%. Betting against small caps needs borrowed shares, which many brokers don't have or charge a lot for. One squeeze can cost more than the stop says."
+}

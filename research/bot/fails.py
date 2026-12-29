@@ -1,11 +1,11 @@
 """Shares sold but not delivered on time, from the SEC's fails-to-deliver files: the best free sign that a stock is heavily shorted and hard to borrow. Each number counts only from the day its file came out.
 
   python3 fails.py build      reads ftd/*.zip -> sec/fails.pkl = {ticker: [(day the file came out, last day with fails, shares failed on it, most on one day, days with fails)]}"""
-import collections, datetime, glob, os, pickle, re, sys, zipfile
+import collections, datetime, glob, os, pickle, re, sys, tempfile, zipfile
 import numpy as np
 import lab
 
-D = lab.DATA
+D = lab.DATA; PAGE = "https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
 
 
 def came_out(name, made):
@@ -31,6 +31,24 @@ def build():
             for s, r in R.items(): F[s].append((out,) + r)
     for v in F.values(): v.sort()
     pickle.dump(dict(F), open(D + "/sec/fails.pkl", "wb")); print("fails DONE", len(fs), "files,", len(F), "tickers")
+
+
+def recent(d, days=62):
+    """{ticker: rows} from the SEC's newest files, for a new day: those due in the two months before it. A file that counts reaches back 30 days at most, so older ones can't matter."""
+    import shares as SH
+    last = datetime.date.fromisoformat(d); F = collections.defaultdict(list); L = []
+    for u in sorted(set(re.findall(r'href="([^"]*cnsfails\d{6}[ab][^"]*\.zip)"', (SH.web(PAGE) or b"").decode("utf-8", "replace")))):
+        due = came_out(os.path.basename(u), datetime.date.min)
+        if last - datetime.timedelta(days=days) <= due < last: L.append(u if u.startswith("http") else "https://www.sec.gov" + u)
+    if len(L) < 2: raise RuntimeError("the SEC's list of failed deliveries looks wrong: %d files for the two months before %s" % (len(L), d))
+    with tempfile.TemporaryDirectory() as t:
+        for u in L:
+            p = os.path.join(t, os.path.basename(u))
+            with open(p, "wb") as f: f.write(SH.web(u) or b"")
+            out, R = one_file(p)
+            for s, r in R.items(): F[s].append((out,) + r)
+    for v in F.values(): v.sort()
+    return dict(F)
 
 
 def known(rows, d, shares, usual):

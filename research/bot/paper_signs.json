@@ -1,0 +1,17 @@
+{
+ "account": 25000,
+ "book": "signs",
+ "idea": "m4",
+ "rule": "top 2%",
+ "exit": "2R",
+ "unit": "risk",
+ "need": 0.064813,
+ "slip": 0.0,
+ "coach": "paper_signs_coach.npz",
+ "sides": "short",
+ "text": "Small caps up 30% or more today, $1 to $20, with 500,000+ shares traded. Every fifth minute from 8:20 to 10:55 New York time a model that also reads 31 signs from Momentum's articles scores each of them in units of risk and bets on a fall (a short) at only its best 2% of moments, with the stop at the day's high. It takes profit at twice the risk. Stocks that probably can't be borrowed are left out. It risks at most 0.5% of the account a trade and is flat by 15:55.",
+ "note": "Betting against small caps needs borrowed shares, which many brokers don't have or charge a lot for. One squeeze can cost more than the stop says.",
+ "first": 260,
+ "last": 420,
+ "borrow_check": true
+}

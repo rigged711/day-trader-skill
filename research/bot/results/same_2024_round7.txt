@@ -1,0 +1,10 @@
+2024, risk from 8:20 top 2%: backtest 71 trades, paper account's code 71. In both: 71, of those identical in time, prices and result: 71
+  only in the backtest: []
+  only in the paper code: []
+  different: []
+  sum of results: backtest +12.695%, paper code +12.695%
+2024, 2.5 1.0 top 2%: backtest 59 trades, paper account's code 59. In both: 59, of those identical in time, prices and result: 59
+  only in the backtest: []
+  only in the paper code: []
+  different: []
+  sum of results: backtest +8.861%, paper code +8.861%

@@ -1,11 +1,12 @@
 """Round 7, M4 and M5 on 2016-2024 (rules in PROTOCOL.md): F1's and K6's models again, with Momentum's signs as extra facts and scored in units of risk. Never loads the holdout.
   python3 run_round7.py m4        the best shorts, second edition (needs signs.py past, fails.py build and regsho.py fetch first)
   python3 run_round7.py m5        the waiting bids, second edition
-  python3 run_round7.py real      M4's trades again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)"""
+  python3 run_round7.py real      M4's trades again, with the real trades of every entry and exit (downloads, needs ALPACA_HDR)
+  python3 run_round7.py tape      M5's version with the best Sharpe as its paper account trades it: a buy counts only when the exchange tape shows it was filled (downloads)"""
 import itertools, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
-import articles as AR, coach as C, flush as FL, lab, resting as RS, run_round3 as R, run_round4 as R4, signs as SG
+import articles as AR, coach as C, flush as FL, lab, late_reports as LR, market_calendar as cal, resting as RS, run_round3 as R, run_round4 as R4, signs as SG
 warnings.simplefilter("ignore")
 MIN_T, CUT, TOPS = 3.0, 3.0, (1, 2, 4); C.HOURS["m4"] = (260, 660, 5)                 # every fifth minute from 8:20 to 15:00
 UNITS, FROM = ("percent", "risk"), {"from 9:30": 330, "from 8:20": 260}; GRID4 = list(itertools.product(UNITS, FROM, ["top %d%%" % t for t in TOPS])); LAST = 420
@@ -110,6 +111,39 @@ def real():
     Q = pickle.load(open(lab.DATA + "/m4.pkl", "rb")); dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = R4.best(Q["R"], dev); N = {}
     for name, T, days in (("walk-forward 2019-2024", Q["wf"], [d for d in dev if d >= "2019"]), (" ".join(v), Q["R"][v], dev)): N[name] = R4.copied(T, "2R", days, name); print()
     pickle.dump(N, open(lab.DATA + "/m4_real.pkl", "wb"))
+
+
+def span(t): return max(t["x"], t["k"] + LR.HOLD)
+
+
+def on_tape(d, z, b, need, get, lo=0, hi=None):
+    """One day of M5 on the trades really made on exchanges. Each buy is checked on the tape, the earliest first: one that nobody filled there never happened, so its money stays free for the next one, and the others end as the tape says.
+    get(trade): the tape from the minute of the buy on. Needs R.W["D"] and R.W["S"] like run_round3.coached."""
+    D, S = R.W["D"], R.W["S"][(z, b)][lo:hi]; v = "%s %s" % (z, b); g = lambda k: D[k][lo:hi]; hit, x, st, i, t, w, hf = g("hit %s" % z).copy(), g("x " + v).copy(), g("st " + v).copy(), g("i"), g("t"), g("w %s" % z), g("hf"); done = {}
+    if not (S > need).any(): return []
+    day = R.load(d); end = 330 + cal.close_minute(d) - 5; L, C_ = RS.orders(day, z, "any")
+    while True:
+        n = RS.placed([(int(t[m]), int(i[m]), float(S[m]), float(w[m]), int(x[m]) if hit[m] else None, bool(st[m] == 1)) for m in range(len(S))], need); new = [m for m in n if m not in done]
+        if not new: break
+        m = min(new, key=lambda m: t[m]); e = float(L[i[m], t[m]]); q = RS.one(day, int(i[m]), int(t[m]), e, float(C_[i[m], t[m]]) - e, b, end, float(hf[m])); r = LR.replay_bid(q, get(q))
+        if r is None: hit[m] = False; continue
+        r.pop("lost", None); done[m] = dict(r, score=float(S[m]), stopped=r["why"] == "stop"); x[m], st[m] = r["x"], r["why"] == "stop"
+    return R.account([done[m] for m in n]) if n else []
+
+
+def tape():
+    Q, Z_ = pickle.load(open(lab.DATA + "/m5.pkl", "rb")), pickle.load(open(lab.DATA + "/m5_scores.pkl", "rb")); D, S = Z_["D"], Z_["S"]; dev = [d for d in R.sessions() if d >= str(R.FIRST)]; v = R4.best(Q["R"], dev); z, b = float(v[0]), float(v[1]); R.init(); R.W["D"], R.W["S"] = D, S
+    year = np.array([int(d[:4]) for d in D["d"]]); need = {y: bar(S[(z, b)], year, y, percent_of(v)) for y in range(R.FIRST, 2025)}; cut = np.concatenate([[0], np.nonzero(D["d"][1:] != D["d"][:-1])[0] + 1, [len(year)]]); N = []
+    LR.tapes("m5", Q["R"][v], span); p = lab.DATA + "/m5_tapes.pkl"; have = pickle.load(open(p, "rb")); n0 = len(have)
+    def get(t):
+        k = (t["s"], t["day"], t["k"], span(t))
+        if k not in have: have[k] = LR.tape(*k)
+        return have[k]
+    for a, c in zip(cut[:-1], cut[1:]):
+        d = str(D["d"][a])
+        if d >= str(R.FIRST): N += on_tape(d, z, b, need[int(d[:4])], get, a, c)
+    pickle.dump(have, open(p, "wb")); pickle.dump(N, open(lab.DATA + "/m5_tape.pkl", "wb")); print("M5, %s, every buy checked on the exchange tape while trading (%d tapes were new)" % (" ".join(v), len(have) - n0)); print(lab.line("as tested, on candles", lab.metrics(lab.compound(Q["R"][v]), dev))); print(lab.line("as the paper account trades", lab.metrics(lab.compound(N), dev)))
+    for y in range(R.FIRST, 2025): print(lab.line("  %d" % y, lab.metrics(lab.compound([t for t in N if t["day"][:4] == str(y)]), [d for d in dev if d[:4] == str(y)])))
 
 
 if __name__ == "__main__": globals()[sys.argv[1]]()

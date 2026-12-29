@@ -28,4 +28,4 @@ def test_pass_marks_come_from_the_backtest(monkeypatch, capsys):
 
 @pytest.mark.parametrize("kind", list(Z.GRIDS))
 def test_every_version_has_its_own_words(kind):
-    W = [Z.text(kind, g) for g in Z.GRIDS[kind]]; assert len(set(W)) == len(W) and all("0.5%" in w for w in W) and (("short" in W[0]) == (kind in ("k4", "f1")))
+    W = [Z.text(kind, g) for g in Z.GRIDS[kind]]; assert len(set(W)) == len(W) and all("0.5%" in w for w in W) and (("short" in W[0]) == (kind in ("k4", "f1", "m4")))

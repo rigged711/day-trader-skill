@@ -57,9 +57,10 @@ def companies(now=None, table=None):
     return {**{s: c for s, c in now.items() if s not in test}, **{s: int(c) for s, c in test.items() if c}}
 
 
-def build(d, universe=None, ciks=None, tape=False, shorts=False, known=None, **kw):
+def build(d, universe=None, ciks=None, tape=False, shorts=False, known=None, signs=False, **kw):
     """dict(X: {ticker: dict(row, bars)}, daily: {ticker: FACTS}, heat: (yesterday's movers, how they held, the same over five days), filed: {ticker: SEC filings}, prints: the trades of every minute that
-    may hold a flush candle, only with tape=True, yesterday: {ticker: (yesterday's low, the close before it)}, threshold: tickers on Nasdaq's list of the evening before, only with shorts=True, own: this day's gainers, for the days after it).
+    may hold a flush candle, only with tape=True, yesterday: {ticker: (yesterday's low, the close before it)}, threshold: tickers on Nasdaq's list of the evening before, only with shorts=True, own: this day's gainers, for the days after it,
+    past: {ticker: its own past from the daily chart} and fails: {ticker: undelivered shares}, only with signs=True, made: which of these were asked for).
     known: {session: what own was on that evening}. A stock that has vanished since then (delisted, say) isn't on today's list any more, but it was one of that day's gainers. So the longer of the two lists counts."""
     U = universe or tickers(); day = datetime.date.fromisoformat(d); past = cal.previous_sessions(d, BACK + 15); no = regsho.evening(past[-1]) if shorts else set()
     if no is None: raise RuntimeError("Nasdaq has no threshold list for %s, so nobody knows which stocks can't be borrowed" % past[-1])         # it never missed a session from 2018 to 2026
@@ -81,8 +82,10 @@ def build(d, universe=None, ciks=None, tape=False, shorts=False, known=None, **k
     if tape:
         day = FL.Day(d, X); P = {}
         for i, j, _, _ in day.candles(): P[(day.names[i], j)] = F.prints(day.names[i], d, j, j, kw.get("asof", d))
+    old = lost = None
+    if signs: import fails, signs as SG; every = fails.recent(d); old, lost = {s: SG.own_past(H.get(s, ()), d) for s in X}, {s: every.get(s) for s in X}
     w = [heat[x] for x in past[-5:] if x in heat and heat[x][0]]; y = heat.get(past[-1], (0, np.nan, 0)); Y = {str(r["s"]): (float(r["l"]), float(r["pc"])) for r in T[T["d"] == past[-1]] if str(r["s"]) in X}
-    return dict(day=d, X=X, yesterday=Y, threshold=no, daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, own=[own[0], own[1] if own[0] else None], heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
+    return dict(day=d, made=dict(tape=tape, shorts=shorts, signs=signs), past=old, fails=lost, X=X, yesterday=Y, threshold=no, daily=facts, filed={s: FI.company(ciks[s]) if s in ciks else None for s in X}, prints=P, own=[own[0], own[1] if own[0] else None], heat=(y[0], y[1], float(np.mean([h[1] for h in w])) if w else np.nan), listed=len(U), built=datetime.datetime.now(datetime.timezone.utc).isoformat()[:19])
 
 
 def early(d, now, **kw):

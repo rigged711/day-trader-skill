@@ -1,0 +1,19 @@
+{
+ "account": 25000,
+ "book": "bids",
+ "idea": "m5",
+ "rule": [
+  2.5,
+  1.0,
+  "top 2%"
+ ],
+ "exit": "",
+ "unit": "risk",
+ "need": 0.026904,
+ "slip": 0.0,
+ "coach": "paper_bids_coach.npz",
+ "sides": "long",
+ "text": "Small caps up 30% or more today, $1 to $20, with 500,000+ shares traded. From 8:16 to 14:59 a model that also reads 31 signs from Momentum's articles decides, minute by minute, which buy orders wait 2.5 average candles under the last price: only its best 2%. If a flush hits one, it sells at the price before the flush, stops out as far below, and gives up after 10 minutes. A buy only counts when the exchange tape shows it was filled. It risks at most 0.5% of the account a trade and is flat by 15:55.",
+ "note": "It trades rarely, and it needs a computer that moves its orders every minute. Nobody can do this by hand.",
+ "tape": true
+}

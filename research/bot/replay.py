@@ -14,9 +14,9 @@ warnings.simplefilter("ignore")
 SKIP = ("2026-12-09", "2026-12-10", "2026-12-11"); LAST = "2026-12-24"; B = {}
 
 
-def start(last, final, once=False):
-    """Each worker loads the stored facts and filings, and the frozen rule. once: no company twice, in the day's list and in how the last days' gainers held up."""
-    R.W.clear(); R.init(last); R.W["final"] = final; B.update({k: R.W[k] for k in ("daily", "heat", "prev", "who", "filed")}); B["cfg"] = PS.load_config(); B["P"] = PS.coach(B["cfg"]); B["once"] = once
+def start(last, final, once=False, config=None):
+    """Each worker loads the stored facts and filings, and the frozen rule (F1's, or the one in config). once: no company twice, in the day's list and in how the last days' gainers held up."""
+    R.W.clear(); R.init(last); R.W["final"] = final; B.update({k: R.W[k] for k in ("daily", "heat", "prev", "who", "filed")}); B["cfg"] = PS.load_config(config) if config else PS.load_config(); B["P"] = PS.coach(B["cfg"]); B["once"] = once
     if once:
         H = {}
         for y in range(last - 2, last + 1):
@@ -25,6 +25,9 @@ def start(last, final, once=False):
                 if (bad := F.twice(r)): H[d] = F.held(r[[str(s) not in bad for s in r["s"]]])
         B["heat"] = C.heat_before(H, [d for d in R.sessions(final) if d >= str(last - 2)])
     if B["cfg"].get("borrow_check"): B["lists"], B["yesterday"] = pickle.load(open(regsho.PATH, "rb")), R4.yesterday(range(2016, last + 1))
+    if B["cfg"]["idea"] in ("m4", "m5"):
+        assert not final, "2025 and 2026 are used up: only new days can prove round 7's rules"
+        B["past"], B["fails"] = pickle.load(open("%s/facts/past_%d.pkl" % (lab.DATA, last), "rb")), pickle.load(open(lab.DATA + "/sec/fails.pkl", "rb"))
 
 
 def gainers(d):
@@ -35,7 +38,7 @@ def one_day(d, log=False):
     """Hand a stored day to the paper account the way newday.build does after a close, and get its trades (or the log and the trades)."""
     M = gainers(d); y = int(d[:4]); p = "%s/prints/%s.pkl" % (lab.DATA, d); company = lambda s: B["who"].get((s, str(y))) or B["who"].get((s, str(y - 1)))
     day = PS.prepare(d, dict(day=d, X=M, daily=B["daily"].get(d, {}), heat=B["heat"][d], filed={s: B["filed"].get(company(s)) for s in M}, prints=pickle.load(open(p, "rb")) if os.path.exists(p) else None,
-                             threshold=regsho.listed(B["lists"], d) if "lists" in B else None, yesterday={s: B["yesterday"][(d, s)] for s in M if (d, s) in B["yesterday"]} if "yesterday" in B else None)); out = PS.signals(B["cfg"], d, day, B["P"]); return out if log else out[1]
+                             past=B["past"].get(d) if "past" in B else None, fails=B.get("fails"), threshold=regsho.listed(B["lists"], d) if "lists" in B else None, yesterday={s: B["yesterday"][(d, s)] for s in M if (d, s) in B["yesterday"]} if "yesterday" in B else None)); out = PS.signals(B["cfg"], d, day, B["P"]); return out if log else out[1]
 
 
 def watched(d):

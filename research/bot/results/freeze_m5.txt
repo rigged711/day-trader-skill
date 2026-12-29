@@ -1,0 +1,41 @@
+the coach learned from 33880 moments up to 2024; a moment needs a score over +0.161 times the risk
+195 trades in 1510 sessions, 0.6 a week, average +0.1228% of the account a trade
+  edge     total %            5th     5.65  middle    12.35  95th    18.89
+  edge     profit factor      5th     1.32  middle     1.89  95th     2.82
+  edge     without best 5 %   5th     3.03  middle     9.70  95th    16.22
+  edge     worst drop %       5th    -3.63  middle    -2.04  95th    -1.25
+  edge     sessions           5th   621.00  middle   773.00  95th   945.05
+  no edge  total %            5th    -6.77  middle     0.07  95th     6.60
+  no edge  profit factor      5th     0.70  middle     1.00  95th     1.47
+  no edge  without best 5 %   5th    -8.80  middle    -1.97  95th     4.55
+  no edge  worst drop %       5th    -8.85  middle    -4.30  95th    -2.12
+  no edge  sessions           5th   621.00  middle   775.00  95th   945.00
+chance to pass: backtest-size edge 90%, no edge 5%; trades needed to tell the two apart (80% power): 95
+{
+ "account": 25000,
+ "book": "bids",
+ "idea": "m5",
+ "rule": [
+  2.5,
+  1.0,
+  "top 2%"
+ ],
+ "exit": "",
+ "unit": "risk",
+ "need": 0.026904,
+ "slip": 0.0,
+ "coach": "paper_bids_coach.npz",
+ "sides": "long",
+ "text": "Small caps up 30% or more today, $1 to $20, with 500,000+ shares traded. From 8:16 to 14:59 a model that also reads 31 signs from Momentum's articles decides, minute by minute, which buy orders wait 2.5 average candles under the last price: only its best 2%. If a flush hits one, it sells at the price before the flush, stops out as far below, and gives up after 10 minutes. A buy only counts when the exchange tape shows it was filled. It risks at most 0.5% of the account a trade and is flat by 15:55.",
+ "note": "It trades rarely, and it needs a computer that moves its orders every minute. Nobody can do this by hand.",
+ "tape": true
+}
+{
+ "min_trades": 100,
+ "min_weeks": 6,
+ "max_drop": -8.9,
+ "min_total": 0.0,
+ "min_pf": 1.0,
+ "min_without_best5": 4.5,
+ "pass_means": "But 100 trades can't prove an edge: a bot with none would pass about 5% of the time, and one as good as the backtest about 90%. It trades rarely, and it needs a computer that moves its orders every minute. Nobody can do this by hand."
+}

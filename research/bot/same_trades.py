@@ -1,13 +1,14 @@
 """Does the paper account's own code make the trades of the backtest? Runs round 4's version for one tuning year the way the paper account will (same model as the backtest had for that year) and compares trade by trade.
 
   python3 same_trades.py 2024 "top 2%" "until 11:00" 2R          needs run_round3.py k4 and run_round4.py f1 first
+  python3 same_trades.py signs | bids                       the same for the two rules of round 7 in 2024. Needs run_round7.py m4, or m5 and tape, and freeze.py first
   python3 same_trades.py evenings 2026-12-28                writes paper_small_evenings.json: the big gainers of the last sessions before the paper account starts, as the test counts them (every company once)
   python3 same_trades.py live 2026-06-09 2026-10-01         after replay.py --once: those days built from scratch, exactly like a new paper day, against the final test's with every company counted once (downloads, needs the data keys).
                                                             It asks for the tickers that were in use on that day, as a run on that evening would have."""
 import json, os, pickle, sys, time, warnings
 from multiprocessing import Pool
 import numpy as np
-import coach as C, data_fetch as F, freeze as Z, lab, paper_small as PS, replay as RP, run_round3 as R, run_round4 as R4
+import coach as C, data_fetch as F, freeze as Z, lab, paper_small as PS, replay as RP, late_reports as LR, run_round3 as R, run_round4 as R4, run_round7 as R7
 warnings.simplefilter("ignore")
 
 
@@ -49,8 +50,39 @@ def live(days):
     print("%d of %d days are identical" % (same, len(days)))
 
 
+def compare(y, v, T, B):
+    """Print which trades are the same in the paper account's code (T) and in the backtest (B)."""
+    key = lambda t: (t["day"], t["s"], int(t["k"])); A, B = {key(t): t for t in T}, {key(t): t for t in B}; both = sorted(set(A) & set(B))
+    same = [k for k in both if A[k]["x"] == B[k]["x"] and abs(A[k]["e"] - B[k]["e"]) < 1e-4 and abs(A[k]["px"] - B[k]["px"]) < 1e-4 and abs(A[k]["r"] - B[k]["r"]) < 1e-6]
+    print("%d, %s: backtest %d trades, paper account's code %d. In both: %d, of those identical in time, prices and result: %d" % (y, " ".join(v), len(B), len(A), len(both), len(same)))
+    for name, x, O in (("only in the backtest", set(B) - set(A), B), ("only in the paper code", set(A) - set(B), A)): print("  %s:" % name, sorted(x)[:8])
+    print("  different:", [(k, {f: (round(float(A[k][f]), 5), round(float(B[k][f]), 5)) for f in ("x", "e", "px", "r")}) for k in both if k not in same][:5]); print("  sum of results: backtest %+.3f%%, paper code %+.3f%%" % (100 * sum(t["r"] for t in B.values()), 100 * sum(t["r"] for t in A.values())))
+
+
+def stored(y, config, days, cached=False):
+    """The paper account's trades on stored days. cached: exchange tapes come from the ones already downloaded for the test."""
+    with Pool(R.CPUS, begin, (config, cached)) as P: return [t for L in P.imap(RP.one_day, days, chunksize=4) for t in L]
+
+
+def begin(config, cached):
+    RP.start(2024, False, False, config)
+    if cached:
+        have = pickle.load(open(lab.DATA + "/m5_tapes.pkl", "rb")); LR.tape = lambda s, d, j0, j1, pages=8, asof=None: have[(s, d, j0, j1)]
+
+
+def round7(account, y=2024):
+    """The account's own rule, but with the model that hadn't seen 2024 and the bar the test used that year."""
+    folder = lab.DATA + "/same"; os.makedirs(folder, exist_ok=True); cfg = {k: x for k, x in PS.load_config(PS.files(account)["config"]).items() if k not in ("id", "books")}; kind = cfg["idea"]; Q = pickle.load(open("%s/%s_scores.pkl" % (lab.DATA, kind), "rb")); D, S = Q["D"], Q["S"]; year = np.array([int(d[:4]) for d in D["d"]])
+    if kind == "m4": v = ("risk", next(k for k, m in R7.FROM.items() if m == cfg["first"]), cfg["rule"]); s = np.where(D["t"] >= cfg["first"], S["risk"], np.nan); B = pickle.load(open(lab.DATA + "/m4.pkl", "rb"))["R"][v]
+    else: v = tuple(map(str, cfg["rule"])); s = S[tuple(cfg["rule"][:2])]; B = pickle.load(open(lab.DATA + "/m5_tape.pkl", "rb"))
+    cfg.update(need=R7.bar(s, year, y, R7.percent_of(v)), coach="%s/%s_before_%d.npz" % (lab.DATA, kind, y)); p = "%s/%s.json" % (folder, account)
+    with open(p, "w") as f: json.dump(cfg, f)
+    compare(y, v, stored(y, p, [d for d in R.sessions() if d[:4] == str(y)], kind == "m5"), [t for t in B if t["day"][:4] == str(y)])
+
+
 def main():
     if sys.argv[1] == "live": return live(sys.argv[2:])
+    if sys.argv[1] in ("signs", "bids"): return round7(sys.argv[1])
     if sys.argv[1] == "evenings":
         if not lab.holdout_open("small caps"): raise lab.HoldoutLocked("the final test hasn't run yet")
         with open(PS.EVENINGS, "w") as f: f.write("{\n%s\n}\n" % ",\n".join(' "%s": [%d, %.6f]' % (d, n, h) for d, (n, h) in evenings(sys.argv[2]).items()))
@@ -61,11 +93,7 @@ def main():
     with open(folder + "/cfg.json", "w") as f: json.dump(cfg, f)
     load = PS.load_config; PS.load_config = lambda path=folder + "/cfg.json": load(path); days = [d for d in R.sessions() if d[:4] == str(y)]
     with Pool(R.CPUS, RP.start, (2024, False)) as P: T = [t for L in P.imap(RP.one_day, days, chunksize=4) for t in L]
-    B = [t for t in pickle.load(open(lab.DATA + "/f1.pkl", "rb"))["R"][v] if t["day"][:4] == str(y)]; key = lambda t: (t["day"], t["s"], int(t["k"])); A, B = {key(t): t for t in T}, {key(t): t for t in B}; both = sorted(set(A) & set(B))
-    same = [k for k in both if A[k]["x"] == B[k]["x"] and abs(A[k]["e"] - B[k]["e"]) < 1e-4 and abs(A[k]["px"] - B[k]["px"]) < 1e-4 and abs(A[k]["r"] - B[k]["r"]) < 1e-6]
-    print("%d, %s: backtest %d trades, paper account's code %d. In both: %d, of those identical in time, prices and result: %d" % (y, " ".join(v), len(B), len(A), len(both), len(same)))
-    for name, x, O in (("only in the backtest", set(B) - set(A), B), ("only in the paper code", set(A) - set(B), A)): print("  %s:" % name, sorted(x)[:8])
-    print("  different:", [(k, {f: (round(float(A[k][f]), 5), round(float(B[k][f]), 5)) for f in ("x", "e", "px", "r")}) for k in both if k not in same][:5]); print("  sum of results: backtest %+.3f%%, paper code %+.3f%%" % (100 * sum(t["r"] for t in B.values()), 100 * sum(t["r"] for t in A.values())))
+    B = [t for t in pickle.load(open(lab.DATA + "/f1.pkl", "rb"))["R"][v] if t["day"][:4] == str(y)]; compare(y, v, T, B)
 
 
 if __name__ == "__main__": main()

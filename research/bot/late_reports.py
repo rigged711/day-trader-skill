@@ -13,11 +13,11 @@ import data_fetch as F, flush as FL, lab, run_round3 as R
 PARTS = (("8:00 to 8:15", 240, 256), ("8:16 to 9:29", 256, 330), ("9:30 on", 330, 720)); HOLD = 10
 
 
-def tape(s, d, j0, j1, pages=8):
+def tape(s, d, j0, j1, pages=8, asof=None):
     """Every trade from minute j0 to j1 (from 4:00, both included) that counts for the high and low: rows of (seconds from j0, price, shares, 1 if it was made on an exchange)."""
     t0 = datetime.datetime.combine(datetime.date.fromisoformat(d), datetime.time(4, 0), F.ET).astimezone(datetime.timezone.utc) + datetime.timedelta(minutes=j0); t1 = t0 + datetime.timedelta(minutes=j1 - j0 + 1); m0 = t0.hour * 60 + t0.minute; out, tok = [], None
     for _ in range(pages):
-        p = dict(start=t0.strftime("%Y-%m-%dT%H:%M:%SZ"), end=t1.strftime("%Y-%m-%dT%H:%M:%SZ"), limit=10000, feed="sip", asof=d[:4] + "-07-01")
+        p = dict(start=t0.strftime("%Y-%m-%dT%H:%M:%SZ"), end=t1.strftime("%Y-%m-%dT%H:%M:%SZ"), limit=10000, feed="sip", asof=asof or d[:4] + "-07-01")
         if tok: p["page_token"] = tok
         r = F.get("/v2/stocks/%s/trades" % s, **p); tok = r.get("next_page_token")
         out += [((int(a["t"][11:13]) * 60 + int(a["t"][14:16]) - m0) * 60 + float(a["t"][17:-1]), a["p"], a["s"], a["x"] != "D") for a in r.get("trades") or [] if not FL.SKIP.intersection(a.get("c") or ())]

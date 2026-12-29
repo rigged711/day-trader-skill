@@ -1,0 +1,6 @@
+2024-03-05: 18 stocks in the test data, 18 built now, 18 in both; candles identical: True; facts equal in 100.00% of 137940 cells (26 s)
+   only in one: []; facts that differ somewhere: {}
+   his signs: equal in 100.00% of 56265 cells; signs that differ somewhere: {}
+2020-06-09: 46 stocks in the test data, 46 built now, 46 in both; candles identical: True; facts equal in 100.00% of 262808 cells (31 s)
+   only in one: []; facts that differ somewhere: {}
+   his signs: equal in 100.00% of 107198 cells; signs that differ somewhere: {}

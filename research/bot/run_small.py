@@ -1,11 +1,11 @@
-"""Round 2: backtest C1 to C4 (small-cap stocks) or C5 (the S1 rule on IWM) on 2016-2024. Round 5: N1, the night plan. Never loads the holdout.
-  python3 run_small.py c1|c2|c3|c4|c5|n1"""
+"""Round 2: backtest C1 to C4 (small-cap stocks) or C5 (the S1 rule on IWM) on 2016-2024. Round 5: N1, the night plan. Round 8: N2, his evening plan. Never loads the holdout.
+  python3 run_small.py c1|c2|c3|c4|c5|n1|n2"""
 import os, pickle, sys, warnings
 from multiprocessing import Pool
 import numpy as np
 import lab, market_calendar as cal, s1_noise as s1, smallcaps as C, stocks as S
 warnings.simplefilter("ignore")
-W = {}; RUNS = 1000; MIN_T = dict(n1=3.0)                       # 2.0 for round 2, 3.0 for round 5
+W = {}; RUNS = 1000; MIN_T = dict(n1=3.0, n2=3.0)               # 2.0 for round 2, 3.0 for rounds 5 and 8
 GRID5 = [(m, "IWM", sides, every) for m in (0.75, 1.0, 1.25) for sides in ("both", "long") for every in (30, 60)]
 
 

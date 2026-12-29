@@ -532,3 +532,17 @@ Outputs: `results/m1.txt` to `m5.txt`. Rule 7: `m4_real.txt`, `m5_real.txt`, `m5
 - The paper account's own code makes the test's trades of 2024: 71 of 71 and 59 of 59 (`results/same_2024_round7.txt`). Two past days built from fresh downloads gave the same facts and signs in every cell (`results/newday_check_round7.txt`).
 - Their first session is December 29, 2026. December 28 was over before the freeze, so it was only a dry run and isn't in the books. Neither would have traded: the best short scored 0.19 of the 0.39 it needs, and none of the 43 bids good enough to send was hit.
 - Nothing about them was run on 2025 or 2026. Those years are used up.
+
+# Round 8: his evening plan
+
+Written on the evening of December 28, 2026, before its result. Each evening he names three stocks with a price to break, a price to hold (always "+ VWAP") and one or two targets. His drawings show the same path every time: over the line, a dip back to it that holds, then up to the target.
+The owner follows these plans. The levels are drawn by eye, so they can't be tested one by one, but the shape can.
+
+**N2. Break, dip, hold (long).** Why it might work: a line that stopped a runner yesterday often becomes the place where buyers wait once it's broken, and buying the dip costs less than chasing the break.
+- **Stocks:** C4's list, because all three of the evening's names fit it and none fits N1's: small caps at $1 to $20 that closed at least 50% over their lowest close of the five sessions before, on $5 million+ yesterday. The three with the most dollar volume.
+- **Entry:** wait until the price trades a cent over yesterday's high, between 9:30 and 11:00. From the next minute an order to buy waits at that line until 11:00. It counts as filled when a later minute trades a cent under the line while the line is at or over VWAP (counted from 4:00).
+- **Stop:** 5% or 10% under the line. His own holds that evening were 4%, 10% and 10% under the break.
+- **Exit:** all at 1.5 times the risk; or half there and the rest at 3 times the risk with the stop moved to the price paid (he sells 50 to 75% at 1.5 to 2 times the risk and moves the stop to breakeven); or all at 3 times the risk. His first targets that evening were 3 to 5 times the risk away. What's left is sold at 3:50 PM.
+- **Grid (6):** stop 5%, 10% x exit 1.5R, half, 3R. No version waits for his wick, because M2 already tested that.
+
+Costs, size and pass rules are round 5's, with a t-statistic of at least **3.0**. 236 versions in all eight rounds. 2025-2026 stays closed. Next to it, a plain count for the owner's page: how far small caps got the day after a 20%+ or 50%+ jump, 2016-2024 (`results/next_day.txt`).

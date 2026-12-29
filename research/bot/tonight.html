@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomorrow's charts</title>
+<meta name="claude:search" content="A private evening page for a day trader. It shows up to three small-cap stock charts with 5-minute candles, moving averages and VWAP, and next to each chart the plan for the next morning: where to buy, where the stop goes, where to sell and how many shares. A person picks the dollars at risk and reads the checks for each stock. Dark navy, made for a phone. Also called a trade plan, watchlist or chart layout.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--deep:#070b1f;--navy:#0b1230;--raise:#121b45;--lift:#1b2659;--line:#212d63;--ink:#eef2ff;--soft:#a9b5de;--foam:#b9ccff;--gain:#3ccf91;--loss:#ff7583;--warn:#f5b84e;--e9:#4f93ff;--e20:#ff8f45;--e50:#53c45e;--vw:#f58ad0}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;background:radial-gradient(130% 520px at 50% -120px,#20307a 0%,#101a47 46%,transparent 100%) no-repeat,var(--deep);overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:22px 16px 64px}
+h1,h2,h3,.big{font-family:"Red Hat Display",system-ui,sans-serif;text-wrap:balance}
+h1{font-size:36px;line-height:1.05;margin:0 0 6px;font-weight:700}
+h2{font-size:23px;line-height:1.15;margin:44px 0 10px;font-weight:600}
+p{margin:0 0 10px}
+a{color:var(--foam)}
+.soft{color:var(--soft)}
+.num,.big{font-variant-numeric:tabular-nums}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 0;flex-wrap:wrap}
+.seg{display:flex;background:var(--navy);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{font:600 16px "Red Hat Text",system-ui,sans-serif;color:var(--soft);background:none;border:0;border-radius:9px;min-width:62px;height:42px;cursor:pointer;touch-action:manipulation}
+.seg button[aria-pressed=true]{background:var(--foam);color:var(--deep)}
+:focus-visible{outline:2px solid var(--foam);outline-offset:2px}
+article{margin:22px -16px 0;padding:18px 16px 20px;background:var(--navy);border-block:1px solid var(--line)}
+@media(min-width:792px){article{margin-inline:0;border:1px solid var(--line);border-radius:18px}}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.top h2{margin:0;font-size:28px;font-weight:700}
+.top .big{font-size:22px;font-weight:600;white-space:nowrap}
+.up{color:var(--gain)}.dn{color:var(--loss)}
+.read{min-height:21px;font-size:13px;line-height:21px;margin:6px 0 2px;color:var(--soft);white-space:nowrap;overflow:hidden}
+svg{display:block;width:100%;height:330px;touch-action:pan-y;overflow:visible}
+svg text{font:500 13px "Red Hat Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;paint-order:stroke}
+svg .ax{stroke:var(--navy);stroke-width:4px;stroke-linejoin:round}
+.ticket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0 10px}
+.ticket div{background:var(--raise);padding:10px 10px 11px}
+.ticket span{display:block;font-size:13px;color:var(--soft)}
+.ticket .big{font-size:22px;line-height:1.15;font-weight:700}
+@media(max-width:420px){.ticket .big{font-size:20px}}
+ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+li svg{width:18px;height:18px;margin-top:3px}
+ol{margin:0;padding:0 0 0 22px;display:grid;gap:10px}
+ol li{display:list-item}
+.news{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.none{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--navy)}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line);font-weight:400}
+th{color:var(--soft);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tomorrow's charts</h1>
+  <p id="when" class="soft">Loading the charts</p>
+  <div class="pick"><span id="lose">If a stop is hit, lose about</span><div class="seg" id="risk" role="group" aria-labelledby="lose"></div></div>
+  <p id="all" class="soft" style="margin:10px 0 0" aria-live="polite"></p>
+  <div id="cards"></div>
+  <h2>The same rules for all of them</h2>
+  <ul id="rules"></ul>
+  <h2>Put it on TradingView</h2>
+  <ol>
+    <li><b>Keep your two indicators,</b> the one with the EMAs and VWAP, and Volume. The free plan allows two, so there's nothing to add.</li>
+    <li><b>Fix the lines once.</b> Tap the EMA indicator's name on the chart, open its settings, and set the EMAs to 9, 20 and 50. Check that VWAP is on. If it has a switch for its table, turn that off, because it covers your candles.</li>
+    <li><b>Draw the plan.</b> Tap the pencil, pick Long position and tap the chart. Then open its settings and type the prices from the card: entry, stop and profit. Do this for each stock.</li>
+    <li><b>Set a price alert</b> at each buy price. The free plan gives you three.</li>
+  </ol>
+  <h2>How good is this plan?</h2>
+  <p id="record"></p>
+  <div id="nights"></div>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id), esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), px = (v) => v.toFixed(2), big = (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v);
+const day = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), long = { weekday: 'long', month: 'long', day: 'numeric' }, short = { month: 'short', day: 'numeric' };
+const clock = (k) => { const m = k + 180, h = Math.floor(m / 60); return ((h + 11) % 12 + 1) + ':' + String(m % 60).padStart(2, '0'); };   // minutes from 4:00 in New York, shown in Central time
+const stamp = (t) => new Date(t * 1000).toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+const good = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.6 3.6 7.4-8" fill="none" stroke="var(--gain)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', warn = '<svg viewBox="0 0 18 18" role="img" aria-label="Watch out"><path d="M9 2.2l7.4 13.2H1.6z" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7v4M9 13.2v.1" stroke="var(--warn)" stroke-width="2" stroke-linecap="round"/></svg>', stop = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--loss)" stroke-width="2"/><path d="M5.5 9h7" stroke="var(--loss)" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const item = (icon, t) => '<li>' + icon + '<span>' + t + '</span></li>';
+let N = null, risk = 25;
+try { risk = [15, 25, 50].includes(+localStorage.getItem('risk')) ? +localStorage.getItem('risk') : 25; } catch {}
+
+function draw(svg, x, read) {
+  const W = svg.clientWidth, H = 330, C = x.candles, P = x.plan; if (!W || !C.length) return;
+  const side = Math.max(112, Math.min(190, W * 0.31)), R = W - side, top = 8, base = H - 24, vol = 40, k0 = C[0][0], k1 = C[C.length - 1][0], step = (R - 8) / ((k1 - k0) / 5 + 1), X = (k) => 4 + ((k - k0) / 5 + 0.5) * step;
+  const lo = Math.min(P.stop, ...C.map((c) => c[3])), hi = Math.max(P.sell, ...C.map((c) => c[2])), pad = (hi - lo) * 0.04, Y = (v) => top + (hi + pad - v) / (hi - lo + 2 * pad) * (base - vol - top), most = Math.max(...C.map((c) => c[5]));
+  const raw = (hi - lo) / 4, p10 = Math.pow(10, Math.floor(Math.log10(raw))), tick = [1, 2, 2.5, 5, 10].map((m) => m * p10).find((v) => v >= raw); let g = '', ax = '';
+  for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick) g += `<path d="M0 ${Y(v)}H${R}" stroke="var(--line)" stroke-width="1"/>`, ax += `<text class="ax" x="2" y="${Y(v) - 4}" fill="var(--soft)">${px(v)}</text>`;
+  for (const [k, t] of [[330, '8:30'], [420, '10:00'], [540, '12:00'], [660, '2:00']]) if (k >= k0 && k <= k1) g += `<path d="M${X(k)} ${top}V${base}" stroke="var(--line)" stroke-width="1"/><text x="${X(k)}" y="${H - 6}" fill="var(--soft)" text-anchor="middle">${t}</text>`;
+  g += C.map((c) => `<rect x="${X(c[0]) - step * 0.35}" y="${base - vol * c[5] / most}" width="${step * 0.7}" height="${Math.max(0.5, vol * c[5] / most)}" fill="var(--soft)" opacity=".34"/>`).join('');
+  g += `<rect x="${R}" y="${Y(P.sell)}" width="${side}" height="${Y(P.buy) - Y(P.sell)}" fill="var(--gain)" opacity=".2"/><rect x="${R}" y="${Y(P.buy)}" width="${side}" height="${Y(P.stop) - Y(P.buy)}" fill="var(--loss)" opacity=".22"/>`;
+  g += `<path d="M${R} ${top}V${base}" stroke="var(--foam)" stroke-width="1" opacity=".5"/>`;
+  g += C.map((c) => { const u = c[4] >= c[1], q = u ? 'var(--gain)' : 'var(--loss)', a = Y(Math.max(c[1], c[4])), b = Y(Math.min(c[1], c[4])); return `<path d="M${X(c[0])} ${Y(c[2])}V${Y(c[3])}" stroke="${q}" stroke-width="1"/><rect x="${X(c[0]) - step * 0.35}" y="${a}" width="${step * 0.7}" height="${Math.max(1, b - a)}" fill="${q}"/>`; }).join('');
+  const L = [[8, '50', 'var(--e50)'], [7, '20', 'var(--e20)'], [6, '9', 'var(--e9)'], [9, 'VWAP', 'var(--vw)']], last = C[C.length - 1];
+  for (const [i, , q] of L) g += `<polyline points="${C.map((c) => X(c[0]).toFixed(1) + ',' + Y(c[i]).toFixed(1)).join(' ')}" fill="none" stroke="${q}" stroke-width="${i === 9 ? 2.4 : 1.7}" stroke-linejoin="round"/>`;
+  g += `<path d="M4 ${Y(P.buy)}H${W}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M${R} ${Y(P.sell)}H${W}" stroke="var(--gain)" stroke-width="2"/><path d="M${R} ${Y(P.stop)}H${W}" stroke="var(--loss)" stroke-width="2"/>`;
+  g += ax;
+  const tag = (v, w, q, dy) => `<text x="${W - 8}" y="${Y(v) + dy}" text-anchor="end" fill="${q}" style="font-weight:600;font-size:15px">${w} ${px(v)}</text>`;
+  g += tag(P.sell, 'Sell', 'var(--gain)', 18) + tag(P.buy, 'Buy', 'var(--ink)', -7) + tag(P.stop, 'Stop', 'var(--loss)', -7);
+  g += `<path class="hair" d="" stroke="var(--foam)" stroke-width="1" opacity=".7"/>`;
+  svg.innerHTML = g;
+  const rest = () => { read.innerHTML = L.slice().reverse().map(([, t, q]) => `<span style="color:${q}">&#9632;</span> ${t === 'VWAP' ? t : t + ' EMA'}`).join('&nbsp;&nbsp; '); svg.querySelector('.hair').setAttribute('d', ''); };
+  const show = (e) => { const r = svg.getBoundingClientRect(), xx = e.clientX - r.left; if (xx > R) return rest(); const c = C.reduce((a, b) => Math.abs(X(b[0]) - xx) < Math.abs(X(a[0]) - xx) ? b : a); svg.querySelector('.hair').setAttribute('d', `M${X(c[0])} ${top}V${base}`); read.textContent = `${clock(c[0])}  open ${px(c[1])}  high ${px(c[2])}  low ${px(c[3])}  close ${px(c[4])}  ${big(c[5])} shares`; };
+  svg.onpointermove = show; svg.onpointerdown = show; svg.onpointerleave = rest; rest();
+}
+
+function size(P) { const n = Math.floor(risk / (P.buy - P.stop) + 1e-9), fee = 2 * Math.max(0.75, 0.005 * n); return { n, fee, lose: n * (P.buy - P.stop) + fee, win: n * (P.sell - P.buy) - fee }; }
+function ticket(x) {
+  const P = x.plan, { n, fee, lose, win } = size(P);
+  return `<div class="ticket"><div><span>Buy over</span><b class="big">${px(P.buy)}</b></div><div><span>Stop</span><b class="big dn">${px(P.stop)}</b></div><div><span>Sell</span><b class="big up">${px(P.sell)}</b></div><div><span>Shares</span><b class="big">${n}</b></div></div>
+  <p class="soft">About ${'$' + Math.round(n * P.buy)} in the trade. Lose $${Math.round(lose)} or make $${Math.round(win)}, with $${fee.toFixed(2)} in fees. Don't pay more than ${px(P.most)}.</p>`;
+}
+
+function render() {
+  $('risk').innerHTML = [15, 25, 50].map((v) => `<button type="button" aria-pressed="${v === risk}" data-v="${v}">$${v}</button>`).join('');
+  N.stocks.forEach((x, i) => { $('t' + i).innerHTML = ticket(x); });
+  const all = N.stocks.reduce((a, x) => a + size(x.plan).lose, 0), k = N.stocks.length;
+  $('all').textContent = (k > 1 ? `If all ${k} stops are hit, you're down about $${Math.round(all)}. ` : '') + 'Trade The Pool pauses your day at $100 down' + (all >= 100 ? `, so take ${Math.max(1, Math.floor(100 / (all / k)))} at most.` : '.');
+}
+
+function start(j) {
+  N = j; const name = day(N.day, long);
+  $('when').textContent = name + '. ' + (N.own ? 'Your picks' : 'An example night: the biggest Nasdaq gainers that fit my tested rule. Send me your own picks to replace them') + '. Prices from ' + stamp(N.made) + '. Times are Central.';
+  $('cards').innerHTML = N.stocks.map((x, i) => {
+    const aft = Math.abs(x.now / x.close - 1) > 0.004 ? ` After hours: ${px(x.now)}.` : '', far = x.plan.buy / x.now - 1;
+    return `<article><div class="top"><h2>${esc(x.s)}</h2><span class="big">${px(x.close)}</span></div><p class="soft">${esc(x.name.replace(/\.+$/, ''))}. ${esc(x.today)}.${aft}</p>
+    <div class="read" id="r${i}"></div><svg id="c${i}" role="img" aria-label="${esc(x.s)}, 5-minute candles of ${esc(day(N.last, long))}. High ${px(x.high)}, close ${px(x.close)}. The plan: buy over ${px(x.plan.buy)}, stop ${px(x.plan.stop)}, sell ${px(x.plan.sell)}."></svg>
+    <div id="t${i}"></div><p>${far > 0.1 ? `<b>It has to climb ${Math.round(100 * far)}% first.</b> ${far > 0.25 ? 'Don\'t expect a trade.' : 'If it doesn\'t get there by 10:00, there\'s no trade.'}` : far > 0 ? `<b>It's ${far < 0.01 ? 'less than 1' : Math.round(100 * far)}% under the buy price.</b>` : `<b>It's over the buy price already.</b> If it opens over ${px(x.plan.most)}, there's no trade.`}</p>${x.ok ? '' : `<p style="color:var(--warn)">Not the kind of stock I tested: ${esc(x.why.join(', '))}.</p>`}
+    <ul>${x.checks.slice().sort((a, b) => b[0] - a[0]).map((c) => item(c[0] ? warn : good, esc(c[1]))).join('')}</ul>
+    <p class="news">${x.news ? `<span class="soft">News, ${esc(stamp(x.news.at))}:</span> ${x.news.url ? `<a href="${esc(x.news.url)}">${esc(x.news.words)}</a>` : esc(x.news.words)}` : `<span class="soft">My news feed has no headline since ${day(N.since, short)}, and it misses some. Look for the reason yourself: Momentum leaves a stock alone when there is no real news.</span>`}</p></article>`;
+  }).join('');
+  $('rules').innerHTML = [[stop, 'No trade if it opens over the “don\'t pay more” price.'], [stop, 'No trade if it hasn\'t passed the buy price by 10:00.'], [warn, 'Stocks this small get halted, and the price can jump past your stop. Then you lose more than planned.'], [good, 'Put the stop in right after you\'re filled, and don\'t move it down.'], [good, `Sell everything by ${clock(N.flat)}, win or lose.`], [good, 'Trade The Pool only lets you in once 200,000 shares have traded that day.']].map(([a, t]) => item(a, t)).join('');
+  const r = N.record; $('record').innerHTML = `<b>It keeps your losses small, but it hasn't made money.</b> In my test on ${r.years[0]} to ${r.years[1]} it made ${r.n} trades, won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} $${Math.abs(r.net).toLocaleString('en-US')} on $25,000, after costs.`;
+  const past = N.nights.filter((n) => n.plans.some((p) => p.went)), T = past.flatMap((n) => n.plans.filter((p) => p.went).map((p) => ({ d: n.day, ...p })));
+  $('nights').innerHTML = T.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Day</th><th>Stock</th><th>What happened</th><th>At $25 risk</th></tr></thead><tbody>${T.reverse().map((p) => `<tr><td>${day(p.d, short)}</td><td>${esc(p.s)}</td><td>${esc(p.went.what)}${p.went.bought ? ` (${px(p.went.bought)} to ${px(p.went.sold)})` : ''}</td><td class="num ${p.went.times > 0 ? 'up' : p.went.times < 0 ? 'dn' : ''}">${p.went.times ? (p.went.times > 0 ? '+$' : '−$') + Math.abs(p.went.times * 25).toFixed(0) : '$0'}</td></tr>`).join('')}</tbody></table></div><p class="soft" style="margin-top:8px">Before fees.</p>` : '<p class="none soft">This is the first night. Every time I update this page, I add how the earlier plans went.</p>';
+  render(); N.stocks.forEach((x, i) => { const s = $('c' + i), ro = new ResizeObserver(() => draw(s, x, $('r' + i))); ro.observe(s); });
+}
+$('risk').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; risk = +b.dataset.v; try { localStorage.setItem('risk', risk); } catch {} render(); });
+fetch('night.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).then(start).catch(() => { $('when').textContent = 'The charts didn\'t load. Pull down to refresh the page.'; });
+}
+</script>
+</body>
+</html>

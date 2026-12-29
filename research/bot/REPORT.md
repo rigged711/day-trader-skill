@@ -94,6 +94,7 @@ Before the changes, 2 of the repo's 315 tests failed. Now all 631 pass: `python3
 | `test_bot_coach.py`, `test_bot_flush.py`, `test_bot_resting.py` | Rounds 3 and 4: every fact the model sees was known at that minute, fills and stops follow the rules, worked out by hand on made-up prices |
 | `test_bot_late.py`, `test_bot_round4.py` | Late trade reports never count as fills, and stocks that can't be borrowed are left out |
 | `test_bot_paper_small.py`, `test_bot_replay.py`, `test_bot_freeze.py` | The paper account makes the backtest's trades, keeps the limits, and the final test opens once |
+| `test_bot_tonight.py` | The evening page shows the night plan's own lines, the right averages and VWAP, no old share counts, and scores each plan with the test's code |
 | `test_bot_articles.py`, `test_bot_round7.py` | Round 7: his setups and his 31 signs give the answers worked out by hand on made-up prices, and changing the future changes none of them |
 | `test_bot_accounts.py` | The three paper accounts trade the same data and keep separate books, a buy nobody filled on an exchange never counts, and Short bot 1's frozen rule hasn't changed |
 | `test_bot_dashboard.py` | The dashboard's sums add up, and no other website can press its buttons |

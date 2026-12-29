@@ -1,0 +1,42 @@
+M3, tuning data 2016-01-04 to 2024-12-31, 2264 sessions, 1291 signals
+
+EVERY VERSION, 2016-2024
+any volume bounce 2R               n=  797 net $   -19205 ( -76.8%, -15.0%/yr) win 41% avg win $    67 avg loss $   -87 PF 0.53 maxDD -76.9% Sharpe -2.55 t -7.7  average trade -2.47% of the money put in
+any volume bounce none             n=  796 net $   -20019 ( -80.1%, -16.4%/yr) win 37% avg win $    69 avg loss $   -81 PF 0.51 maxDD -80.4% Sharpe -2.55 t -7.6  average trade -2.66% of the money put in
+any volume day high 2R             n=  736 net $   -10651 ( -42.6%,  -6.0%/yr) win 47% avg win $    51 avg loss $   -72 PF 0.62 maxDD -42.8% Sharpe -1.73 t -5.2  average trade -2.14% of the money put in
+any volume day high none           n=  736 net $   -10658 ( -42.6%,  -6.0%/yr) win 47% avg win $    51 avg loss $   -72 PF 0.62 maxDD -42.8% Sharpe -1.73 t -5.2  average trade -2.15% of the money put in
+more volume bounce 2R              n=  437 net $   -15597 ( -62.4%, -10.3%/yr) win 39% avg win $    71 avg loss $  -103 PF 0.43 maxDD -62.7% Sharpe -2.35 t -7.0  average trade -2.83% of the money put in
+more volume bounce none            n=  437 net $   -16476 ( -65.9%, -11.3%/yr) win 36% avg win $    68 avg loss $   -97 PF 0.39 maxDD -66.6% Sharpe -2.48 t -7.4  average trade -3.01% of the money put in
+more volume day high 2R            n=  425 net $    -7226 ( -28.9%,  -3.7%/yr) win 45% avg win $    49 avg loss $   -71 PF 0.57 maxDD -29.6% Sharpe -1.48 t -4.4  average trade -2.10% of the money put in
+more volume day high none          n=  425 net $    -7230 ( -28.9%,  -3.7%/yr) win 45% avg win $    50 avg loss $   -71 PF 0.57 maxDD -29.5% Sharpe -1.48 t -4.4  average trade -2.10% of the money put in
+
+WALK-FORWARD picks: {2019: 'more volume day high none', 2020: 'any volume day high none', 2021: 'any volume day high none', 2022: 'more volume day high none', 2023: 'more volume day high none', 2024: 'more volume day high none'}
+walk-forward 2019-2024             n=  481 net $    -7414 ( -29.7%,  -5.7%/yr) win 47% avg win $    56 avg loss $   -79 PF 0.63 maxDD -30.4% Sharpe -1.67 t -4.1  average trade -1.98% of the money put in
+  2019                             n=   29 net $    -1029 (  -4.1%,  -4.1%/yr) win 38% avg win $    34 avg loss $   -78 PF 0.27 maxDD  -4.4% Sharpe -2.46 t -2.5
+  2020                             n=  186 net $     -990 (  -4.0%,  -3.9%/yr) win 54% avg win $    66 avg loss $   -90 PF 0.87 maxDD  -5.9% Sharpe -0.77 t -0.8
+  2021                             n=   97 net $    -2677 ( -10.7%, -10.7%/yr) win 45% avg win $    57 avg loss $   -98 PF 0.48 maxDD -11.2% Sharpe -2.79 t -2.8
+  2022                             n=   43 net $    -1746 (  -7.0%,  -7.0%/yr) win 30% avg win $    59 avg loss $   -84 PF 0.31 maxDD  -8.1% Sharpe -3.01 t -3.0
+  2023                             n=   53 net $     -802 (  -3.2%,  -3.2%/yr) win 45% avg win $    74 avg loss $   -89 PF 0.69 maxDD  -3.4% Sharpe -1.11 t -1.1
+  2024                             n=   73 net $    -1244 (  -5.0%,  -5.0%/yr) win 45% avg win $    65 avg loss $   -85 PF 0.63 maxDD  -6.7% Sharpe -1.40 t -1.4
+
+RANDOM ENTRIES (1000 runs): real sum of returns -34.8%, random mean -26.0%, 95th percentile -8.3%, real beats 20.3%
+
+TWO-WEEK STRETCHES: 36% of 1324 runs of 10 sessions ended in profit, typical -0.22%, worst -4.5% (after an average edge of zero it would be about half)
+
+PASS RULES
+  1. PF >= 1.10 and t >= 3.0         PF 0.63, t -4.1    FAIL
+  2. profitable in 4+ of 6 years     0 of 6             FAIL
+  3. 60%+ of versions profitable     0 of 8             FAIL
+  4. profitable without best 5       $-8173             FAIL
+  5. beats 95% of random entries     20.3%              FAIL
+  6. profitable at double costs      $-9321             FAIL
+
+EVERY SIGNAL AS ONE TRADE, in % of the money put in (+/- is the 95% range)
+  any volume bounce 2R                          1291 signals: at perfect prices +1.23% (+/- 0.72%), after costs -2.93% (+/- 0.75%), 36% won, stop 9.0% away
+  any volume bounce none                        1291 signals: at perfect prices +1.23% (+/- 0.82%), after costs -2.96% (+/- 0.84%), 33% won, stop 9.0% away
+  any volume day high 2R                        1291 signals: at perfect prices +1.85% (+/- 1.11%), after costs -2.09% (+/- 1.13%), 43% won, stop 19.7% away
+  any volume day high none                      1291 signals: at perfect prices +1.85% (+/- 1.11%), after costs -2.08% (+/- 1.13%), 43% won, stop 19.7% away
+  more volume bounce 2R                          533 signals: at perfect prices +1.00% (+/- 1.01%), after costs -3.12% (+/- 1.05%), 35% won, stop 9.1% away
+  more volume bounce none                        533 signals: at perfect prices +0.86% (+/- 1.07%), after costs -3.27% (+/- 1.10%), 32% won, stop 9.1% away
+  more volume day high 2R                        533 signals: at perfect prices +1.64% (+/- 1.44%), after costs -2.24% (+/- 1.47%), 41% won, stop 19.7% away
+  more volume day high none                      533 signals: at perfect prices +1.64% (+/- 1.44%), after costs -2.24% (+/- 1.47%), 41% won, stop 19.7% away

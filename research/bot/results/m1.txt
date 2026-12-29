@@ -1,0 +1,42 @@
+M1, tuning data 2016-01-04 to 2024-12-31, 2264 sessions, 6262 signals
+
+EVERY VERSION, 2016-2024
+up first tick quick                n= 2458 net $   -13616 ( -54.5%,  -8.4%/yr) win 48% avg win $    77 avg loss $   -81 PF 0.87 maxDD -59.1% Sharpe -0.91 t -2.7  average trade -0.61% of the money put in
+up first tick 2R                   n= 2342 net $   -20222 ( -80.9%, -16.8%/yr) win 35% avg win $    92 avg loss $   -64 PF 0.79 maxDD -83.0% Sharpe -1.55 t -4.6  average trade -1.36% of the money put in
+up reclaim quick                   n= 1294 net $   -21175 ( -84.7%, -18.9%/yr) win 39% avg win $    64 avg loss $   -68 PF 0.60 maxDD -84.7% Sharpe -2.73 t -8.2  average trade -2.10% of the money put in
+up reclaim 2R                      n= 1277 net $   -22958 ( -91.8%, -24.3%/yr) win 29% avg win $    96 avg loss $   -65 PF 0.61 maxDD -91.8% Sharpe -3.22 t -9.7  average trade -2.83% of the money put in
+down first tick quick              n= 1326 net $   -15456 ( -61.8%, -10.2%/yr) win 41% avg win $    66 avg loss $   -66 PF 0.70 maxDD -62.8% Sharpe -1.96 t -5.9  average trade -1.43% of the money put in
+down first tick 2R                 n= 1287 net $   -20599 ( -82.4%, -17.6%/yr) win 33% avg win $    71 avg loss $   -58 PF 0.59 maxDD -83.0% Sharpe -2.64 t -7.9  average trade -2.66% of the money put in
+down reclaim quick                 n=  848 net $   -20784 ( -83.1%, -18.0%/yr) win 37% avg win $    56 avg loss $   -71 PF 0.45 maxDD -83.1% Sharpe -3.21 t -9.6  average trade -2.48% of the money put in
+down reclaim 2R                    n=  830 net $   -22071 ( -88.3%, -21.2%/yr) win 28% avg win $    85 avg loss $   -70 PF 0.47 maxDD -88.3% Sharpe -3.15 t -9.4  average trade -3.12% of the money put in
+
+WALK-FORWARD picks: {2019: 'up first tick 2R', 2020: 'up first tick 2R', 2021: 'down first tick quick', 2022: 'up first tick quick', 2023: 'down first tick quick', 2024: 'up first tick quick'}
+walk-forward 2019-2024             n= 1750 net $   -17844 ( -71.4%, -18.8%/yr) win 40% avg win $    69 avg loss $   -63 PF 0.73 maxDD -73.6% Sharpe -2.02 t -4.9  average trade -1.39% of the money put in
+  2019                             n=   95 net $      229 (  +0.9%,  +0.9%/yr) win 40% avg win $   211 avg loss $  -137 PF 1.03 maxDD  -7.0% Sharpe +0.16 t +0.2
+  2020                             n=  432 net $   -11647 ( -46.6%, -46.5%/yr) win 31% avg win $   137 avg loss $  -100 PF 0.61 maxDD -51.8% Sharpe -4.15 t -4.2
+  2021                             n=  161 net $    -3184 ( -12.7%, -12.7%/yr) win 34% avg win $    96 avg loss $   -78 PF 0.62 maxDD -13.5% Sharpe -2.49 t -2.5
+  2022                             n=  228 net $    -4603 ( -18.4%, -18.5%/yr) win 42% avg win $   100 avg loss $  -108 PF 0.68 maxDD -20.0% Sharpe -2.60 t -2.6
+  2023                             n=  264 net $    -5062 ( -20.2%, -20.4%/yr) win 39% avg win $    84 avg loss $   -84 PF 0.63 maxDD -22.2% Sharpe -3.05 t -3.0
+  2024                             n=  570 net $    -1618 (  -6.5%,  -6.5%/yr) win 49% avg win $   131 avg loss $  -134 PF 0.96 maxDD -12.8% Sharpe -0.44 t -0.4
+
+RANDOM ENTRIES (1000 runs): real sum of returns -122.0%, random mean -105.1%, 95th percentile -85.5%, real beats 7.6%
+
+TWO-WEEK STRETCHES: 33% of 1456 runs of 10 sessions ended in profit, typical -0.60%, worst -12.5% (after an average edge of zero it would be about half)
+
+PASS RULES
+  1. PF >= 1.10 and t >= 3.0         PF 0.73, t -4.9    FAIL
+  2. profitable in 4+ of 6 years     1 of 6             FAIL
+  3. 60%+ of versions profitable     0 of 8             FAIL
+  4. profitable without best 5       $-18380            FAIL
+  5. beats 95% of random entries     7.6%               FAIL
+  6. profitable at double costs      $-23039            FAIL
+
+EVERY SIGNAL AS ONE TRADE, in % of the money put in (+/- is the 95% range)
+  up first tick quick                           2624 signals: at perfect prices +0.90% (+/- 0.39%), after costs -0.58% (+/- 0.41%), 48% won, stop 10.0% away
+  up first tick 2R                              2624 signals: at perfect prices +0.43% (+/- 0.53%), after costs -1.29% (+/- 0.55%), 35% won, stop 10.0% away
+  up reclaim quick                              1320 signals: at perfect prices -0.54% (+/- 0.48%), after costs -2.09% (+/- 0.51%), 39% won, stop 8.2% away
+  up reclaim 2R                                 1320 signals: at perfect prices -1.10% (+/- 0.60%), after costs -2.89% (+/- 0.62%), 29% won, stop 8.2% away
+  down first tick quick                         1432 signals: at perfect prices +0.07% (+/- 0.41%), after costs -1.38% (+/- 0.43%), 41% won, stop 10.0% away
+  down first tick 2R                            1432 signals: at perfect prices -0.91% (+/- 0.60%), after costs -2.64% (+/- 0.62%), 33% won, stop 10.0% away
+  down reclaim quick                             886 signals: at perfect prices -0.89% (+/- 0.42%), after costs -2.51% (+/- 0.46%), 37% won, stop 6.4% away
+  down reclaim 2R                                886 signals: at perfect prices -1.37% (+/- 0.54%), after costs -3.22% (+/- 0.58%), 28% won, stop 6.4% away

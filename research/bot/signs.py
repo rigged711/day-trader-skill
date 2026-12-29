@@ -55,7 +55,6 @@ def signs(day, d, past=None, known=None, b=None):
     n, T = day.c.shape; X = np.full((n, T, len(NAMES)), np.nan, np.float32); put = lambda name, a, m0=0: X.__setitem__((slice(None), slice(m0, None), NAMES.index(name)), np.where(np.isfinite(a), a, np.nan)); end = min(T, OPEN + cal.close_minute(d))
     with np.errstate(all="ignore"):
         q = candles(day); K = q["c"].shape[1]; j = np.arange(5, T) // 5 - 1; j = np.minimum(j, K - 1); at5 = lambda a: a[:, j]; c1 = day.c[:, 4:T - 1]                # minutes 5 on: the last finished 5-minute candle, and the last close
-        hold = lambda a: a[:, np.maximum.accumulate(np.arange(K))] if a.shape[1] else a
         keep = np.maximum.accumulate(np.where(~np.isnan(q["c"]), np.arange(K), -1), 1); fill = lambda a: np.where(keep >= 0, np.take_along_axis(a, np.maximum(keep, 0), 1), np.nan)                # the last candle that exists
         o, h, l, c = (fill(q[x]) for x in "ohlc"); rng = h - l; m6 = C.roll(q["v"], 7, np.sum, 0.0) - q["v"]
         put("m5_vs_ema9", c1 / at5(q["e9"]) - 1, 5); put("m5_ema9_20", at5(q["e9"] / q["e20"] - 1), 5); put("m5_ema20_50", at5(q["e20"] / q["e50"] - 1), 5); put("m5_body", at5(c / o - 1), 5)

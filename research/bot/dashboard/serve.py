@@ -158,7 +158,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("--state", help="another bot folder"); ap.add_argument("--index", action="store_true", help="the index account instead of the small-cap one"); ap.add_argument("--demo", action="store_true"); ap.add_argument("--lan", action="store_true"); ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--dev", action="store_true", help="also accept the page from the Vite dev server"); a = ap.parse_args(); src = pick(a.state, a.index, a.demo)
     r, c = servers(src, a.port, a.port + 1, a.lan, ("http://127.0.0.1:5173", "http://localhost:5173") if a.dev else ()); threading.Thread(target=c.serve_forever, daemon=True).start()
-    print("Breakwater, paper trading only: http://127.0.0.1:%d" % r.server_port); print("Showing %s" % ("made-up DEMO DATA" + ("" if a.demo else ", because the bot has no data in %s yet" % src.dir) if src.now()[0] == "demo" else "the bot's books in " + src.dir))
+    print("Breakwater, paper trading only: http://127.0.0.1:%d" % r.server_port); print("Showing %s" % ("made-up DEMO DATA" + ("" if a.demo else ", because the bot has no data in %s yet" % src.dir) if src.now()[0] == "demo" else "the bot's books in " + ", ".join(src.switches())))
     if a.lan: print("On your phone (same Wi-Fi, read only): http://%s:%d" % (lan_address(), r.server_port))
     print("Stop with Ctrl+C", flush=True)
     try: r.serve_forever()

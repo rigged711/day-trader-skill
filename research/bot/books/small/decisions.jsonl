@@ -3,3 +3,7 @@
 {"day": "2026-12-28", "time": "", "book": "", "what": "error", "msg": "RuntimeError: 403 b'{\"message\":\"subscription does not permit querying recent SIP data\"}\\n'", "mode": "live"}
 {"day": "2026-12-28", "time": "", "book": "small", "what": "day", "msg": "8 stocks up 30%+, 76 moments looked at, best score +5.56% (COOT at 09:40), needs +11.00%", "mode": "live"}
 {"day": "2026-12-28", "time": "", "book": "small", "what": "day done", "msg": "0 trades, equity $25000.00 (+0.00% on the day)", "mode": "live"}
+{"day": "2026-12-29", "time": "", "book": "small", "what": "day", "msg": "9 stocks up 30%+, 59 moments looked at, best score -1.39% (YDDL at 10:00), needs +11.00%", "mode": "live"}
+{"day": "2026-12-29", "time": "", "book": "small", "what": "day done", "msg": "0 trades, equity $25000.00 (+0.00% on the day)", "mode": "live"}
+{"day": "2026-12-30", "time": "", "book": "small", "what": "day", "msg": "9 stocks up 30%+, 80 moments looked at, best score -0.34% (JLHL at 10:10), needs +11.00%", "mode": "live"}
+{"day": "2026-12-30", "time": "", "book": "small", "what": "day done", "msg": "0 trades, equity $25000.00 (+0.00% on the day)", "mode": "live"}

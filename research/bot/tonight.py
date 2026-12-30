@@ -6,6 +6,7 @@
 FOLDER becomes the private page: index.html and night.json (the charts, every earlier plan and how it went, and chart/breakwater.pine, a TradingView indicator, with the evening's plans in it as one line). Put the last evening's night.json in it first, or the record starts again.
 What was read by hand in the filings goes into FOLDER/notes.json before the run and onto the cards: {"2026-12-29": {"TICKER": {"shares": 1500000, "notes": [[true, "a warning"], [false, "a fact"]], "drop": ["words of an automatic line that a note replaces"]}}}.
 A plan somebody else named for a stock goes there too, and then the page shows it instead of the night plan: "plan": {"whose": "...", "break": 3.0, "hold": 2.8, "before": 2.5, "targets": [3.6, 4.0]}. "status": "..." replaces the line that says where the price is, for picks that come in after the open.
+Next to the days it can hold "account": {"balance": 5000, "floor": 4800, "on": "2026-12-29"}, and then the page says how much room is left before the account closes.
 The picks are the owner's and the candles are the exchanges': both stay in FOLDER and on the private page, never in this public repository. Read only: there is no broker login and no order code here."""
 import bisect, csv, datetime, json, os, re, shutil, sys
 import numpy as np
@@ -215,8 +216,9 @@ def night(folder, picks, now=None):
         U = [s for s, x in L.items() if s.isalpha() and s.isupper() and len(s) <= 5 and not x["fund"]]; raw, adj = (newday.daily(U, before, d, a) for a in ("raw", "split")); picks = rule(raw, adj, L, n, "Q")
         if not picks: raise SystemExit("No stock on Nasdaq fits the tested rule tonight.")
     days = cal.previous_sessions(d, 2) + [d]; M = {x: minutes(picks, x) for x in days}; old = (datetime.date.fromisoformat(d) - datetime.timedelta(days=400)).isoformat(); H, HR = (newday.daily(picks, old, d, a) for a in ("split", "raw")); ciks, reports, out = numbers(), newday.covers(d), []
-    try: hand = json.load(open(os.path.join(folder, "notes.json"))).get(n, {})
-    except FileNotFoundError: hand = {}
+    try: notes = json.load(open(os.path.join(folder, "notes.json")))
+    except FileNotFoundError: notes = {}
+    hand = notes.get(n, {})
     T = ND.read(); recent = (datetime.date.fromisoformat(d) - datetime.timedelta(days=FRESH)).isoformat()
     for s in picks:
         ok, why, y = tested(s, raw[s], adj[s], L[s]["fund"], n); plan = lines(raw[s][-1][2]); fac = {a[0]: a[4] / r[4] for a, r in zip(H[s], HR[s]) if r[4]}; f_of = lambda e: ([fac[k] for k in sorted(fac) if k <= e][-1:] or [fac[min(fac)]])[0]
@@ -229,7 +231,7 @@ def night(folder, picks, now=None):
         for q in x["plans"]:
             if "went" not in q and x["day"] <= d: q["went"] = (score_dip if q["plan"].get("whose") else score)(minutes([q["s"]], x["day"])[q["s"]][:720], q["plan"], cal.close_minute(x["day"]))
     N = [x for x in N if x["day"] != n] + [dict(day=n, own=own, plans=[dict(s=x["s"], plan=x["plan"]) for x in out])]
-    line = pasted(n, [(x["s"], x["plan"]) for x in out]); json.dump(dict(line=line, pine=indicator(line), day=n, last=d, since=days[0], own=own, made=t0, flat=330 + cal.close_minute(n) - 10, record=record("n2" if any(x["plan"].get("whose") for x in out) else "n1"), stocks=out, nights=N), open(p, "w"), separators=(",", ":")); shutil.copy(os.path.join(HERE, "tonight.html"), os.path.join(folder, "index.html")); return out
+    line = pasted(n, [(x["s"], x["plan"]) for x in out]); json.dump(dict(line=line, pine=indicator(line), account=notes.get("account"), day=n, last=d, since=days[0], own=own, made=t0, flat=330 + cal.close_minute(n) - 10, record=record("n2" if any(x["plan"].get("whose") for x in out) else "n1"), stocks=out, nights=N), open(p, "w"), separators=(",", ":")); shutil.copy(os.path.join(HERE, "tonight.html"), os.path.join(folder, "index.html")); return out
 
 
 if __name__ == "__main__":

@@ -83,7 +83,7 @@ th{color:var(--soft);font-size:13px}
     <li>Copy the indicator. Tonight's line is already in it.<button type="button" class="copy" id="copypine" disabled>Copy the indicator</button></li>
     <li>Open <a href="https://www.tradingview.com/pine/">TradingView's editor</a> in Safari and sign in. If no editor shows up, do this part on a computer: open a chart on tradingview.com and click Pine on the right side.</li>
     <li>Clear the editor, paste, and save it with the name Plan.</li>
-    <li>In the TradingView app, take the big EMA and VWAP indicator off your chart and keep Volume, because the free plan allows two. Then open Indicators, look under your own scripts and tap Plan.</li>
+    <li>In the TradingView app, take the big EMA and VWAP indicator and VWAP Session off your chart. Plan draws those lines itself, and the free plan only allows a few indicators. Then open Indicators, look under your own scripts and tap Plan.</li>
   </ol>
   <h3>Every evening</h3>
   <ol>
@@ -112,8 +112,8 @@ const clock = (k) => { const m = k + 180, h = Math.floor(m / 60); return ((h + 1
 const stamp = (t) => new Date(t * 1000).toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const good = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.6 3.6 7.4-8" fill="none" stroke="var(--gain)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', warn = '<svg viewBox="0 0 18 18" role="img" aria-label="Watch out"><path d="M9 2.2l7.4 13.2H1.6z" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7v4M9 13.2v.1" stroke="var(--warn)" stroke-width="2" stroke-linecap="round"/></svg>', stop = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--loss)" stroke-width="2"/><path d="M5.5 9h7" stroke="var(--loss)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const item = (icon, t) => '<li>' + icon + '<span>' + t + '</span></li>';
-let N = null, risk = 25;
-try { risk = [15, 25, 50].includes(+localStorage.getItem('risk')) ? +localStorage.getItem('risk') : 25; } catch {}
+let N = null, risk = 10;
+try { risk = [10, 15, 25].includes(+localStorage.getItem('dollars')) ? +localStorage.getItem('dollars') : 10; } catch {}
 
 function draw(svg, x, read) {
   const W = svg.clientWidth, H = 330, C = x.candles, P = x.plan; if (!W || !C.length) return;
@@ -160,10 +160,11 @@ function odds(x) {
   return !x.odds.length ? '' : `<div class="odds"><p>Of 100 small caps, how many got this far the day after a jump of ${x.kind}% or more:</p>${x.odds.map(([w, v, q]) => `<div><span>${esc(w)} ${px(v)}</span><i style="width:${(100 * q / top).toFixed(1)}%"></i><b>${q < 1 ? '<1' : Math.round(q)}</b></div>`).join('')}<p class="soft" style="font-size:13px;margin:6px 0 0">Counted on ${x.days.toLocaleString('en-US')} days, 2016 to 2024.</p></div>`;
 }
 function render() {
-  $('risk').innerHTML = [15, 25, 50].map((v) => `<button type="button" aria-pressed="${v === risk}" data-v="${v}">$${v}</button>`).join('');
+  $('risk').innerHTML = [10, 15, 25].map((v) => `<button type="button" aria-pressed="${v === risk}" data-v="${v}">$${v}</button>`).join('');
   N.stocks.forEach((x, i) => { $('t' + i).innerHTML = ticket(x); });
   const all = N.stocks.reduce((a, x) => a + size(x.plan).lose, 0), k = N.stocks.length;
-  $('all').textContent = (k > 1 ? `If all ${k} stops are hit, you're down about $${Math.round(all)}. ` : '') + 'Trade The Pool pauses your day at $100 down' + (all >= 100 ? `, so take ${Math.max(1, Math.floor(100 / (all / k)))} at most.` : '.');
+  const a = N.account, left = a ? a.balance - a.floor : 1e9, limit = Math.min(left, 100), usd = (v) => '$' + Math.floor(v).toLocaleString('en-US');      // whichever comes first: the account closes, or the day is paused
+  $('all').textContent = (k > 1 ? `If all ${k} stops are hit, you're down about $${Math.round(all)}. ` : '') + (left < 100 ? `Your account was at ${usd(a.balance)} on ${day(a.on, short)} and closes under ${usd(a.floor)}. That leaves ${usd(left)}` : 'Trade The Pool pauses your day at $100 down') + (all < limit ? '.' : all / k < limit ? `, so take ${Math.ceil(limit / (all / k)) - 1} at most.` : ', less than one stop. Pick a smaller risk.');
 }
 
 async function copy(b, text) {            // the frame may refuse the clipboard: then the text shows up, already selected
@@ -192,10 +193,10 @@ function start(j) {
   $('rules').innerHTML = [...(his ? [[stop, 'No trade if it hasn\'t gone over the break price by 10:00.'], [stop, 'No trade if the dip falls under the hold price or VWAP.']] : [[stop, 'No trade if it opens over the “don\'t pay more” price.'], [stop, 'No trade if it hasn\'t passed the buy price by 10:00.']]), [warn, 'Stocks this small get halted, and the price can jump past your stop. Then you lose more than planned.'], [good, 'Put the stop in right after you\'re filled, and don\'t move it down.'], [good, `Sell everything by ${clock(N.flat)}, win or lose.`], [good, 'Trade The Pool only lets you in once 200,000 shares have traded that day.']].map(([a, t]) => item(a, t)).join('');
   const r = N.record, sum = `$${Math.abs(r.net).toLocaleString('en-US')} on $25,000`; $('record').innerHTML = his ? `<b>Plans like these lost money in my test.</b> I can't test these exact levels, because they're drawn by eye. So I tested the shape: a stock that ran 50% in a few days breaks yesterday's high, you buy the dip, and the stop goes under it. From ${r.years[0]} to ${r.years[1]} that was ${r.n} trades. It won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} ${sum}, after costs. ${r.made ? r.made + ' of' : 'All'} ${r.versions} versions ${r.made ? 'made money' : 'lost'}.` : `<b>It keeps your losses small, but it hasn't made money.</b> In my test on ${r.years[0]} to ${r.years[1]} it made ${r.n} trades, won ${r.won}% of them and ${r.net < 0 ? 'lost' : 'made'} ${sum}, after costs.`;
   const past = N.nights.filter((n) => n.plans.some((p) => p.went)), T = past.flatMap((n) => n.plans.filter((p) => p.went).map((p) => ({ d: n.day, ...p })));
-  $('nights').innerHTML = T.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Day</th><th>Stock</th><th>What happened</th><th>At $25 risk</th></tr></thead><tbody>${T.reverse().map((p) => `<tr><td>${day(p.d, short)}</td><td>${esc(p.s)}</td><td>${esc(p.went.what)}${p.went.bought ? ` (${px(p.went.bought)} to ${px(p.went.sold)})` : ''}</td><td class="num ${p.went.times > 0 ? 'up' : p.went.times < 0 ? 'dn' : ''}">${p.went.times ? (p.went.times > 0 ? '+$' : '−$') + Math.abs(p.went.times * 25).toFixed(0) : '$0'}</td></tr>`).join('')}</tbody></table></div><p class="soft" style="margin-top:8px">Before fees.</p>` : '<p class="none soft">This is the first night. Every time I update this page, I add how the earlier plans went.</p>';
+  $('nights').innerHTML = T.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Day</th><th>Stock</th><th>What happened</th><th>At $10 risk</th></tr></thead><tbody>${T.reverse().map((p) => `<tr><td>${day(p.d, short)}</td><td>${esc(p.s)}</td><td>${esc(p.went.what)}${p.went.bought ? ` (${px(p.went.bought)} to ${px(p.went.sold)})` : ''}</td><td class="num ${p.went.times > 0 ? 'up' : p.went.times < 0 ? 'dn' : ''}">${p.went.times ? (p.went.times > 0 ? '+$' : '−$') + Math.abs(p.went.times * 10).toFixed(0) : '$0'}</td></tr>`).join('')}</tbody></table></div><p class="soft" style="margin-top:8px">Before fees.</p>` : '<p class="none soft">This is the first night. Every time I update this page, I add how the earlier plans went.</p>';
   render(); N.stocks.forEach((x, i) => { const s = $('c' + i), ro = new ResizeObserver(() => draw(s, x, $('r' + i))); ro.observe(s); });
 }
-$('risk').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; risk = +b.dataset.v; try { localStorage.setItem('risk', risk); } catch {} render(); });
+$('risk').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; risk = +b.dataset.v; try { localStorage.setItem('dollars', risk); } catch {} render(); });
 fetch('night.json').then((r) => { if (!r.ok) throw 0; return r.json(); }).then(start).catch(() => { $('when').textContent = 'The charts didn\'t load. Pull down to refresh the page.'; });
 }
 </script>

@@ -111,6 +111,13 @@ def test_the_evening_after_writes_down_how_it_went(evening, tmp_path, monkeypatc
     assert [x["day"] for x in N] == [NEXT, "2026-12-30"] and N[0]["plans"][0]["went"] == dict(what="sold", bought=7.26, sold=8.35, times=1.49) and "went" not in N[1]["plans"][0]
 
 
+def test_the_notes_can_say_where_a_plan_stands_and_what_room_is_left(evening, tmp_path):
+    f = tmp_path / "page"; f.mkdir(); room = {"balance": 5100.5, "floor": 4800, "on": D}; go = lambda: (T.night(str(f), ["AAAA"], utc(2026, 12, 29, 2, 0)), json.load(open(f / "night.json")))[1]
+    j = go(); assert j["account"] is None and j["stocks"][0]["status"] is None
+    (f / "notes.json").write_text(json.dumps({"account": room, NEXT: {"AAAA": {"status": "This plan is over"}}})); j = go(); assert j["account"] == room and j["stocks"][0]["status"] == "This plan is over"
+    t = open(f / "index.html").read(); assert "[10, 15, 25].map(" in t and "risk = 10;" in t and "At $10 risk" in t and "x.status ?" in t and "N.account" in t and "5100" not in t
+
+
 def test_nothing_private_and_no_order_code_in_the_page():
     t = "".join(open(os.path.join(BOT, *f)).read() for f in (("tonight.html",), ("tonight.py",), ("chart", "breakwater.pine"), ("chart", "check.cjs")))
     for w in ("api.alpaca", "/v2/orders", "gmail", "APCA_API_SECRET", "UCAR", "GNLN"): assert w not in t
